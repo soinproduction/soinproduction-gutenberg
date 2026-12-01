@@ -1230,7 +1230,7 @@
 .site-item-heading-toggle.components-button { display: flex; width: 100%; height: 32px; min-height: 32px; padding: 0; justify-content: space-between; border: 0; color: #50575e; background: transparent; box-shadow: none; font-size: 12px; font-weight: 500; }
 .site-item-heading-toggle svg { flex: none; transition: transform 150ms ease; }
 .site-item-heading-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
-.site-item-heading-toggle:focus-visible { outline: 2px solid var(--wp-admin-theme-color, #3858e9); outline-offset: 2px; }
+.site-item-heading-toggle.components-button:is(:focus, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
 .site-item-heading-content:not([hidden]) { display: grid; gap: 16px; padding: 12px 0 0; }
 .site-item-heading-content[hidden] { display: none !important; }
 .site-item-heading-content .site-heading-setting { margin: 0; }
