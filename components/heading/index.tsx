@@ -27,6 +27,6 @@ export function HeadingView({ name, label, level = 2, tag, textStyle, className 
 /** `level` remains compatible; `tag` and `textStyle` set independent editor defaults. */
 export const Heading = kit<HeadingProps>(
   'heading',
-  ({ label, level = 2, tag }) => ({ type: 'richText', tag: resolveHeading(undefined, { level, tag }).tag, label: label ?? 'Heading' }),
+  ({ label, level = 2, tag, textStyle }) => ({ type: 'richText', tag: resolveHeading(undefined, { level, tag }).tag, label: label ?? 'Heading', controlOptions: { headingDefaults: resolveHeading(undefined, { level, tag, textStyle }) } }),
   (props) => <HeadingView {...props} />
 );

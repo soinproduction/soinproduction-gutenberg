@@ -20,7 +20,7 @@ test('Heading supports every semantic tag independently of all six visual classe
 });
 test('Heading retains legacy string fields, levels and custom section classes by default',()=>{
  for(let level=1;level<=6;level++)assert.equal(view({level,className:'custom'},{title:'Existing'}),`<h${level} class="custom">Existing</h${level}>`);
- assert.deepEqual(Heading.field({label:'Title',level:1}),{type:'richText',tag:'h1',label:'Title'});
+ assert.deepEqual(Heading.field({label:'Title',level:1}),{type:'richText',tag:'h1',label:'Title',controlOptions:{headingDefaults:{tag:'h1',textStyle:undefined}}});
  assert.equal(view({}, {title:'Existing'}),'<h2>Existing</h2>');
 });
 test('saved choices override defaults without affecting sibling headings or repeater rows',()=>{

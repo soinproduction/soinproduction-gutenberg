@@ -1,3 +1,4 @@
+import { updateHeadingSettings } from '../../components/heading/model.js';
 import { InlineLinkEditor } from '../editor/inline-link.js';
 import { ButtonIconSettings } from '../editor/button-icon-settings.js';
 import { CollectionDisplaySettings } from '../editor/collection-display.js';
@@ -42,8 +43,9 @@ function ItemSettings({ field, value, setValue, site, options }: Props) {
   useEffect(() => {
     let frame = 0;
     const reveal = (selected: string) => {
-      if (!key || selected !== key) return;
-      setOpen(true);
+      if (!key) return;
+      setOpen(selected === key);
+      if (selected !== key) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -185,6 +187,8 @@ function FieldControls({ schema, value, onChange, site }: any) {
   return (
     <div className="site-field-controls">
       {schema.map((field: FieldDefinition) => (
+        <div key={field.name} className="site-item-field" data-field-name={field.name}>
+        {['custom', 'media', 'link'].includes(field.type) && <strong className="site-item-field-label">{labelOf(field)}</strong>}
         <FieldEditor
           key={field.name}
           controls
@@ -194,6 +198,16 @@ function FieldControls({ schema, value, onChange, site }: any) {
           setValue={(next) => onChange({ ...value, [field.name]: next })}
           site={site}
         />
+        {Boolean(field.controlOptions?.headingDefaults) && <FieldEditor
+          controls
+          name={field.name}
+          field={{name: field.name, type: 'custom', control: 'heading-settings', label: labelOf(field)}}
+          value={value.__headings?.[field.name] ?? {}}
+          setValue={next => onChange(updateHeadingSettings(value, field.name, next))}
+          site={site}
+          options={{defaults: field.controlOptions?.headingDefaults}}
+        />}
+        </div>
       ))}
     </div>
   );

@@ -336,7 +336,7 @@ export function Repeater({ name, children, className, renderRow, addText, button
   const scope = useField(name);
   const rows = Array.isArray(scope.value) ? scope.value : [];
   const grouped = Boolean(scope.field.controlOptions?.itemPanels);
-  const settings = scope.field.fields?.filter(field => field.settings || (grouped && ['image','link'].includes(field.type))) ?? [];
+  const settings = scope.field.fields?.filter(field => grouped || field.settings) ?? [];
   const id=useId().replace(/[^a-zA-Z0-9_-]/g,'');
   const root=useFieldScope();
   const render=(offset:number,limit?:number) => (

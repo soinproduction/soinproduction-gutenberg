@@ -1,17 +1,13 @@
 'use client';
-import {useSyncExternalStore, type KeyboardEvent} from 'react';
-import {onListItemFocus,selectedListItem} from '../../core/fields/item-focus.js';
+import {type KeyboardEvent} from 'react';
 import { headingTags, headingStyles, isHeadingTag, isHeadingStyle, type HeadingSettings } from './model.js';
 declare const wp: any;
 
 export function HeadingSettingsControl(props: any) {
-  return props.options?.itemPanel ? <SelectedHeadingSettings {...props} /> : headingSettings(props);
+  // A grouped row owns all its controls; canvas headings must not add sibling panels.
+  return props.options?.itemPanel && !props.controls ? null : headingSettings(props);
 }
-function SelectedHeadingSettings(props: any) {
-  const selected = useSyncExternalStore(onListItemFocus, selectedListItem, () => '');
-  return selected === props.options?.itemFocusKey ? headingSettings(props) : null;
-}
-function headingSettings({ field, value = {}, setValue, options = {} }: any) {
+function headingSettings({ field, value = {}, setValue, options = {}, controls = false }: any) {
   const { InspectorControls } = wp.blockEditor;
   const { PanelBody, Button } = wp.components;
   const defaults = options.defaults ?? {};
@@ -35,7 +31,7 @@ function headingSettings({ field, value = {}, setValue, options = {} }: any) {
     select(key, next);
     event.currentTarget.querySelector<HTMLButtonElement>(`[data-heading-value="${next}"]`)?.focus();
   };
-  return <InspectorControls><PanelBody title={field.label ?? 'Heading'} initialOpen>
+  const fields = <>
     {([{key:'tag',label:'HTML tag',fallback:defaults.tag ?? 'h2'},
        {key:'textStyle',label:'Heading style',fallback:defaults.textStyle}] as const).map(({key,label,fallback}) => {
       const choices: readonly string[] = key === 'tag' ? headingTags : headingStyles;
@@ -51,5 +47,7 @@ function headingSettings({ field, value = {}, setValue, options = {} }: any) {
         </div>
       </fieldset>;
     })}
-  </PanelBody></InspectorControls>;
+  </>;
+  return controls ? <details className="site-item-heading-settings"><summary>Heading settings</summary>{fields}</details> :
+    <InspectorControls><PanelBody title={field.label ?? 'Heading'} initialOpen>{fields}</PanelBody></InspectorControls>;
 }

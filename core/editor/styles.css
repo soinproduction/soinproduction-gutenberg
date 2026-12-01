@@ -1219,3 +1219,9 @@
 .site-inline-link{position:relative;}
 .site-inline-link:hover>.site-button-tools,.site-inline-link:focus-within>.site-button-tools{opacity:1;}
 .site-inline-link .block-editor-rich-text__editable{display:inline;font:inherit;line-height:inherit;color:inherit;}
+
+/* Content controls stay inside their collection row, in markup order. */
+.site-item-settings .site-item-field + .site-item-field { margin-top: 24px; }
+.site-item-field-label { display: block; margin-bottom: 12px; }
+.site-item-heading-settings { margin-top: 12px; }
+.site-item-heading-settings > summary { cursor: pointer; margin-bottom: 12px; }
