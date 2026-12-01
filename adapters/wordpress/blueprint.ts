@@ -15,15 +15,17 @@ function describe(node: ReactNode): any[] {
     return Children.toArray(node).flatMap(child => {
         if (!isValidElement(child)) return [{type: '#text', value: String(child)}];
         if (child.type === Fragment) return describe((child.props as any).children);
-        const props = {...child.props as any};
+        const onlyTag = (child.type as any).kitOnlyTag === true;
+        const sourceProps = onlyTag ? (child.props as any).elementProps : child.props;
+        const props = {...sourceProps as any};
         delete props.children;
-        const type = typeof child.type === 'string' ? child.type : (child.type as any).kitName;
+        const type = onlyTag ? (child.props as any).tag : typeof child.type === 'string' ? child.type : (child.type as any).kitName;
         // Stateful project components mount through the existing browser island.
         // Preserve declarative children as the PHP fallback, without serializing callback props.
         if (!type) return [{type: 'ClientComponent', props: {}, children: describe((child.props as any).children)}];
         if (type === 'Categories' && props.tab !== undefined) props.tab = describe(props.tab);
         for (const [key, value] of Object.entries(props)) if (typeof value === 'function') throw new Error(`WordPress compiler: callback ${key} cannot be serialized`);
-        return [{type, props, children: describe((child.props as any).children)}];
+        return [{type, props, children: describe((sourceProps as any).children)}];
     });
 }
 

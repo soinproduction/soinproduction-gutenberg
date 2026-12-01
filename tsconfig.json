@@ -35,7 +35,9 @@
     "shared/**/*.tsx",
     "generated/responsive.ts",
     "editor/**/*.ts",
-    "editor/**/*.tsx"
+    "editor/**/*.tsx",
+    "jsx-runtime.ts",
+    "jsx-dev-runtime.ts"
   ],
   "exclude": [
     "dist",

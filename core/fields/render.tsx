@@ -1,5 +1,7 @@
 'use client';
 import { viewClasses, type ViewClasses } from './view-classes.js';
+import { FieldContext, useFieldScope } from './context.js';
+export { useFieldScope } from './context.js';
 import type { ButtonAppearance } from '../ui/button-appearance.js';
 import { LoadedCollection, type ListLoading } from '../ui/loaded-collection.js';
 import { reorderListItems } from './list-order.js';
@@ -40,7 +42,7 @@ export type ContentRendererProps = {
   blocks: ContentBlock[];
   options?: { fixedLayout?: boolean };
 };
-type Scope = {
+export type Scope = {
   Content?: ComponentType<ContentRendererProps>;
   resolvedValue?: Record<string, any>;
   schema: FieldDefinition[];
@@ -74,7 +76,6 @@ export type EditField = (
     nested?: boolean;
   }
 ) => ReactNode;
-const FieldContext = createContext<Scope>({ schema: [], value: {}, site: {} });
 const RecordContext = createContext<any>({});
 const RecordLinkContext = createContext<{ url: string; setUrl?: (url: string) => void } | null>(null);
 /** Rich-text link tools inside RecordLink target its outer URL. */
@@ -89,7 +90,6 @@ export function FieldScope({ children, ...scope }: Scope & { children: ReactNode
     <FieldContext.Provider value={{ ...scope, resolvedValue }}>{children}</FieldContext.Provider>
   );
 }
-export const useFieldScope = () => useContext(FieldContext);
 export function useValues() {
   const scope = useContext(FieldContext);
   return scope.resolvedValue ?? valuesFor(scope.schema, scope.value, scope.site, scope.record);

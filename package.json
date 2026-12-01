@@ -1,6 +1,6 @@
 {
   "name": "soinproduction-gutenberg",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "type": "module",
   "exports": {
     ".": {
@@ -98,7 +98,9 @@
     "index.tsx",
     "README.md",
     "RELEASING.md",
-    "tsconfig.json"
+    "tsconfig.json",
+    "jsx-runtime.ts",
+    "jsx-dev-runtime.ts"
   ],
   "bin": {
     "soinproduction-kit": "tooling/cli.mjs"

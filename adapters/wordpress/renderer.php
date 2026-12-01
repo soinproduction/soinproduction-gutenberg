@@ -197,7 +197,7 @@ function node(array $node,array $context): string {
  $value=$data[$p['name']??'']??null;$class=classes($p);
  if($type==='ClientComponent')return nodes($children,$context);
  if($type==='#text')return esc_html($node['value']);
- if(ctype_lower(substr($type,0,1))){$attributes=$p;unset($attributes['children'],$attributes['className'],$attributes['adminClassName'],$attributes['frontClassName'],$attributes['initial']);if($class)$attributes['class']=$class;return tag($type,$attributes,nodes($children,$context));}
+ if(ctype_lower(substr($type,0,1))){if(($p['only']??'')==='admin')return nodes($children,$context);$attributes=$p;unset($attributes['only'],$attributes['children'],$attributes['className'],$attributes['adminClassName'],$attributes['frontClassName'],$attributes['initial']);if($class)$attributes['class']=$class;return tag($type,$attributes,nodes($children,$context));}
  switch($type){
  case 'Accordion':return tag('div',['class'=>$class,'data-disclosure-mode'=>$p['mode']??'accordion','data-icon-position'=>$p['iconPosition']??'after'],tag('div',['data-disclosure-items'=>true],nodes($children,array_replace($context,['disclosure'=>$p]))));
  case 'AccordionItem':return tag('details',['class'=>$class,'data-disclosure-item'=>true,'open'=>($context['disclosure']['mode']??'')==='static'],nodes($children,$context));
