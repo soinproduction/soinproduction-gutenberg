@@ -31,7 +31,7 @@
 			'formsEndpoint'   => rest_url( 'site/v1/forms/' )
 		];
 
-		if (section_style_manifest()) $site['runtime']['sectionStyleBase'] = get_template_directory_uri() . '/build/wordpress/assets.php/sections/';
+		if (section_style_manifest()) $site['runtime']['sectionStyleBase'] = get_template_directory_uri() . '/build/wordpress/sections/';
 		return $site;
 	}
 

@@ -45,6 +45,6 @@ function enqueue_section_styles(): void {
         $file = $asset['file'] ?? '';
         if (!preg_match('/^[a-z0-9-]+\.css$/D', $file)) continue;
         $path = get_template_directory() . '/build/wordpress/sections/' . $file;
-        if (is_readable($path)) wp_enqueue_style('site-section-' . substr(hash('sha256', $name), 0, 12), get_template_directory_uri() . '/build/wordpress/assets.php/sections/' . $file, [], null);
+        if (is_readable($path)) wp_enqueue_style('site-section-' . substr(hash('sha256', $name), 0, 12), get_template_directory_uri() . '/build/wordpress/sections/' . $file, [], null);
     }
 }
