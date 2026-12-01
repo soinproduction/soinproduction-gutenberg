@@ -1,4 +1,5 @@
 import {syncBlocks} from './sync-blocks.mjs';
+import {syncSectionStyles} from './section-styles.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -34,7 +35,7 @@ export function syncSections(root = process.cwd()) {
     '',
   ].join('\n');
   write(path.join(directory, 'index.generated.ts'), source);
-  write(path.join(directory, 'styles.generated.css'), styles);
+  write(path.join(directory, 'styles.generated.css'), syncSectionStyles(root,folders) ?? styles);
   syncBlocks(root);
   return folders;
 }

@@ -10,11 +10,11 @@ import { useClasses } from '../../shared/index.js';
 export function Section({ when, children, ...classes }: Classes & { when?: string; children: ReactNode }) {
   const className = useClasses(classes);
   const values = useValues();
-  const editor = useFieldScope().edit;
+  const {edit:editor,blockName} = useFieldScope();
   const anchor = useSectionAnchor();
   if (when && !editor && !(Array.isArray(values[when]) ? values[when].length : values[when])) return null;
   return (
-    <section id={anchor} className={className}>
+    <section id={anchor} className={className} data-site-section={blockName}>
       {children}
     </section>
   );

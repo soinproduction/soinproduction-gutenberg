@@ -6,6 +6,7 @@
 	if ( file_exists( get_theme_file_path( 'inc/rendering/layouts.php' ) ) ) require_once get_theme_file_path( 'inc/rendering/layouts.php' );
 
 	require_once __DIR__ . '/performance.php';
+	require_once __DIR__ . '/section-styles.php';
 	function render_mode(): string {
 		$file   = ( function_exists( 'get_theme_file_path' ) ? get_theme_file_path( 'render.config.json' ) : dirname( __DIR__, 3 ) . '/render.config.json' );
 		$config = is_readable( $file ) ? json_decode( file_get_contents( $file ), true ) : [];
@@ -30,6 +31,7 @@
 			'formsEndpoint'   => rest_url( 'site/v1/forms/' )
 		];
 
+		if (section_style_manifest()) $site['runtime']['sectionStyleBase'] = get_template_directory_uri() . '/build/wordpress/assets.php/sections/';
 		return $site;
 	}
 
@@ -62,6 +64,7 @@
 		if ( render_mode() !== 'wordpress' ) {
 			return;
 		}
+		enqueue_section_styles();
 		$dir = get_template_directory();
 		$url = get_template_directory_uri();
 		foreach ( [ 'site.css', 'runtime.js' ] as $file ) {

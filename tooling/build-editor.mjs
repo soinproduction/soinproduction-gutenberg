@@ -3,6 +3,7 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import postcss from 'postcss';
+import {sectionEditorCss} from './section-styles.mjs';
 import tailwind from '@tailwindcss/postcss';
 import breakpoints from './breakpoints.cjs';
 import remDimensions from './rem-css.cjs';
@@ -63,7 +64,7 @@ await build({
   loader: { '.css': 'empty' },
 });
 // Isolate content CSS from the admin controls, including the reset and theme variables.
-const css = fs.readFileSync('app/globals.css', 'utf8');
+const css = fs.readFileSync('app/globals.css', 'utf8')+'\n'+sectionEditorCss(process.cwd(),path.resolve(output));
 const result = await postcss([breakpoints(), tailwind(), remDimensions()]).process(css, { from: path.resolve('app/globals.css') });
 const tree = postcss.parse(result.css);
 // WordPress block wrappers use unlayered rules. Keep our scoped utilities at the

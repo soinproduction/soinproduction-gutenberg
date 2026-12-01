@@ -29,6 +29,7 @@ function describe(node: ReactNode): any[] {
 
 export function section(meta: any, View: () => ReactNode) {
     const template = describe(View());
+    const mark=(nodes:any[])=>{for(const node of nodes){if(node.type==='Section')node.props['data-site-section']='site/'+meta.slug;mark(node.children??[]);}};mark(template);
     const staticTypes = new Set(['#text','Section','Text','Heading','Paragraphs','Image','Icon','Background','Buttons','SocialLinks','Button','Show','Toggle','Choice']);
     const isStatic = (nodes:any[]):boolean => nodes.every(node => (staticTypes.has(node.type) || /^[a-z]/.test(node.type)) && isStatic(node.children ?? []));
     return {name: 'site/' + meta.slug, title: meta.title, template, static: isStatic(template)};

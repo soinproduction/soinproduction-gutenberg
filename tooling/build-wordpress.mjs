@@ -1,5 +1,6 @@
 import {syncKit} from './sync-kit.mjs';
 import fs from 'node:fs';
+import {publishSectionStyles} from './section-styles.mjs';
 import {gzipSync} from 'node:zlib';
 import path from 'node:path';
 import {build} from 'esbuild';
@@ -13,6 +14,7 @@ import {syncBlocks} from './sync-blocks.mjs';
 syncSections();
 syncKit();syncBlocks();
 const output=path.resolve('../build/wordpress');fs.rmSync(output,{recursive:true,force:true});fs.mkdirSync(output,{recursive:true});
+publishSectionStyles(process.cwd(),output);
 const compiled=await build({stdin:{contents:"export {sections} from './src/sections/index.generated';",resolveDir:process.cwd()},bundle:true,platform:'node',format:'cjs',write:false,jsx:'automatic',tsconfig:'tsconfig.json',plugins:[{name:'wordpress-blueprint-entry',setup(builder){builder.onResolve({filter:/^@kit$/},()=>({path:path.resolve('kit/adapters/wordpress/blueprint.ts')}));}}]});
 const m={exports:{}};new Function('module','exports','require',compiled.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));
 fs.writeFileSync(path.join(output,'sections.json'),JSON.stringify({version:1,sections:m.exports.sections},null,2)+'\n');
