@@ -10,6 +10,7 @@ export { Image } from './components/image/index.js';
 export { Gallery } from './components/gallery/index.js';
 export { Media } from './components/media/index.js';
 export { Icon } from './components/icon/index.js';
+export { Link } from './components/link/index.js';
 export { Button } from './components/button/index.js';
 export { Buttons } from './components/buttons/index.js';
 export { SocialLinks } from './components/social-links/index.js';

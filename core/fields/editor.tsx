@@ -1,3 +1,4 @@
+import { InlineLinkEditor } from '../editor/inline-link.js';
 import { ButtonIconSettings } from '../editor/button-icon-settings.js';
 import { CollectionDisplaySettings } from '../editor/collection-display.js';
 import { GripVertical, Plus } from 'lucide-react';
@@ -123,7 +124,7 @@ function MediaPicker({ value, setValue, label = 'Image' }: any) {
     </div>
   );
 }
-function LinkControls({ value = {}, setValue, site = {} }: any) {
+function LinkControls({ value = {}, setValue, site = {}, textLabel = 'Button text' }: any) {
   const { TextControl, ComboboxControl } = wp.components;
   const modalId = Number(value.modalId) || 0;
   const pages = editorEnvironment().linkRecords?.(site) ?? [];
@@ -138,7 +139,7 @@ function LinkControls({ value = {}, setValue, site = {} }: any) {
   return (
     <>
       <TextControl
-        label="Button text"
+        label={textLabel}
         value={value.text ?? ''}
         onChange={(text: string) => setValue({ ...value, text })}
       />
@@ -610,6 +611,15 @@ function FieldEditor(props: Props) {
         {renderField(field, value, site, props)}
       </>
     );
+  }
+  if (field.type === 'link' && field.controlOptions?.appearance === 'link') {
+    const link=value?.icon===undefined && typeof field.controlOptions.icon==='string'
+      ? {...(value??{}),icon:field.controlOptions.icon} : value??{};
+    const settings=<LinkControls value={link} setValue={setValue} site={site} textLabel="Link text" />;
+    return controls ? settings : <>
+      {!props.options?.itemPanel && inspector(settings)}
+      <InlineLinkEditor value={link} setValue={setValue} className={props.className} label={label} />
+    </>;
   }
   if (field.type === 'link')
     return controls ? (

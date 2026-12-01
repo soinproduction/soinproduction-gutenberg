@@ -185,3 +185,7 @@ Every component with `buttonPosition` accepts exact edge coordinates as well as 
 ```
 
 Bare numbers are pixels; explicit CSS units such as `px`, `rem`, `em` and `%` are supported. Negative values move the control outside its edge. Numeric coordinates use exact CSS insets without the legacy percentage translation; `top left` and the other existing alignments retain their current behavior. An omitted axis defaults to bottom/right at zero, and `center` centers horizontally. Offsets affect editor controls only, without changing saved content or frontend markup. Flow `Drag` also supports the same syntax through `toolbarPosition` (or `buttonPosition` when no toolbar position is specified).
+
+## Plain links
+
+`<Link name="action" label="Link" icon="custom:library:arrow" className="..." />` uses the same stored `{text, url, linkId, modalId, icon}` value as `Button`, with plain link presentation in both views. Existing values and field names stay intact when replacing a Button. Caption text edits on the canvas; the link control or Ctrl/Cmd+K edits the destination, and Ctrl/Cmd+Shift+K removes it. Section classes own its appearance.

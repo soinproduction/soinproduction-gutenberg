@@ -58,19 +58,19 @@ function background_poster(string $url): string {
  $id=attachment_url_to_postid($url);
  return $id?(wp_get_attachment_image_url($id,'large')?:$url):$url;
 }
-function button(array $value,?string $fallback=null,array $site=[],string $extra_class=''): string {
+function button(array $value,?string $fallback=null,array $site=[],string $extra_class='',bool $unstyled=false): string {
  if(empty($value['text']))return '';
  $url=$value['url']??'#';$id=(int)($value['modalId']??0);
  if($id)foreach($site['modals']??[] as $modal)if($modal['id']===$id)$url='#modal-'.($modal['slug']??$id);
  if(!empty($value['linkId']))$url=get_permalink((int)$value['linkId'])?:$url;
  $style=$value['style']??$fallback;
- $class=match($style){'text'=>'site-text-link eyebrow !text-foreground transition-colors hover:!text-flame','accent'=>'btn-primary !bg-flame !text-flame-foreground hover:!opacity-90','outline'=>'btn-ghost','light-outline'=>'btn-ghost !border-background/40 hover:!bg-background hover:!text-foreground',default=>'btn-primary'};
+ $class=$unstyled?'site-link':match($style){'text'=>'site-text-link eyebrow !text-foreground transition-colors hover:!text-flame','accent'=>'btn-primary !bg-flame !text-flame-foreground hover:!opacity-90','outline'=>'btn-ghost','light-outline'=>'btn-ghost !border-background/40 hover:!bg-background hover:!text-foreground',default=>'btn-primary'};
  $label=wp_kses_post($value['text']);$metadata=$value['metadata']??[];
  foreach($site['icons']??[] as $icon)if(($icon['value']??'')===($metadata['siteButtonIcon']??null)){
   $mask='url("data:image/svg+xml,'.rawurlencode($icon['svg']).'")';
   $label=tag('span',['class'=>'site-button-label site-button-icon-'.(($metadata['siteButtonIconPosition']??'')==='before'?'before':'after'),'style'=>'--site-button-icon:'.$mask],$label);break;
  }
- return tag('a',['href'=>esc_url($url),'class'=>trim($class.' '.$extra_class),'data-modal-plan'=>$value['plan']??null],$label);
+ return tag('a',['href'=>esc_url($url),'class'=>trim($class.' '.$extra_class),'data-modal-plan'=>$value['plan']??null,'target'=>$value['linkTarget']??null,'rel'=>$value['rel']??null],$label);
 }
 function social_links(array $links, string $class = '', string $style = 'text'): string {
  $labels = ['instagram'=>'Instagram', 'facebook'=>'Facebook', 'telegram'=>'Telegram', 'youtube'=>'YouTube', 'tiktok'=>'TikTok', 'linkedin'=>'LinkedIn'];
@@ -225,6 +225,10 @@ function node(array $node,array $context): string {
  case 'Toggle':return ($value??($p['default']??false))?classed_content($class,nodes($children,$context)):'';
  case 'Show':
   $visible=is_array($p['when'])?(bool)array_filter($p['when'],fn($key)=>trim(wp_strip_all_tags((string)($data[$key]??'')))!==''):(isset($p['is'])?($data[$p['when']]??null)===$p['is']:!empty($data[$p['when']]));return $visible?classed_content($class,nodes($children,$context)):'';
+ case 'Link':
+  $link=is_array($value)?$value:[];
+  $link['metadata']=array_replace($link['metadata']??[],['siteButtonIcon'=>$link['icon']??($p['icon']??''),'siteButtonIconPosition'=>$link['iconPosition']??'after']);
+  return button($link,null,$site,$class,true);
  case 'Button':return button(is_array($value)?$value:[],$p['style']??null,$site,$class);
  case 'SocialLinks':return social_links($site['settings']['socialLinks']??[],$class,$p['buttonStyle']??'text');
  case 'Buttons':$html='';foreach(is_array($value)?$value:[] as $i=>$button)$html.=button($button,$p['styles'][$i]??null,$site);return tag('div',['class'=>'site-actions '.($class?:'flex flex-wrap gap-3')],$html);

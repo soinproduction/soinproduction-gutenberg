@@ -15,10 +15,12 @@ export { buttonClasses } from '../../../core/ui/button-appearance.js';
 export function ContentButton({
   attributes,
   fixedLayout = false,
+  unstyled = false,
   className,
 }: {
   attributes: any;
   fixedLayout?: boolean;
+  unstyled?: boolean;
   className?: string;
 }) {
   const context = useContext(ContentContext);
@@ -26,7 +28,7 @@ export function ContentButton({
   const cardPlan = useContext(BookingPlanContext);
   const linkedUrl = recordUrl(context.site, attributes.metadata?.siteLinkId);
   const a = linkedUrl ? {...attributes, url: linkedUrl} : attributes;
-  const classes = [buttonClasses(a.className), className].filter(Boolean).join(' ');
+  const classes = [unstyled ? 'site-link' : buttonClasses(a.className), className].filter(Boolean).join(' ');
   const isBooking = String(a.url ?? '').startsWith('/booking');
   const plan = isBooking
     ? new URL(a.url, 'http://local').searchParams.get('plan') ?? 'hour'
@@ -79,7 +81,7 @@ export function ContentButton({
         <ButtonLabel attributes={a}>{richNodes(a.text)}</ButtonLabel>
       </button>
     );
-  return isBooking ? (
+  return isBooking && !unstyled ? (
     <BookingButton style={widthStyle} plan={(cardPlan ?? plan) as any} className={classes}>
       <ButtonLabel attributes={a}>{richNodes(a.text)}</ButtonLabel>
     </BookingButton>

@@ -1214,3 +1214,8 @@
 /* Empty backgrounds keep a small, readable action beside the media controls. */
 .site-background-tools>.site-media-select-action.components-button.is-empty.is-compact{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;width:auto;max-width:100%;height:32px;min-height:32px;padding:0 10px;border:1px solid var(--sp-ui-border-strong,#c3c4c7);border-radius:2px;background:var(--sp-ui-surface,#fff);color:var(--sp-ui-ink,#1e1e1e);white-space:nowrap;}
 .site-background-tools>.site-media-select-action.components-button.is-empty.is-compact:hover{border-color:var(--sp-ui-accent,#3858e9);background:var(--sp-ui-accent-soft,#f0f0f0);color:var(--sp-ui-accent,#3858e9);}
+
+/* Plain links retain their section styling on the canvas; only the URL tool floats. */
+.site-inline-link{position:relative;}
+.site-inline-link:hover>.site-button-tools,.site-inline-link:focus-within>.site-button-tools{opacity:1;}
+.site-inline-link .block-editor-rich-text__editable{display:inline;font:inherit;line-height:inherit;color:inherit;}
