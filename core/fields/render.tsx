@@ -1,6 +1,7 @@
 'use client';
 import { viewClasses, type ViewClasses } from './view-classes.js';
 import { FieldContext, useFieldScope } from './context.js';
+import { addClasses, addStyle, type AddButtonPosition } from '../editor/add-position.js';
 export { useFieldScope } from './context.js';
 import type { ButtonAppearance } from '../ui/button-appearance.js';
 import { LoadedCollection, type ListLoading } from '../ui/loaded-collection.js';
@@ -331,7 +332,7 @@ export function Group({ name, children, className }: FieldProps) {
     </div>
   );
 }
-export function Repeater({ name, children, className, renderRow, addText, appender, offset = 0, limit, itemFocusKey, perPage, loading, loadMoreButton }: FieldProps & { loadMoreButton?: ButtonAppearance; perPage?: number; loading?: ListLoading; itemFocusKey?: string; offset?: number; limit?: number; appender?: ReactNode; renderRow?: (row: ReactNode, index: number) => ReactNode; addText?: string }) {
+export function Repeater({ name, children, className, renderRow, addText, buttonPosition, appender, offset = 0, limit, itemFocusKey, perPage, loading, loadMoreButton }: FieldProps & { loadMoreButton?: ButtonAppearance; perPage?: number; loading?: ListLoading; itemFocusKey?: string; offset?: number; limit?: number; appender?: ReactNode; renderRow?: (row: ReactNode, index: number) => ReactNode; addText?: string; buttonPosition?: AddButtonPosition }) {
   const scope = useField(name);
   const rows = Array.isArray(scope.value) ? scope.value : [];
   const grouped = Boolean(scope.field.controlOptions?.itemPanels);
@@ -379,7 +380,7 @@ export function Repeater({ name, children, className, renderRow, addText, append
           value: rows,
           setValue: scope.setValue,
           site: scope.site,
-          options: { addText },
+          options: { addText, addClass: addClasses(buttonPosition), addStyle: addStyle(buttonPosition) },
         })}
     </>
   );
@@ -399,7 +400,7 @@ export function Relationship({ name, children, className, options, perPage, load
   const id=useId().replace(/[^a-zA-Z0-9_-]/g,'');
   const root=useFieldScope();
   const render=(offset=0,limit=records.length) => (
-    <div {...options?.containerProps} ref={options?.rootRef} className={className ?? 'grid gap-6 for-small-tablet:grid-cols-3'}>
+    <div {...options?.containerProps} ref={options?.rootRef} style={scope.edit && options?.addStyle ? {...options?.containerProps?.style, position:'relative'} : options?.containerProps?.style} className={className ?? 'grid gap-6 for-small-tablet:grid-cols-3'}>
       {records.slice(offset,offset+limit).map((record, visibleIndex) => (
         <RecordContext.Provider
           key={record.id}

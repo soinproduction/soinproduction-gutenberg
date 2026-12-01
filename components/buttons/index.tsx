@@ -5,7 +5,7 @@ import { EditorAction } from '../../core/ui/editor-action.js';
 import { buttonClasses } from './implementation/content.js';
 import { Props } from '../../shared/index.js';
 import { AddButton } from '../../shared/index.js';
-import { addClasses } from '../../shared/index.js';
+import { addClasses, addStyle } from '../../shared/index.js';
 import { buttonStyle } from './shared/index.js';
 import { ButtonStylePicker } from './shared/index.js';
 import { SiteButton } from './shared/index.js';
@@ -21,7 +21,7 @@ export function ButtonsEditor({ name, className, styles = [], buttonPosition, bu
         name={name}
         className={className}
         options={{
-          addClass: addClasses(buttonPosition),
+          addClass: addClasses(buttonPosition), addStyle: addStyle(buttonPosition),
           addText: buttonText,
           buttonClassName: (button: any, index: number) => buttonClasses(buttonStyle(button, styles[index])),
           buttonControl: (button: any, change: (next: any) => void, index: number) => (

@@ -1,4 +1,5 @@
 'use client';
+import { CollectionAppender } from '../../core/editor/collection-appender.js';
 import { focusListItem } from '../../core/fields/item-focus.js';
 import { LoadedList } from './loading.js';
 import type { ListLoading } from './loading.js';
@@ -20,7 +21,7 @@ import type { ReactNode } from 'react';
 import { Props } from '../../shared/index.js';
 import { AddButton } from '../../shared/index.js';
 import { useClasses } from '../../shared/index.js';
-import { addClasses } from '../../shared/index.js';
+import { addClasses, addStyle } from '../../shared/index.js';
 import { collectFields } from '../../schema/index.js';
 declare const wp: any;
 
@@ -95,7 +96,7 @@ export function ListView({ name, loop, gallery, displaySettings, perPage, loadin
   useEffect(() => {
     // A new row may land outside the visible part of the list.
     if (edit && count > previous.current) {
-      const row = gallery ? box.current?.firstElementChild?.children[count - 1] : box.current?.firstElementChild?.lastElementChild;
+      const row = box.current?.querySelectorAll<HTMLElement>(':scope > div > .site-editor-row')[count - 1];
       row?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
       row?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
     }
@@ -106,18 +107,19 @@ export function ListView({ name, loop, gallery, displaySettings, perPage, loadin
   // In the editor a looping list stays still on one line; the section's animation is switched off by CSS.
   const rows: any[] = Array.isArray(value) ? value : [];
   return (
-    <div ref={box} className={'site-list-editor ' + addClasses(buttonPosition)}>
+    <div ref={box} className={'site-list-editor ' + addClasses(buttonPosition)} style={addStyle(buttonPosition) ? {position:'relative'} : undefined}>
       <Repeater
         name={name}
         itemFocusKey={itemFocusKey}
         addText={buttonText}
-        appender={gallery ? (count < (field.max ?? Infinity) ? <div role="button" tabIndex={0} className="site-record-add" aria-label={buttonText ?? 'Add photo'} contentEditable={false}
-          onClick={() => setValue([...rows, emptyValues(field.fields ?? [])])}
-          onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setValue([...rows, emptyValues(field.fields ?? [])]); } }}>
-          <div className="site-record-add-shape" aria-hidden="true"><FieldScope schema={field.fields ?? []} value={emptyValues(field.fields ?? [])} site={{}}>{children}</FieldScope></div>
-          <svg className="site-record-add-frame" aria-hidden="true"><rect rx="2" /></svg>
-          <span className="site-record-add-label"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 5v14M5 12h14" /></svg></span>
-        </div> : null) : undefined}
+        buttonPosition={buttonPosition}
+        appender={count < (field.max ?? Infinity) ? <CollectionAppender
+          label={buttonText ?? (gallery ? 'Add photo' : 'Add '+(field.label ?? 'item'))}
+          className={addClasses(buttonPosition)}
+          style={addStyle(buttonPosition)}
+          onAdd={()=>setValue([...rows,emptyValues(field.fields ?? [])])}
+          shape={<FieldScope schema={field.fields ?? []} value={emptyValues(field.fields ?? [])} site={rootScope.site}>{children}</FieldScope>}
+        /> : null}
         className={loop ? className + ' site-loop-list !w-auto' : className}
         renderRow={(row, index) => (
           <div className="site-editor-row" onClick={event => {

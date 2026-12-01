@@ -5,7 +5,7 @@ import { relationshipRecords } from '../../core/fields/records.js';
 import { selectedRecords } from '../../core/relationships/selection.js';
 import { CategoryContext, categoryRecordCount, categoryContent, categoryContentKey, setCategoryContent, type CategoryValue } from '../../core/fields/category.js';
 import { collectFields } from '../../schema/index.js';
-import { kit, addClasses, type Props, type AddButton } from '../../shared/index.js';
+import { kit, addClasses, addStyle, type Props, type AddButton } from '../../shared/index.js';
 
 type Tabs = { active: string; select: (key: string) => void; rows: CategoryValue[]; root: RefObject<HTMLDivElement | null>; id: string; taxonomy: string; panels: boolean; counts: Record<string, number | undefined>; countClassName?: string };
 const TabsContext = createContext<Tabs | null>(null);
@@ -64,9 +64,9 @@ export const Categories = kit<Props & AddButton & {
     const counts = Object.fromEntries(rows.map(row => [categoryContentKey(row), countField ? categoryRecordCount(parent.value, name, row, scope.field, countField, scope.site) : undefined]));
     const active = rows.some(row => categoryContentKey(row) === selected) ? selected! : rows[0] ? categoryContentKey(rows[0]) : '';
     if (mode !== 'tabs') return <Relationship name={name} className={className}
-      options={{ addClass: addClasses(buttonPosition), addText: buttonText }}>{children}</Relationship>;
-    const tabs = <div role="tablist" aria-label={label} className={tab === undefined ? className : tabsClassName}>
-      <Relationship name={name} className="contents" options={{ addClass: addClasses(buttonPosition), addText: buttonText,
+      options={{ addClass: addClasses(buttonPosition), addStyle: addStyle(buttonPosition), addText: buttonText }}>{children}</Relationship>;
+    const tabs = <div role="tablist" style={parent.edit && addStyle(buttonPosition) ? {position:'relative'} : undefined} aria-label={label} className={tab === undefined ? className : tabsClassName}>
+      <Relationship name={name} className="contents" options={{ addClass: addClasses(buttonPosition), addStyle: addStyle(buttonPosition), addText: buttonText,
         shape: <span className={itemClassName}>{buttonText}</span> }}>
         <CategoryTab className={itemClassName}>{tab === undefined ? children : tab}</CategoryTab>
       </Relationship>

@@ -9,7 +9,7 @@ import { isValidElement } from 'react';
 import type { ReactElement } from 'react';
 import type { ReactNode } from 'react';
 import { Classes } from '../../shared/index.js';
-import { AddButton } from '../../shared/index.js';
+import { addStyle, AddButton } from '../../shared/index.js';
 import { useClasses } from '../../shared/index.js';
 
 export function AreaControls({ index, total, onMove, onRemove }: any) {
@@ -46,6 +46,7 @@ export const Area = Object.assign(
     const position = buttonPosition ?? '';
     const addRow = scope.edit && (!max || items.length < max) && (
       <div
+        style={addStyle(buttonPosition)}
         className={[
           'flex flex-wrap gap-2',
           position.includes('top') ? 'mb-3' : 'mt-3',
@@ -63,7 +64,7 @@ export const Area = Object.assign(
       </div>
     );
     return (
-      <div className={className}>
+      <div className={className} style={scope.edit && addStyle(buttonPosition) ? {position:'relative'} : undefined}>
         {position.includes('top') && addRow}
         {items.map((item, index) => {
           const element = palette.find((entry) => paletteKey(entry) === item.type);

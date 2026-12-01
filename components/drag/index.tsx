@@ -24,7 +24,7 @@ import type { ReactNode } from 'react';
 import { Cols } from '../cols/index.js';
 import { collectFields } from '../../schema/index.js';
 import { AddButton } from '../../shared/index.js';
-import { addClasses } from '../../shared/index.js';
+import { addClasses, addStyle, addVariables } from '../../shared/index.js';
 import { Classes } from '../../shared/index.js';
 import { viewClasses } from '../../core/fields/view-classes.js';
 import { useClasses } from '../../shared/index.js';
@@ -84,7 +84,7 @@ export function DragEditor({ elements, allow = [], className, buttonPosition = '
     renderToggle={({onToggle,disabled,isOpen}:any)=><div className={'site-editor-add is-compact'+(buttonText?' has-text':'')}>
       <EditorAction action="add" label={buttonText??'Add block'} aria-expanded={isOpen} disabled={disabled} onClick={onToggle}>{buttonText}</EditorAction>
     </div>} />,[clientId,buttonText]);
-  const props=wp.blockEditor.useInnerBlocksProps({className:['site-drag',addClasses(buttonPosition),className].filter(Boolean).join(' ')},{
+  const props=wp.blockEditor.useInnerBlocksProps({'data-site-add-positioned':Boolean(addStyle(buttonPosition))||undefined,style:addStyle(buttonPosition)?{...addVariables(buttonPosition),position:'relative'}:undefined,className:['site-drag',addClasses(buttonPosition),className].filter(Boolean).join(' ')},{
     allowedBlocks:[name+'-element',...allow],template:elements.filter(element=>element.initial).map(element=>[name+'-element',{element:element.key,data:element.data}]),
     templateInsertUpdatesSelection:false,renderAppender:appender,
   });
@@ -132,10 +132,10 @@ export function DragView({ name, maxCol: _maxCol, grid: _grid, mobileGrid: _mobi
  */
 export const Drag = Object.assign(DragView, {
   kind: 'drag',
-  field: ({ label, children, maxCol, grid, mobileGrid, gap, toolbarPosition, allow, className }: any) => ({
+  field: ({ label, children, maxCol, grid, mobileGrid, gap, toolbarPosition, buttonPosition, allow, className }: any) => ({
     type: 'custom' as const,
     label: label ?? 'Elements',
     control: 'kit-drag',
-    ...(() => { const definition = dragDefinition(children); return { elements: definition.elements, controlOptions: { toolbarPosition: toolbarPosition ?? 'top right', dragTemplate: definition.template, palettes: definition.palettes, flow: Boolean(maxCol || grid) || definition.palettes.length > 0, grid: Math.min(24, Math.max(0, Math.floor(Number(grid) || 0))), mobileGrid: grid ? flowMobileGrid(Math.min(24, Math.floor(Number(grid))), mobileGrid) : 0, gap: flowGap(gap), maxCol: Math.max(1, Math.floor(Number(maxCol) || 2)), allow: allow ?? [], className } }; })(),
+    ...(() => { const definition = dragDefinition(children); return { elements: definition.elements, controlOptions: { toolbarPosition: toolbarPosition ?? buttonPosition ?? 'top right', dragTemplate: definition.template, palettes: definition.palettes, flow: Boolean(maxCol || grid) || definition.palettes.length > 0, grid: Math.min(24, Math.max(0, Math.floor(Number(grid) || 0))), mobileGrid: grid ? flowMobileGrid(Math.min(24, Math.floor(Number(grid))), mobileGrid) : 0, gap: flowGap(gap), maxCol: Math.max(1, Math.floor(Number(maxCol) || 2)), allow: allow ?? [], className } }; })(),
   }),
 });

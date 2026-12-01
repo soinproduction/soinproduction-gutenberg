@@ -5,7 +5,7 @@ import { CategoryContext, recordsForCategory } from '../../core/fields/category.
 import { useContext, useEffect, useId, useRef, type ReactNode } from 'react';
 import { mountRecordSelection } from '../../core/ui/record-selection.js';
 import { BREAKPOINTS } from '../../generated/responsive.js';
-import { kit, type Props, type AddButton, addClasses } from '../../shared/index.js';
+import { kit, type Props, type AddButton, addClasses, addStyle } from '../../shared/index.js';
 
 /** Linked or local cards; fromCategory scopes the picker to its containing category. */
 export const Records = kit<Props & AddButton & {
@@ -34,7 +34,7 @@ export const Records = kit<Props & AddButton & {
     return <FieldScope {...parent} site={site} schema={schema} resolvedValue={undefined}>
       <Relationship name={name} className={className} perPage={display.perPage ?? perPage}
         loadMoreButton={display.button} loading={display.loading === 'all' ? undefined : display.loading ?? loading}
-        options={{ ...(selectable ? { rootRef: root, containerProps: { id, 'data-records-selectable': '' } } : {}), addClass: addClasses(buttonPosition), addText: buttonText }}>{children}</Relationship>
+        options={{ ...(selectable ? { rootRef: root, containerProps: { id, 'data-records-selectable': '' } } : {}), addClass: addClasses(buttonPosition), addStyle: addStyle(buttonPosition), addText: buttonText }}>{children}</Relationship>
     </FieldScope>;
   }
 );

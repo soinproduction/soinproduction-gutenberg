@@ -336,7 +336,7 @@
     .site-menu-delete,
     .site-media-select-action.is-replace,
     .site-media-actions .components-button:not(.is-empty),
-    .site-background-tools .components-button,
+    .site-background-tools .components-button:not(.is-empty),
     .site-record-edit .components-button,
     .site-marquee-media .components-button,
     .contacts-photo-control .components-button,
@@ -375,7 +375,7 @@
     .site-menu-delete,
     .site-media-select-action.is-replace,
     .site-media-actions .components-button:not(.is-empty),
-    .site-background-tools .components-button,
+    .site-background-tools .components-button:not(.is-empty),
     .site-record-edit .components-button,
     .site-marquee-media .components-button,
     .contacts-photo-control .components-button,
@@ -541,7 +541,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-record-add:hover .site-record-add-frame rect {
+  .site-record-add:hover .site-record-add-frame rect,
+  .site-record-add:focus-visible .site-record-add-frame rect {
     animation: none;
   }
 }
@@ -780,3 +781,9 @@
 .site-heading-options>.components-button:focus-visible{outline:2px solid var(--sp-ui-accent);outline-offset:1px}
 
 .site-heading-options.is-tag{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* List placeholders retain a full card-sized hit area, even with empty text fields. */
+.site-collection-add{min-width:0;min-height:var(--site-collection-add-height,0px);align-self:stretch;}
+.site-collection-add:only-child{min-height:max(80px,var(--site-collection-add-height,0px));}
+.site-collection-add>.site-record-add-shape{pointer-events:none;overflow:hidden;}
+.site-collection-add>.site-record-add-shape>*{max-width:100%;}

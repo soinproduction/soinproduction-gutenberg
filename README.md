@@ -173,3 +173,15 @@ Enable `"jsxOnly": true` in `kit.config.json` and run Kit preparation once. It c
 ```
 
 `only="admin"` keeps the native HTML/SVG tag in the Gutenberg canvas and unwraps it on the frontend. `only="front"` does the reverse. Children remain in both views; the attribute never appears in rendered HTML. This changes wrappers, not field names or saved data. Ordinary tags without `only` retain standard React behavior, including keys and refs. The production and development JSX runtimes and the portable PHP renderer share these semantics.
+
+## Editor add-button coordinates
+
+Every component with `buttonPosition` accepts exact edge coordinates as well as the existing alignment names:
+
+```tsx
+<List name="items" buttonPosition="top 0 left -20">...</List>
+<Buttons name="actions" buttonPosition="bottom 8 right 0" />
+<Cols name="intro" buttonPosition="top -28 right 4">...</Cols>
+```
+
+Bare numbers are pixels; explicit CSS units such as `px`, `rem`, `em` and `%` are supported. Negative values move the control outside its edge. Numeric coordinates use exact CSS insets without the legacy percentage translation; `top left` and the other existing alignments retain their current behavior. An omitted axis defaults to bottom/right at zero, and `center` centers horizontally. Offsets affect editor controls only, without changing saved content or frontend markup. Flow `Drag` also supports the same syntax through `toolbarPosition` (or `buttonPosition` when no toolbar position is specified).

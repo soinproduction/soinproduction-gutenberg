@@ -1,6 +1,6 @@
 import { ParagraphFlow, paragraphText, paragraphAccent, type ParagraphValue } from '../content/paragraphs.js';
 import { EditorAction } from '../ui/editor-action.js';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 declare const wp: any;
 const { RichText } = wp.blockEditor;
 // A constrained text flow: paragraphs can change, while the section's layout stays fixed.
@@ -10,6 +10,7 @@ export function ParagraphEditor({
   className,
   paragraphClass,
   addClass,
+  addStyle,
   addText = 'Add paragraph',
 }: {
   value: ParagraphValue[];
@@ -18,6 +19,7 @@ export function ParagraphEditor({
   className?: string;
   paragraphClass?: string;
   addClass?: string;
+  addStyle?: CSSProperties;
   addText?: string;
 }) {
   const [focus, setFocus] = useState<number | null>(null);
@@ -82,7 +84,7 @@ export function ParagraphEditor({
   return (
     <ParagraphFlow
       value={value}
-      className={className}
+      className={[className, addStyle ? 'relative' : ''].filter(Boolean).join(' ')}
       paragraphClass={paragraphClass}
       rowProps={(index) => ({ onKeyDownCapture: (event) => split(index, event) })}
       renderParagraph={(html, index) => (
@@ -110,7 +112,7 @@ export function ParagraphEditor({
       )}
       renderAdd={() =>
         !value.length && (
-          <div className={['site-description-add', addClass].filter(Boolean).join(' ')} contentEditable={false}>
+          <div style={addStyle} className={['site-description-add', addClass].filter(Boolean).join(' ')} contentEditable={false}>
             <EditorAction action="add" label={addText} onClick={() => add(value.length - 1)}>
               {addText}
             </EditorAction>

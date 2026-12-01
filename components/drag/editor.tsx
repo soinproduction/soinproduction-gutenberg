@@ -1,4 +1,5 @@
 'use client';
+import { addStyle, addVariables } from '../../core/editor/add-position.js';
 import { viewClasses } from '../../core/fields/view-classes.js';
 import { MonitorSmartphone, AlignVerticalJustifyCenter, AlignVerticalJustifyStart, AlignVerticalJustifyEnd, AlignHorizontalJustifyStart, AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd, StretchHorizontal } from 'lucide-react';
 import { useState } from 'react';
@@ -26,7 +27,7 @@ export function FlowDragEditor({ field, className }: { field: any; className?: s
     });
     return <div {...props}>
         <svg className="site-record-add-frame site-flow-drag-frame" aria-hidden="true"><rect rx="2" /></svg>
-        <div className="site-flow-drag-tools site-inline-tools" contentEditable={false} onClick={(event:any)=>event.stopPropagation()}>
+        <div style={addStyle(field.controlOptions.toolbarPosition)} className="site-flow-drag-tools site-inline-tools" contentEditable={false} onClick={(event:any)=>event.stopPropagation()}>
             <wp.blockEditor.Inserter rootClientId={clientId} isAppender __experimentalIsQuick
                 renderToggle={({onToggle,disabled,isOpen}:any)=><EditorAction action="addColumn" label="Add column" aria-expanded={isOpen} disabled={disabled} onClick={onToggle} />} />
         </div>
@@ -81,7 +82,7 @@ function FlowColumnEditor({section,field,palettes,attributes,setAttributes,clien
     const alignment=chosen?{...attributes,...responsive[chosen]}:attributes;
     const align=(value:Placement)=>chosen?setAttributes({responsive:{...responsive,[chosen]:{...responsive[chosen],...value}}}):setAttributes(value);
     const reset=()=>{const {[target as string]:_removed,...rest}=responsive;setAttributes({responsive:rest});};
-    const blockProps=wp.blockEditor.useBlockProps({style:{...columnLayout.style,'--site-flow-color':columnColors[Math.max(0,layout.index)%columnColors.length]},'data-button-position':palette.buttonPosition??'bottom right','data-vertical-align':attributes.verticalAlign??'top','data-horizontal-align':attributes.horizontalAlign??'stretch',className:['site-flow-column',layout.empty?'is-empty':'',attributes.fullRow?'is-full-row':'',adaptive.length?'has-adaptive':'',...columnLayout.classes,viewClasses(palette, true)].filter(Boolean).join(' ')});
+    const blockProps=wp.blockEditor.useBlockProps({style:{...columnLayout.style,...addVariables(palette.buttonPosition),'--site-flow-color':columnColors[Math.max(0,layout.index)%columnColors.length]},'data-site-add-positioned':Boolean(addStyle(palette.buttonPosition))||undefined,'data-button-position':palette.buttonPosition??'bottom right','data-vertical-align':attributes.verticalAlign??'top','data-horizontal-align':attributes.horizontalAlign??'stretch',className:['site-flow-column',layout.empty?'is-empty':'',attributes.fullRow?'is-full-row':'',adaptive.length?'has-adaptive':'',...columnLayout.classes,viewClasses(palette, true)].filter(Boolean).join(' ')});
     const innerProps=wp.blockEditor.useInnerBlocksProps(blockProps,{
         allowedBlocks:[section.name+'-element',...(field.controlOptions.allow??[])],templateLock:false,renderAppender:appender,templateInsertUpdatesSelection:false,
     });

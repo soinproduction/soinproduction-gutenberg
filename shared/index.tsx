@@ -14,11 +14,13 @@ export type Props = Classes & { name?: string; label?: string };
 
 /** The editor's add button: where it sits and what it says. */
 export type AddButton = {
-  buttonPosition?: `${'top' | 'bottom'} ${'left' | 'center' | 'right'}`;
+  buttonPosition?: AddButtonPosition;
   buttonText?: string;
 };
 
-export const addClasses = (position?: string) => position?.split(' ').map((part) => 'is-' + part).join(' ');
+export { addClasses, addStyle, addVariables } from '../core/editor/add-position.js';
+import type { AddButtonPosition } from '../core/editor/add-position.js';
+export type { AddButtonPosition } from '../core/editor/add-position.js';
 
 export type Kit<P> = ((props: P) => ReactNode) & {
   kind: string;

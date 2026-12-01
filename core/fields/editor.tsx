@@ -360,6 +360,7 @@ function FieldEditor(props: Props) {
           <div
             role="button"
             tabIndex={0}
+            style={props.options?.addStyle}
             className={['site-record-add', props.options?.addClass].filter(Boolean).join(' ')}
             aria-label={props.options?.addText}
             contentEditable={false}
@@ -392,7 +393,7 @@ function FieldEditor(props: Props) {
         <>
           {inspector(list)}
           {(value ?? []).length < (field.max ?? Infinity) && (
-            <div className={['site-editor-add', (value ?? []).length ? 'is-compact' : 'is-empty', props.options?.addText && 'has-text'].filter(Boolean).join(' ')}>
+            <div style={props.options?.addStyle} className={['site-editor-add', (value ?? []).length ? 'is-compact' : 'is-empty', props.options?.addClass, props.options?.addText && 'has-text'].filter(Boolean).join(' ')}>
               <EditorAction
                 action="add"
                 label={'Add ' + label}
@@ -449,7 +450,7 @@ function FieldEditor(props: Props) {
               </span>
             ))}
             {value.length < (field.max ?? Infinity) && (
-              <div className={['site-editor-add', value.length ? 'is-compact' : 'is-empty', props.options?.addClass, props.options?.addText && 'has-text'].filter(Boolean).join(' ')}>
+              <div style={props.options?.addStyle} className={['site-editor-add', value.length ? 'is-compact' : 'is-empty', props.options?.addClass, props.options?.addText && 'has-text'].filter(Boolean).join(' ')}>
                 <EditorAction
                   action="add"
                   label="Add button"
@@ -508,6 +509,7 @@ function FieldEditor(props: Props) {
         className={props.className}
         paragraphClass={props.options?.paragraphClass}
         addClass={props.options?.addClass}
+        addStyle={props.options?.addStyle}
         addText={props.options?.addText}
       />
     );

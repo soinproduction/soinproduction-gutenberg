@@ -1204,3 +1204,13 @@
 .editor-styles-wrapper .site-description-row.is-style-studio-accent-line{display:flex;align-items:baseline;gap:1.6rem}
 .editor-styles-wrapper .site-description-row.is-style-studio-accent-line::before{flex:0 0 4.8rem;margin-right:0;align-self:baseline;transform:translateY(-.35em)}
 .editor-styles-wrapper .site-description-row.is-style-studio-accent-line>p{min-width:0;flex:1}
+
+/* Exact insets for the appender wrapper owned by Gutenberg; old alignments stay unchanged. */
+.editor-styles-wrapper :is(.site-flow-column,.site-drag)[data-site-add-positioned] > .block-list-appender {
+ position:absolute;top:var(--site-add-top);right:var(--site-add-right);bottom:var(--site-add-bottom);left:var(--site-add-left);
+ transform:var(--site-add-transform);width:max-content;height:auto;margin:0;padding:0;z-index:5;
+}
+
+/* An empty background occupies its authored media box instead of a floating toolbar. */
+.site-background-empty>.site-media-select-action.components-button.is-empty.is-framed{width:100%;height:100%;min-height:88px;border:0;background:transparent;color:var(--sp-ui-ink,#757575);}
+.site-background-empty>.site-media-select-action.components-button.is-empty.is-framed:hover{background:var(--sp-ui-surface-soft,#f0f0f0);color:var(--sp-ui-accent,#3858e9);}

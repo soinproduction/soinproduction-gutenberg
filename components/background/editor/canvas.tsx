@@ -86,6 +86,7 @@ export function BackgroundCanvas({ value = {}, onChange, selected, className = '
   const resolved=mediaWithDefaults({...value,inherit_poster:value.inherit_poster ?? true,poster_url:value.poster},defaults);
   const video = value.type !== 'image';
   const preview = video ? resolved.poster_url : value.image;
+  const hasMedia = Boolean(video ? value.video : value.image);
   return (
     <>
       {video && value.video ? (
@@ -105,7 +106,7 @@ export function BackgroundCanvas({ value = {}, onChange, selected, className = '
         preview && <img src={preview} alt="Background image" className={className} />
       )}
       {selected && (
-        <div className="site-background-tools" contentEditable={false}>
+        <div className={hasMedia ? 'site-background-tools' : 'site-background-empty ' + className} contentEditable={false}>
           <MediaUploadCheck>
             <MediaUpload
               value={mediaId(video ? value.video : value.image)}
@@ -114,7 +115,8 @@ export function BackgroundCanvas({ value = {}, onChange, selected, className = '
               onSelect={(media:any)=>selection.select(media,video)}
               render={({ open }: any) => (
                 <MediaSelectAction
-                  selected={Boolean(video ? value.video : value.image)}
+                  selected={hasMedia}
+                  framed={!hasMedia}
                   kind={video ? 'video' : 'image'}
                   label={(video ? value.video : value.image) ? (video ? 'Replace video' : 'Replace media') : (video ? 'Select video' : 'Select image')}
                   onClick={()=>selection.open(open,video)}
