@@ -14,7 +14,7 @@ export function HeadingView({ name, label, level = 2, tag, textStyle, className 
   return <>
     {field.edit && field.edit({
       name,
-      field: { name, type: 'custom', control: 'heading-settings', label: label ?? field.field.label ?? 'Heading' },
+      field: { name, order: field.field.order, type: 'custom', control: 'heading-settings', label: label ?? field.field.label ?? 'Heading' },
       value: stored ?? {},
       setValue: (next) => scope.onChange?.(updateHeadingSettings(scope.value, name, next)),
       site: scope.site,

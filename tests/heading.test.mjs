@@ -7,8 +7,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const require=createRequire(import.meta.url),module={exports:{}};
+let groups=[];
+const jsx=require('react/jsx-runtime'),capture=make=>(type,props,key)=>{if(props.role==='radiogroup')groups.push({props});return make(type,props,key);};
 const output=buildSync({stdin:{contents:"export {Heading} from './components/heading/index';export {HeadingSettingsControl} from './components/heading/editor';export {headingTags,headingStyles,resolveHeading,updateHeadingSettings} from './components/heading/model';export {FieldScope} from './core/fields/render';",resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'});
-new Function('module','exports','require',output.outputFiles[0].text)(module,module.exports,require);
+new Function('module','exports','require',output.outputFiles[0].text)(module,module.exports,id=>id==='react/jsx-runtime'?{...jsx,jsx:capture(jsx.jsx),jsxs:capture(jsx.jsxs)}:require(id));
 const {Heading,HeadingSettingsControl,headingTags,headingStyles,resolveHeading,updateHeadingSettings,FieldScope}=module.exports;
 const {createElement:h}=require('react'),{renderToStaticMarkup:render}=require('react-dom/server');
 const view=(props,data,extra={})=>render(h(FieldScope,{schema:[{name:'title',...Heading.field(props)}],value:data,site:{},...extra},h(Heading,{name:'title',...props})));
@@ -105,8 +107,9 @@ test('heading groups support arrows and Home/End with roving focus',()=>{
  const original=globalThis.wp;globalThis.wp={blockEditor:{InspectorControls:()=>null},components:{PanelBody:()=>null,Button:()=>null}};
  try{
   let next,focused,prevented=false;
-  const groups=[];const walk=node=>{if(!require('react').isValidElement(node))return;if(node.props.role==='radiogroup')groups.push(node);require('react').Children.forEach(node.props.children,walk);};
-  walk(HeadingSettingsControl({field:{label:'Title'},value:{tag:'h3',textStyle:'h1'},options:{defaults:{tag:'h1',textStyle:'h1'}},setValue:value=>next=value}));
+  groups=[];
+  globalThis.wp.blockEditor.InspectorControls=({children})=>children;globalThis.wp.components.PanelBody=({children})=>children;
+  render(h(HeadingSettingsControl,{field:{label:'Title'},value:{tag:'h3',textStyle:'h1'},options:{defaults:{tag:'h1',textStyle:'h1'}},setValue:value=>next=value}));
   const event=key=>({key,target:{closest:()=>({dataset:{headingValue:'h3'}})},preventDefault:()=>prevented=true,currentTarget:{querySelector:selector=>({focus:()=>focused=selector})}});
   groups[0].props.onKeyDown(event('ArrowRight'));assert.equal(prevented,true);assert.deepEqual(next,{tag:'h4',textStyle:'h1'});assert.match(focused,/h4/);
   groups[0].props.onKeyDown(event('Home'));assert.deepEqual(next,{tag:'h1',textStyle:'h1'});

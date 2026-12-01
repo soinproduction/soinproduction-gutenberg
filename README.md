@@ -189,3 +189,20 @@ Bare numbers are pixels; explicit CSS units such as `px`, `rem`, `em` and `%` ar
 ## Plain links
 
 `<Link name="action" label="Link" icon="custom:library:arrow" className="..." />` uses the same stored `{text, url, linkId, modalId, icon}` value as `Button`, with plain link presentation in both views. Existing values and field names stay intact when replacing a Button. Caption text edits on the canvas; the link control or Ctrl/Cmd+K edits the destination, and Ctrl/Cmd+Shift+K removes it. Section classes own its appearance.
+
+### Settings order in the editor
+
+Every public JSX component accepts `order?: number`. Lower values appear first inside the same Item or settings group; the default is `0`, and ties keep JSX order. Negative values are allowed. `order` does not change frontend DOM order, grid placement, stored field names or list item order. Structural components without their own settings do not add a sidebar panel.
+
+```tsx
+<List name="cards">
+  <article>
+    <Background name="image" order={10} />
+    <Heading name="title" order={20} />
+    <Text name="description" order={30} />
+    <Link name="action" order={40} />
+  </article>
+</List>
+```
+
+The component reference includes all public JSX props, including inherited props. Its type table is regenerated from TypeScript before each documentation build. Run `node tooling/build-doc-props.mjs --check` to check it without writing files.

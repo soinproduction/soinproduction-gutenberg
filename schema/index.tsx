@@ -17,11 +17,11 @@ export function collectFields(node: ReactNode, fields: FieldDefinition[] = []) {
     if (!describe) return void collectFields(props.children, fields);
     if (!props.name) throw new Error(`<${(element.type as any).kind}> needs a name`);
     if (fields.some((field) => field.name === props.name)) throw new Error(`Duplicate field "${props.name}"`);
-    fields.push({ name: props.name, ...describe(props) });
+    fields.push({ name: props.name, ...describe(props), ...(typeof props.order === 'number' && Number.isFinite(props.order) ? {order: props.order} : {}) });
     if (['list','records'].includes((element.type as any).kind) && props.displaySettings && !props.loop) {
       const settingsName = props.name + 'Display';
       if (fields.some(field => field.name === settingsName)) throw new Error(`Duplicate field "${settingsName}"`);
-      fields.push({ name: settingsName, type: 'custom', control: 'list-display', settings: true, scaffold: false,
+      fields.push({ name: settingsName, ...(typeof props.order === 'number' && Number.isFinite(props.order) ? {order: props.order} : {}), type: 'custom', control: 'list-display', settings: true, scaffold: false,
         label: (props.label ?? 'List') + ' · Display settings', defaultValue: { perPage: props.perPage ?? 7, loading: props.loading ?? 'all' } });
     }
     if ((element.type as any).wraps) collectFields(props.children, fields);

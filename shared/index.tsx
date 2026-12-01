@@ -35,7 +35,7 @@ export function kit<P extends Props>(
   function Component(props: P) {
     return render({ ...props, className: useClasses(props) } as P & { name: string });
   }
-  return Object.assign(Component, { kind, field });
+  return Object.assign(Component, { kind, field: (props: P) => ({...field(props), ...(typeof props.order === 'number' && Number.isFinite(props.order) ? {order: props.order} : {})}) });
 }
 
 export function useClasses(classes: ViewClasses) {

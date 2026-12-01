@@ -1,4 +1,6 @@
 export type ViewClasses = {
+  /** Sidebar priority within its settings group. Lower numbers appear first; default 0. */
+  order?: number;
   className?: string;
   adminClassName?: string;
   frontClassName?: string;

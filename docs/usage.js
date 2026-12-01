@@ -1,4 +1,10 @@
 const usage = {
+  List: {
+    title: 'Порядок настроек внутри Item',
+    description: 'Поля внутри каждого Item сортируются по order, от меньшего к большему. По умолчанию 0; равные значения сохраняют порядок JSX. Разметка карточки и сохранённые данные остаются в исходном порядке.',
+    code: `<List name="cards">\n  <article>\n    <Heading name="title" order={20} />\n    <Text name="description" order={30} />\n    <Image name="image" order={10} />\n    <Link name="action" order={40} />\n  </article>\n</List>`,
+  },
+
   Choice: {
     title: 'Переключить раскладку карточек',
     description: 'В инспекторе редактор выбирает «Сетка» или «Список». В поле layout сохраняется ключ grid или list. Show показывает разметку для выбранного ключа.',
@@ -40,16 +46,6 @@ const usage = {
     <RecordText field="answer" />
   </article>
 </Records>`,
-  },
-  List: {
-    title: 'Добавить карточки преимуществ',
-    description: 'Редактор добавляет строки на холсте. Каждый элемент хранит свой title и description.',
-    code: `<List name="features" label="Преимущества" max={4}>
-  <article>
-    <Heading name="title" level={3} />
-    <Text name="description" />
-  </article>
-</List>`,
   },
   Buttons: {
     title: 'Задать основной и вторичный призыв',

@@ -1220,8 +1220,21 @@
 .site-inline-link:hover>.site-button-tools,.site-inline-link:focus-within>.site-button-tools{opacity:1;}
 .site-inline-link .block-editor-rich-text__editable{display:inline;font:inherit;line-height:inherit;color:inherit;}
 
-/* Content controls stay inside their collection row, in markup order. */
-.site-item-settings .site-item-field + .site-item-field { margin-top: 24px; }
-.site-item-field-label { display: block; margin-bottom: 12px; }
-.site-item-heading-settings { margin-top: 12px; }
-.site-item-heading-settings > summary { cursor: pointer; margin-bottom: 12px; }
+/* Settings use one spacing system; nested WordPress margins must not add a second gap. */
+.site-field-controls { gap: 16px; }
+.site-item-field { display: grid; gap: 12px; min-width: 0; }
+.site-item-field > :is(.site-field-rich-control, .components-base-control, .site-media-setting, .site-background-settings, .site-item-field-label) { margin: 0; }
+.site-item-field .components-base-control:last-child { margin-bottom: 0; }
+.site-item-field-label { display: block; font-size: 12px; }
+.site-item-heading-settings { min-width: 0; }
+.site-item-heading-toggle.components-button { display: flex; width: 100%; height: 32px; min-height: 32px; padding: 0; justify-content: space-between; border: 0; color: #50575e; background: transparent; box-shadow: none; font-size: 12px; font-weight: 500; }
+.site-item-heading-toggle svg { flex: none; transition: transform 150ms ease; }
+.site-item-heading-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.site-item-heading-toggle:focus-visible { outline: 2px solid var(--wp-admin-theme-color, #3858e9); outline-offset: 2px; }
+.site-item-heading-content:not([hidden]) { display: grid; gap: 16px; padding: 12px 0 0; }
+.site-item-heading-content[hidden] { display: none !important; }
+.site-item-heading-content .site-heading-setting { margin: 0; }
+/* Inspector fills are siblings in Gutenberg; priority affects only their editor groups. */
+:has(> .site-inspector-group) { display: flex; flex-direction: column; }
+.site-inspector-group { min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .site-item-heading-toggle svg { transition: none; } }

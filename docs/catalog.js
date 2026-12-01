@@ -9,8 +9,9 @@ const entries = [
 ['Разметка','AccordionItem','Собственного поля нет','Один пункт раскрывающегося списка или вкладка.'],
 ['Разметка','AccordionTrigger','Собственного поля нет','Заголовок и переключатель пункта.'],
 ['Разметка','AccordionContent','Собственного поля нет','Содержимое пункта.'],
+['Разметка','AccordionProgress','Собственного поля нет','Индикатор времени до автоматического переключения пункта Accordion.'],
 ['Разметка','Show','Собственного поля нет','Выводит детей, если значение when соответствует is.'],
-['Контент','Heading','richText','Один заголовок. level выбирает h1–h4, по умолчанию h2.'],
+['Контент','Heading','richText','Один заголовок. level выбирает h1–h6, tag и textStyle независимо задают семантику и оформление.'],
 ['Контент','Text','richText','Один текстовый блок. settings переносит редактирование в настройки, placeholder задаёт подсказку.'],
 ['Контент','Paragraphs','wysiwyg, массив','Список абзацев. paragraphClassName применяется к отдельному абзацу.'],
 ['Контент','Toggle','toggle, boolean','Переключатель в инспекторе. Может оборачивать условную разметку.'],
@@ -23,10 +24,12 @@ const entries = [
 ['Медиа','Slider','gallery без детей','Без детей редактирует изображения. С детьми оборачивает List или Records и использует их поля.'],
 ['Медиа','SliderButton','Собственного поля нет','Кнопка навигации слайдера.'],
 ['Медиа','SliderPagination','Собственного поля нет','Индикаторы страниц слайдера.'],
+['Ссылки','Link','link','Текстовая ссылка с действием и иконкой. Сохраняет тот же объект данных, что и Button, и использует классы шаблона без оформления кнопки.'],
 ['Ссылки','Button','link','Текст, действие и иконка. style задаёт оформление.'],
 ['Ссылки','Buttons','buttons, массив','Список действий. max задаёт лимит, styles — стартовые стили по позициям.'],
 ['Ссылки','SocialLinks','Собственного поля нет','Старый рендер текстовых ссылок из словаря settings.socialLinks.'],
 ['Дополнительные модули','Form','custom · form-selection','Виджет модуля forms. Выбирает сохранённую форму и появляется только после подключения модуля.'],
+['Коллекции','Categories','relationship, массив категорий','Выбранные термины таксономии и локальные вкладки. Может хранить отдельное содержимое для каждой категории.'],
 ['Коллекции','List','repeater, массив объектов','Список ручных строк. Поля строки собираются из дочерних компонентов.'],
 ['Коллекции','Records','relationship, массив ID и ручных объектов','Выбор и порядок записей по type. manual включает добавление локальных карточек, max задаёт лимит.'],
 ['Коллекции','RecordLink','Собственного поля нет','Ссылка из URL текущей записи.'],
@@ -42,6 +45,10 @@ const entries = [
 ['Коллекции','ReviewsCarousel','custom · review-selection','Выбор отзывов для карусели.'],
 ];
 const examples = {
+  Link: '<Link name="action" label="Ссылка" icon="custom:project:arrow" order={40} />',
+  Categories: '<Categories name="directions" taxonomy="service_direction" mode="tabs" manual tab={<RecordTitle as="span" />}>\n  <List name="cards"><article><Heading name="title" /><Text name="text" /></article></List>\n</Categories>',
+  AccordionProgress: '<Accordion autoplay={5000}><List name="items"><AccordionItem>\n  <AccordionTrigger><Heading name="title" /></AccordionTrigger>\n  <AccordionContent><Text name="text" /></AccordionContent>\n  <AccordionProgress className="h-1" fillClassName="h-full bg-current" />\n</AccordionItem></List></Accordion>',
+
   "Heading": "<Heading name=\"heading\" className=\"mt-preset-30\" />",
   "Text": "<Text name=\"text\" className=\"mt-preset-30\" />",
   "Paragraphs": "<Paragraphs name=\"paragraphs\" className=\"mt-preset-30\" />",
@@ -96,6 +103,7 @@ const related = {
   Area: ['Heading', 'Text', 'Image', 'Buttons'],
 };
 const commonPropNotes = {
+  order: 'Порядок настроек в админке: меньшее число выше. По умолчанию 0; равные значения сохраняют порядок JSX. Работает внутри Item или группы настроек, не переставляет разметку сайта. Компонент без собственных настроек не создаёт новую панель.',
   className: 'Классы в редакторе и на сайте.',
   adminClassName: 'Дополнительные классы в редакторе.',
   frontClassName: 'Дополнительные классы на сайте.',
@@ -103,7 +111,7 @@ const commonPropNotes = {
   name: 'Имя поля или идентификатор компонента.',
   label: 'Подпись поля или доступное название контрола.',
   children: 'Вложенная JSX-разметка.',
-  buttonPosition: 'Положение кнопки добавления.',
+  buttonPosition: 'Положение кнопки добавления в админке: например bottom right, top 0 left -20 Числа без единиц задают пиксели; поддерживаются rem, em, %, vh и другие единицы длины.',
   buttonText: 'Подпись кнопки добавления.',
 };
 const splitDefaults = {
@@ -127,7 +135,7 @@ function propRows(name) {
     || Number(a in commonPropNotes) - Number(b in commonPropNotes)).map(([prop, [types, optional]]) => {
     const match = docs.find(([label, type]) => type !== 'Gutenberg' && label.split(' / ').includes(prop));
     const fallback = match && (!match[0].includes(' / ') || match[2] === 'false') ? match[2] : '—';
-    return [prop, types.join(' | '), splitDefaults[name]?.[prop] ?? fallback, match?.[3] ?? commonPropNotes[prop] ?? '—', !optional];
+    return [prop, types.join(' | '), splitDefaults[name]?.[prop] ?? (prop === 'order' ? '0' : fallback), match?.[3] ?? commonPropNotes[prop] ?? '—', !optional];
   });
   return rows;
 }

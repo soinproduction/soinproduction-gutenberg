@@ -22,6 +22,7 @@ export type FieldType =
   | 'content';
 export type PostType = string;
 export type FieldOptions = {
+  order?: number;
   label?: string;
   instructions?: string;
   placeholder?: string;

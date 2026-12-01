@@ -1,3 +1,5 @@
+import { orderedFields } from './order.js';
+import { InspectorOrderContext, OrderedInspectorControls } from '../editor/inspector.js';
 import { updateHeadingSettings } from '../../components/heading/model.js';
 import { InlineLinkEditor } from '../editor/inline-link.js';
 import { ButtonIconSettings } from '../editor/button-icon-settings.js';
@@ -55,7 +57,7 @@ function ItemSettings({ field, value, setValue, site, options }: Props) {
     reveal(selectedListItem());
     return () => { unsubscribe(); cancelAnimationFrame(frame); };
   }, [key]);
-  return <wp.blockEditor.InspectorControls><div ref={panel}
+  return <OrderedInspectorControls><div ref={panel}
     className={'site-item-settings' + (drop ? ' is-drop-' + drop : '') + (dragging ? ' is-dragging' : '')}
     onDragOver={event => {
       if (!options?.listKey || !event.dataTransfer.types.includes('application/x-site-list-item')) return;
@@ -89,7 +91,7 @@ function ItemSettings({ field, value, setValue, site, options }: Props) {
     <wp.components.PanelBody title={field.label} opened={open} onToggle={() => setOpen(current => !current)}>
       <FieldControls schema={field.fields ?? []} value={value} onChange={setValue} site={site} />
     </wp.components.PanelBody>
-  </div></wp.blockEditor.InspectorControls>;
+  </div></OrderedInspectorControls>;
 }
 
 function MediaPicker({ value, setValue, label = 'Image' }: any) {
@@ -186,7 +188,7 @@ function LinkControls({ value = {}, setValue, site = {}, textLabel = 'Button tex
 function FieldControls({ schema, value, onChange, site }: any) {
   return (
     <div className="site-field-controls">
-      {schema.map((field: FieldDefinition) => (
+      {orderedFields<FieldDefinition>(schema).map((field: FieldDefinition) => (
         <div key={field.name} className="site-item-field" data-field-name={field.name}>
         {['custom', 'media', 'link'].includes(field.type) && <strong className="site-item-field-label">{labelOf(field)}</strong>}
         <FieldEditor
@@ -273,20 +275,23 @@ function CollectionControls({ field, value, setValue, site, focusRequest }: Prop
   );
 }
 function FieldEditor(props: Props) {
+  return <InspectorOrderContext.Provider value={props.field.order}><FieldEditorView {...props} /></InspectorOrderContext.Provider>;
+}
+function FieldEditorView(props: Props) {
   const scope = useFieldScope(), recordLink = useRecordLink();
   const [focusRequest, setFocusRequest] = useState<{ index: number } | null>(null);
   const { field, setValue, site, controls = false } = props;
   const value = props.value ?? emptyValues([field])[field.name],
     label = labelOf(field);
-  const { RichText, InspectorControls } = wp.blockEditor;
+  const { RichText } = wp.blockEditor;
   const { TextControl, TextareaControl, ToggleControl, PanelBody, ColorPalette } = wp.components;
   const inspector = (children: any) => (
-    <InspectorControls>
+    <OrderedInspectorControls>
       <PanelBody title={label}>
         {field.instructions && <p>{field.instructions}</p>}
         {children}
       </PanelBody>
-    </InspectorControls>
+    </OrderedInspectorControls>
   );
   if (field.control === 'row-settings') return <ItemSettings {...props} />;
   if (field.control === 'list-display') return <CollectionDisplaySettings label={label} value={value} onChange={setValue} />;
@@ -708,9 +713,9 @@ function FieldEditor(props: Props) {
 }
 function SchemaSettings({ schema }: any) {
   const scope = useFieldScope();
-  const fields = schema.filter((field: any) => field.settings);
+  const fields = orderedFields<FieldDefinition>(schema.filter((field: FieldDefinition) => field.settings));
   return fields.length ? (
-    <wp.blockEditor.InspectorControls>
+    <OrderedInspectorControls>
       <wp.components.PanelBody title="Section settings">
         {fields.map((field: any) => (
           <FieldEditor
@@ -724,7 +729,7 @@ function SchemaSettings({ schema }: any) {
           />
         ))}
       </wp.components.PanelBody>
-    </wp.blockEditor.InspectorControls>
+    </OrderedInspectorControls>
   ) : null;
 }
 const editField: EditField = (props) => <FieldEditor {...props} />;

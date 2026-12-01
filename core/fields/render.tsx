@@ -364,7 +364,7 @@ export function Repeater({ name, children, className, renderRow, addText, button
                 listKey: itemFocusKey, index, total: rows.length,
                 onMove: (from: number, target: number) => scope.setValue(reorderListItems(rows, from, target)),
               },
-              field: { name: scope.field.name, type: 'custom', control: 'row-settings', label: `Item ${index + 1}`, fields: settings },
+              field: { name: scope.field.name, order: scope.field.order, type: 'custom', control: 'row-settings', label: `Item ${index + 1}`, fields: settings },
               value: row,
               setValue: next => scope.setValue(rows.map((old: any, i: number) => i === index ? next : old)),
               site: scope.site,

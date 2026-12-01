@@ -1,14 +1,17 @@
 'use client';
-import {type KeyboardEvent} from 'react';
+import { OrderedInspectorControls } from '../../core/editor/inspector.js';
+import { ChevronDown } from 'lucide-react';
+import { useId, useState, type KeyboardEvent} from 'react';
 import { headingTags, headingStyles, isHeadingTag, isHeadingStyle, type HeadingSettings } from './model.js';
 declare const wp: any;
 
 export function HeadingSettingsControl(props: any) {
   // A grouped row owns all its controls; canvas headings must not add sibling panels.
-  return props.options?.itemPanel && !props.controls ? null : headingSettings(props);
+  return props.options?.itemPanel && !props.controls ? null : <HeadingSettings {...props} />;
 }
-function headingSettings({ field, value = {}, setValue, options = {}, controls = false }: any) {
-  const { InspectorControls } = wp.blockEditor;
+function HeadingSettings({ field, value = {}, setValue, options = {}, controls = false }: any) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
   const { PanelBody, Button } = wp.components;
   const defaults = options.defaults ?? {};
   const select = (key: keyof HeadingSettings, selected: string) => {
@@ -48,6 +51,10 @@ function headingSettings({ field, value = {}, setValue, options = {}, controls =
       </fieldset>;
     })}
   </>;
-  return controls ? <details className="site-item-heading-settings"><summary>Heading settings</summary>{fields}</details> :
-    <InspectorControls><PanelBody title={field.label ?? 'Heading'} initialOpen>{fields}</PanelBody></InspectorControls>;
+  return controls ? <div className="site-item-heading-settings">
+    <Button className="site-item-heading-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(current => !current)}>
+      <span>Heading settings</span><ChevronDown size={16} aria-hidden="true" />
+    </Button>
+    <div id={id} className="site-item-heading-content" hidden={!open}>{fields}</div>
+  </div> : <OrderedInspectorControls><PanelBody title={field.label ?? 'Heading'} initialOpen>{fields}</PanelBody></OrderedInspectorControls>;
 }

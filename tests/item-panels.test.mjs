@@ -13,7 +13,7 @@ const row=h('article',null,h(Media,{name:'picture'}),h(Heading,{name:'title',lab
 const Component=()=>h(List,{name:'cards',label:'Cards'},row);
 const fields=collectFields(h(List,{name:'cards',label:'Cards'},row));
 const data={cards:[{picture:{url:'/first.svg'},title:'First',description:'First body',action:{text:'See how',url:'/first/',keep:true},__headings:{title:{tag:'h5'}},keep:'first'}, {picture:{url:'/second.svg'},title:'Second',description:'Second body',action:{text:'Next',url:'/second/'},keep:'second'}]};
-function editor(){inputs=[];panels=[];next=undefined;return render(h(SchemaEditor,{schema:fields,data,site:{},Component,onChange:v=>next=v,extensions:{'heading-settings':HeadingSettingsControl,'test-media':({controls,value,setValue})=>controls?h('button',{'data-media':value.url,onClick:()=>setValue({url:'/new.svg'})},'Picture'):null}}));}
+function editor(testRow=row){inputs=[];panels=[];next=undefined;return render(h(SchemaEditor,{schema:collectFields(h(List,{name:'cards',label:'Cards'},testRow)),data,site:{},Component:()=>h(List,{name:'cards',label:'Cards'},testRow),onChange:v=>next=v,extensions:{'heading-settings':HeadingSettingsControl,'test-media':({controls,value,setValue})=>controls?h('button',{'data-media':value.url,onClick:()=>setValue({url:'/new.svg'})},'Picture'):null}}));}
 test.after(()=>globalThis.wp=oldWp);
 test('grouped List inspector includes picture, heading, description and link in markup order',()=>{
  const html=editor();
@@ -27,4 +27,18 @@ test('sidebar rich text edits update just their row and retain media, link and h
 });
 test('row link edits preserve caption, media, heading metadata and sibling rows',()=>{
  editor();inputs.find(p=>p.label==='URL'&&p.value==='/first/').onChange('/updated/');assert.deepEqual(next.cards,{cards:[{...data.cards[0],action:{...data.cards[0].action,url:'/updated/',modalId:0,linkId:0}},data.cards[1]]}.cards);
+});
+
+test('order rearranges sidebar controls while retaining canvas markup and row data',()=>{
+ const priorities={picture:40,title:30,description:-20,action:-10};
+ const orderedRow=React.cloneElement(row,{},React.Children.map(row.props.children,child=>React.cloneElement(child,{order:priorities[child.props.name]})));
+ const html=editor(orderedRow),start=html.indexOf('data-panel="Item 1"'),end=html.indexOf('</section>',start),panel=html.slice(start,end);
+ assert.deepEqual([...panel.matchAll(/data-field-name="([^"]+)"/g)].map(m=>m[1]),['description','action','title','picture']);
+ const article=html.slice(html.indexOf('<article>'),html.indexOf('</article>'));
+ assert.ok(article.indexOf('First</h5>')<article.indexOf('First body'));
+ assert.ok(article.indexOf('First body')<article.indexOf('See how'));
+ assert.equal(next,undefined);
+ inputs.find(p=>p.label==='URL'&&p.value==='/first/').onChange('/ordered/');
+ assert.deepEqual(next.cards[0],{...data.cards[0],action:{...data.cards[0].action,url:'/ordered/',modalId:0,linkId:0}});
+ assert.deepEqual(next.cards[1],data.cards[1]);
 });

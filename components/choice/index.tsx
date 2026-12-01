@@ -1,7 +1,7 @@
 'use client';
 
 export const Choice = Object.assign(
-  (_props: { name: string; label: string; choices: Record<string, string> }) => null,
+  (_props: { name: string; label: string; choices: Record<string, string>; order?: number }) => null,
   {
     kind: 'choice',
     field: ({ label, choices }: any) => ({
