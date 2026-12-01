@@ -1,5 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
+/** Commands accept either the theme directory or its frontend workspace. */
+export function projectRoot(project = process.cwd()) {
+  const root = path.resolve(project);
+  if (fs.existsSync(path.join(root, 'kit.config.json'))) return root;
+  const frontend = path.join(root, 'frontend');
+  if (fs.existsSync(path.join(frontend, 'kit.config.json'))) return frontend;
+  throw new Error('No kit.config.json found. Run from frontend, the theme directory, or pass --project PATH.');
+}
 export const blockGroups = ['sections', 'elements', 'layout'];
 export const groupForKind = { section: 'sections', component: 'elements', layout: 'layout' };
 export function listBlocks(root) {

@@ -19,6 +19,8 @@ import { ButtonLabel } from '../icons/button.js';
 import { Icon } from '../icons/icon.js';
 import { LibraryImage } from '../media/image.js';
 import { selectedRecords } from '../relationships/selection.js';
+import { recordTitleAffixes, updateRecordTitleAffixes, recordTitleHtml, splitRecordTitleLabel } from './record-title.js';
+import { recordLinkUrl, withoutRecordLinks } from './record-link.js';
 import { atPath, setPath } from '../utils/path.js';
 import { modalHref } from '../utils/url.js';
 import {
@@ -27,6 +29,9 @@ import {
   useContext,
   useMemo,
   useId,
+  useEffect,
+  useRef,
+  useState,
   type ComponentType,
   type ElementType,
   type ReactNode,
@@ -71,6 +76,10 @@ export type EditField = (
 ) => ReactNode;
 const FieldContext = createContext<Scope>({ schema: [], value: {}, site: {} });
 const RecordContext = createContext<any>({});
+const RecordLinkContext = createContext<{ url: string; setUrl?: (url: string) => void } | null>(null);
+/** Rich-text link tools inside RecordLink target its outer URL. */
+export const useRecordLink = () => useContext(RecordLinkContext);
+export function useRelatedRecord(){ return useContext(RecordContext); }
 export function FieldScope({ children, ...scope }: Scope & { children: ReactNode }) {
   const resolvedValue = useMemo(
     () => scope.resolvedValue ?? valuesFor(scope.schema, scope.value, scope.site, scope.record),
@@ -326,7 +335,7 @@ export function Repeater({ name, children, className, renderRow, addText, append
   const scope = useField(name);
   const rows = Array.isArray(scope.value) ? scope.value : [];
   const grouped = Boolean(scope.field.controlOptions?.itemPanels);
-  const settings = scope.field.fields?.filter(field => field.settings || (grouped && field.type === 'image')) ?? [];
+  const settings = scope.field.fields?.filter(field => field.settings || (grouped && ['image','link'].includes(field.type))) ?? [];
   const id=useId().replace(/[^a-zA-Z0-9_-]/g,'');
   const root=useFieldScope();
   const render=(offset:number,limit?:number) => (
@@ -341,7 +350,7 @@ export function Repeater({ name, children, className, renderRow, addText, append
             resolvedValue={undefined}
             schema={scope.field.fields ?? []}
             value={row}
-            edit={scope.edit ? (props) => scope.edit!({ ...props, nested: true, options: { ...props.options, itemPanel: grouped } }) : undefined}
+            edit={scope.edit ? (props) => scope.edit!({ ...props, nested: true, options: { ...props.options, itemPanel: grouped, itemFocusKey: itemFocusKey ? `${itemFocusKey}-${index}` : undefined } }) : undefined}
             onChange={(next) =>
               scope.setValue(rows.map((old: any, i: number) => (i === index ? next : old)))
             }
@@ -382,16 +391,19 @@ export function Relationship({ name, children, className, options, perPage, load
   const source=scope.field.controlOptions??{};
   const latest=Number(source.latest)>0&&useValues()[String(source.modeField)]!=='manual';
   const records = latest?latestRecords(library,Number(source.latest)):selectedRecords(scope.value,library);
-  const update = (record: any, patch: any) =>
-    scope.setValue(scope.value.map((item: any) => (item === record ? { ...item, ...patch } : item)));
+  const update = (record: any, patch: any, transform?: (data: any) => any) => {
+    const rows = scope.value.map((item: any) => item === record ? { ...item, ...patch } : item);
+    if (!transform) return scope.setValue(rows);
+    root.onChange?.(transform(setPath(root.value, Array.isArray(name) ? name : [name], rows)));
+  };
   const id=useId().replace(/[^a-zA-Z0-9_-]/g,'');
   const root=useFieldScope();
   const render=(offset=0,limit=records.length) => (
-    <div className={className ?? 'grid gap-6 for-small-tablet:grid-cols-3'}>
+    <div {...options?.containerProps} ref={options?.rootRef} className={className ?? 'grid gap-6 for-small-tablet:grid-cols-3'}>
       {records.slice(offset,offset+limit).map((record, visibleIndex) => (
         <RecordContext.Provider
           key={record.id}
-          value={{ ...record, index:offset+visibleIndex, update: (patch: any) => update(record, patch) }}
+          value={{ ...record, index:offset+visibleIndex, update: (patch: any, transform?: (data: any) => any) => update(record, patch, transform) }}
         >
           {children}
         </RecordContext.Provider>
@@ -406,7 +418,7 @@ export function Relationship({ name, children, className, options, perPage, load
           options: {
             ...options,
             // An empty copy of the record's markup gives the add tile the exact card size.
-            shape: (
+            shape: options?.shape ?? (
               <RecordContext.Provider value={{ index: records.length, title: '', excerpt: '' }}>
                 {children}
               </RecordContext.Provider>
@@ -417,12 +429,20 @@ export function Relationship({ name, children, className, options, perPage, load
   );
   return !scope.edit && loading ? <LoadedCollection pageKey={`list-${root.value.sectionId||id}-${name}`} total={records.length} perPage={perPage} loading={loading} loadMoreButton={loadMoreButton}>{window=>render(window.offset,window.limit)}</LoadedCollection> : render();
 }
-export function RecordImage(classes: ViewClasses) {
+export function RecordImage({ replay = false, ...classes }: ViewClasses & { replay?: boolean }) {
   const className = viewClasses(classes, Boolean(useFieldScope().edit));
   const record = useContext(RecordContext);
   const { edit, site } = useContext(FieldContext);
+  const imageRef = useRef<HTMLImageElement>(null), [version, setVersion] = useState(0);
+  useEffect(() => {
+    if (!replay || edit) return;
+    const item = imageRef.current?.closest('[data-record-item]');
+    const restart = () => setVersion(value => value + 1);
+    item?.addEventListener('kit:record-replay', restart);
+    return () => item?.removeEventListener('kit:record-replay', restart);
+  }, [replay, Boolean(edit), record.id, record.image]);
   const image = record.image ? (
-    <LibraryImage src={record.image} alt={record.alt ?? ''} className={className} />
+    <LibraryImage key={version} ref={imageRef} src={record.image} alt={record.alt ?? ''} className={className} />
   ) : null;
   if (!record.manual || !edit) return image;
   return (
@@ -441,24 +461,48 @@ export function RecordImage(classes: ViewClasses) {
 /** A hand-written record is edited on the canvas like any other text. */
 function ManualText({ name, label, as, className }: { name: string; label: string; as: ElementType; className?: string }) {
   const record = useContext(RecordContext);
-  const scope = useContext(FieldContext);
+  const scope = useContext(FieldContext), link = useRecordLink();
   return scope.edit!({
     name,
     as,
     className,
     nested: true,
     field: { name, label, type: 'richText' },
-    value: record[name],
-    setValue: (value) => record.update({ [name]: value }),
+    value: link ? withoutRecordLinks(record[name]) : record[name],
+    setValue: (value) => record.update({ [name]: link ? withoutRecordLinks(value) : value }),
     site: scope.site,
   });
 }
-export function RecordTitle({ as = 'h3', ...classes }: ViewClasses & { as?: ElementType }) {
-  const className = viewClasses(classes, Boolean(useFieldScope().edit));
+/** The whole label has one cursor and toolbar; affixes remain defaults that can be erased. */
+export function RecordTitle({ as = 'h3', name = 'title', label = 'Title text', beforeText: defaultBefore, afterText: defaultAfter, ...classes }: ViewClasses & { as?: ElementType; name?: string; label?: string; beforeText?: string; afterText?: string }) {
+  const scope = useFieldScope(), className = viewClasses(classes, Boolean(scope.edit)), link = useRecordLink();
   const record = useContext(RecordContext);
-  const { edit } = useContext(FieldContext);
-  if (record.manual && edit) return <ManualText name="title" label="Title" as={as} className={className} />;
-  return createElement(as, { className }, richNodes(record.title));
+  const configurable = defaultBefore !== undefined || defaultAfter !== undefined;
+  const { beforeText = '', afterText = '' } = configurable ? recordTitleAffixes(scope.value, name, { beforeText: defaultBefore, afterText: defaultAfter }) : {};
+  const saved = configurable ? scope.value.__recordTitles?.[name] ?? {} : {};
+  const beforeHtml = typeof saved.beforeHtml === 'string' ? saved.beforeHtml : recordTitleHtml(beforeText);
+  const afterHtml = typeof saved.afterHtml === 'string' ? saved.afterHtml : recordTitleHtml(afterText);
+  const sourceTitle = typeof record.title === 'object' ? record.title?.rendered : record.title;
+  const title = configurable && !record.manual ? scope.value.__recordTitles?.[name]?.titles?.[String(record.id)] ?? sourceTitle : sourceTitle;
+  if (scope.edit && configurable && record.id) {
+    const text = link ? withoutRecordLinks(title) : String(title ?? '');
+    return scope.edit({
+      name: ['__recordTitles', name], as, inline: as === 'span', nested: true, className,
+      field: { name, label, type: 'richText', placeholder: label + '…' },
+      value: beforeHtml + text + afterHtml,
+      setValue: html => {
+        const next = splitRecordTitleLabel(beforeText, text, afterText, link ? withoutRecordLinks(html) : html);
+        const save = (data: any) => updateRecordTitleAffixes(data, name, {
+          beforeText: next.beforeText, afterText: next.afterText, beforeHtml: next.beforeHtml, afterHtml: next.afterHtml,
+          ...(!record.manual && next.title !== text ? { titles: { ...data.__recordTitles?.[name]?.titles, [String(record.id)]: next.title } } : {}),
+        });
+        if (record.update) record.update(record.manual ? { title: next.title } : {}, save);
+        else scope.onChange?.(save(scope.value));
+      }, site: scope.site,
+    });
+  }
+  if (record.manual && scope.edit) return <ManualText name="title" label="Title" as={as} className={className} />;
+  return createElement(as, { className}, richNodes(beforeHtml, { links: !link }), richNodes(title, { links: !link }), richNodes(afterHtml, { links: !link }));
 }
 export function RecordExcerpt(classes: ViewClasses) {
   const className = viewClasses(classes, Boolean(useFieldScope().edit));
@@ -491,17 +535,14 @@ export function RecordContent({ field, ...classes }: ViewClasses & { field: stri
  const content = <Content blocks={record[field]} />;
  return className ? <div className={className}>{content}</div> : content;
 }
-export function RecordLink({ children, ...classes }: ViewClasses & { children: ReactNode }) {
-  const className = viewClasses(classes, Boolean(useFieldScope().edit));
-  const record = useContext(RecordContext);
-  const url = safeUrl(record.url);
-  return url ? (
-    <a href={url} className={className}>
-      {children}
-    </a>
-  ) : (
-    <div className={className}>{children}</div>
-  );
+export function RecordLink({ children, icon, ...classes }: ViewClasses & { children: ReactNode; icon?: string }) {
+  const scope = useFieldScope(), className = viewClasses(classes, Boolean(scope.edit));
+  const record = useContext(RecordContext), url = recordLinkUrl(record);
+  const setUrl = record.manual && scope.edit && record.update ? (value: string) => record.update({ url: safeUrl(value), title: withoutRecordLinks(record.title) }) : undefined;
+  const content = icon ? <ButtonLabel attributes={{ metadata: { siteButtonIcon: icon } }}>{children}</ButtonLabel> : children;
+  return <RecordLinkContext.Provider value={{ url, setUrl }}>
+    {url ? <a href={url} className={className}>{content}</a> : <div className={className}>{content}</div>}
+  </RecordLinkContext.Provider>;
 }
 /** Position in the list, 01, 02… */
 export function RecordIndex(classes: ViewClasses) {

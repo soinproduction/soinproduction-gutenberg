@@ -17,7 +17,7 @@ export const newManualRecord = () => ({
   alt: '',
   url: '',
 });
-function LinkModal({ url, onChange, onClose }: { url: string; onChange: (url: string) => void; onClose: () => void }) {
+export function LinkModal({ url, onChange, onClose }: { url: string; onChange: (url: string) => void; onClose: () => void }) {
   const { Modal } = wp.components;
   const LinkControl = wp.blockEditor.LinkControl ?? wp.blockEditor.__experimentalLinkControl;
   return (

@@ -41,6 +41,8 @@ export type FieldOptions = {
   recordMeta?: string;
   recordSource?: string;
   collection?: string;
+  /** Taxonomy relationship: terms come from site.taxonomies[taxonomy]. */
+  taxonomy?: string;
   basePath?: string | null;
   readOnly?: boolean;
   resolveValue?: (context: { value: any; site: any; record: any }) => any;
@@ -133,6 +135,8 @@ export function validateFields(schema: FieldDefinition[]): FieldDefinition[] {
       }
     }
     if (containers.has(field.type)) validateFields(field.fields ?? []);
+    if (field.taxonomy && !/^[a-z][a-z0-9_-]*$/i.test(field.taxonomy))
+      throw new Error(`Unsupported taxonomy: ${field.taxonomy}`);
     if (field.type === 'relationship' && !/^[a-z][a-z0-9_-]*$/i.test(field.postType ?? 'post'))
       throw new Error(`Unsupported post type: ${field.postType}`);
     if (

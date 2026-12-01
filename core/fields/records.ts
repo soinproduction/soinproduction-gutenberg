@@ -1,17 +1,18 @@
 import type { FieldDefinition } from './schema.js';
 export function relationshipRecords(field: FieldDefinition, site: any = {}) {
   const key = field.collection ?? (field.postType ?? 'post') + 's';
-  return (site[key] ?? []).map((item: any) => {
+  const source = field.taxonomy ? site.taxonomies?.[field.taxonomy] : site[key];
+  return (source ?? []).map((item: any) => {
     const data = item.data ?? {};
     const slug = encodeURIComponent(item.slug ?? '');
     const url =
-      item.url ?? item.to ?? (field.basePath === null ? '' : (field.basePath ?? '/') + slug);
+      item.url ?? item.to ?? (field.taxonomy || field.basePath === null ? '' : (field.basePath ?? '/') + slug);
     return {
       ...item,
-      title: item.title ?? item.question ?? data.author ?? '',
+      title: item.title ?? (field.taxonomy ? item.name : undefined) ?? item.question ?? data.author ?? '',
       image: item.image ?? data.image ?? '',
       alt: item.alt ?? data.alt ?? '',
-      excerpt: item.excerpt ?? item.text ?? item.answer ?? data.text ?? '',
+      excerpt: item.excerpt ?? (field.taxonomy ? item.description : undefined) ?? item.text ?? item.answer ?? data.text ?? '',
       url,
     };
   });

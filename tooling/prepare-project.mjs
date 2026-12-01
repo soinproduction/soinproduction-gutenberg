@@ -3,6 +3,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {syncSections} from './sync-sections.mjs';
 import {syncKit} from './sync-kit.mjs';
+import {syncBlocks} from './sync-blocks.mjs';
 import {normalizeSourceImports} from './materialize-source.mjs';
 export const packageRoot=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
 const hasFiles=folder=>fs.readdirSync(folder,{withFileTypes:true}).some(entry=>entry.isDirectory()?hasFiles(path.join(folder,entry.name)):true);
@@ -23,6 +24,6 @@ export function prepareProject(project=process.cwd(),{force=false}={}){
   normalizeSourceImports(destination);
   fs.writeFileSync(markerFile,JSON.stringify({name:metadata.name,version:metadata.version},null,2)+'\n');
  }
- syncSections(root);syncKit(root,{directory:destination});
+ syncSections(root);syncKit(root,{directory:destination});syncBlocks(root);
  return {root,directory:destination,version:metadata.version,refreshed:!reusable};
 }

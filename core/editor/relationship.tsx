@@ -15,12 +15,16 @@ export function RelationshipPicker({
   onChange,
   label = 'Records',
   onAddCustom,
+  addCustomLabel = 'Add custom card',
+  manualOnly = false,
 }: {
   records: RecordOption[];
   value: string[];
   onChange: (value: string[]) => void;
   label?: string;
   onAddCustom?: () => void;
+  addCustomLabel?: string;
+  manualOnly?: boolean;
 }) {
   const [search, setSearch] = useState('');
   const [active, setActive] = useState<number | null>(null);
@@ -47,8 +51,9 @@ export function RelationshipPicker({
   };
   return (
     <div className="site-relationship">
-      <p className="site-menu-hint">Click to select. Drag selected records to reorder.</p>
+      <p className="site-menu-hint">{manualOnly ? 'Add manual cards. Drag to reorder.' : 'Click to select. Drag selected records to reorder.'}</p>
       <div className="site-relationship-panels">
+        {!manualOnly && (
         <section className="site-relationship-panel">
           <h4>Available</h4>
           <input
@@ -82,6 +87,7 @@ export function RelationshipPicker({
             )}
           </div>
         </section>
+        )}
         <section className="site-relationship-panel">
           <h4>
             Selected <span>{unique.length}</span>
@@ -182,10 +188,10 @@ export function RelationshipPicker({
             <div className="site-relationship-add">
               <EditorAction
                 action="add"
-                label="Add custom card"
+                label={addCustomLabel}
                 onClick={onAddCustom}
               >
-                Add custom card
+                {addCustomLabel}
               </EditorAction>
             </div>
           )}

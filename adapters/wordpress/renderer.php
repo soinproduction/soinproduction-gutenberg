@@ -19,6 +19,34 @@ function tag(string $name,array $attributes,string $content=''): string {
  return '<'.$name.attrs($attributes).'>'.(in_array($name,['img','source','br','hr','input'],true)?'':$content.'</'.$name.'>');
 }
 function classed_content(string $class,string $html): string {return $class?tag('div',['class'=>$class],$html):$html;}
+/** Resolve collection rows once for both rendering and category badges. */
+function relationship_rows($value,array $props,array $site,array $data,?array $category=null,bool $taxonomy=false): array {
+ $library=$taxonomy?($site['taxonomies'][$props['taxonomy']??'category']??[]):($site[($props['type']??'post').'s']??[]);
+ if($taxonomy)$library=array_map(fn($term)=>array_replace($term,['title'=>$term['title']??$term['name']??'','excerpt'=>$term['excerpt']??$term['description']??'','url'=>$term['url']??'']),$library);
+ if(!$taxonomy&&!empty($props['fromCategory'])&&$category){
+  $library=!empty($category['manual'])?[]:array_values(array_filter($library,fn($row)=>in_array((int)$category['id'],array_map('intval',(array)($row[$category['taxonomy']]??[])),true)));
+ }
+ $rows=[];$seen=[];
+ foreach(is_array($value)?$value:[] as $item){
+  if(is_array($item)){if(!empty($item['manual']))$rows[]=$item;continue;}
+  $id=(int)$item;if(isset($seen[$id]))continue;$seen[$id]=true;
+  foreach($library as $row)if((int)$row['id']===$id){$rows[]=$row;break;}
+ }
+ if(!empty($props['latest'])&&empty($category['manual'])&&($data[$props['modeField']??'']??'latest')!=='manual'){
+  $rows=$library;usort($rows,fn($a,$b)=>(strtotime($b['publishedAt']??$b['date']??'')<=>strtotime($a['publishedAt']??$a['date']??''))?:((int)($b['id']??0)<=>(int)($a['id']??0)));
+  $rows=array_slice($rows,0,max(0,(int)$props['latest']));
+ }
+ return $rows;
+}
+/** A countField references a child Records declaration, including inside layout elements. */
+function category_count_template(array $children,string $name): ?array {
+ foreach($children as $child){
+  if(($child['type']??'')==='Records'&&($child['props']['name']??'')===$name)return $child['props'];
+  if(($child['type']??'')==='Categories')continue;
+  $found=category_count_template($child['children']??[],$name);if($found)return $found;
+ }
+ return null;
+}
 function nodes(array $nodes,array $context): string {return implode('',array_map(fn($node)=>node($node,$context),$nodes));}
 function image($value,string $class=''): string {
  if(is_string($value))$value=['url'=>$value];$url=$value['url']??'';
@@ -96,21 +124,38 @@ function holds_elements(array $block): bool {
  foreach($block['innerBlocks']??[] as $child)if(!str_starts_with($child['name']??'','core/')||holds_elements($child))return true;
  return false;
 }
-/** Library icons as list markers: one for the list, one per top-level item over it. */
+/** Native list presentation is metadata, preserving the saved HTML and existing styles. */
+function list_presentation(\WP_HTML_Tag_Processor $processor,array $metadata,array $site,bool $list): void {
+ $styles=[];
+ if($mask=icon_mask($metadata['siteListIcon']??null,$site)){
+  $processor->add_class($list?'site-icon-list':'site-icon-item');$styles[]='--site-list-icon:'.$mask;
+ }
+ $color=$metadata['siteListIconColor']??null;
+ if(is_string($color)&&preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$color))$styles[]='--site-list-icon-color:var(--wp--preset--color--'.$color.')';
+ if($list&&in_array($metadata['siteListColumns']??null,[2,3],true))$processor->add_class('site-list-columns-'.$metadata['siteListColumns']);
+ if($styles)$processor->set_attribute('style',rtrim($processor->get_attribute('style')??'',';').';'.implode(';',$styles));
+}
+/** Walk nested list metadata alongside the existing UL/OL/LI tree. */
 function list_icons(string $html,array $block,array $site): string {
- $processor=new \WP_HTML_Tag_Processor($html);$depth=0;$index=0;
- $items=array_values(array_filter($block['innerBlocks']??[],fn($child)=>($child['name']??'')==='core/list-item'));
+ $processor=new \WP_HTML_Tag_Processor($html);$stack=[];
  while($processor->next_tag(['tag_closers'=>'visit'])){
   $tag=$processor->get_tag();
   if(in_array($tag,['UL','OL'],true)){
-   if($processor->is_tag_closer()){$depth--;continue;}
-   $depth++;
-   if($depth===1&&($mask=icon_mask($block['attrs']['metadata']['siteListIcon']??null,$site))){$processor->add_class('site-icon-list');$processor->set_attribute('style','--site-list-icon:'.$mask);}
-   continue;
+   if($processor->is_tag_closer()){array_pop($stack);continue;}
+   if(!$stack)$current=$block;
+   else{
+    $parent=&$stack[count($stack)-1];
+    $nested=array_values(array_filter($parent['item']['innerBlocks']??[],fn($child)=>($child['name']??'')==='core/list'));
+    $current=$nested[$parent['nested']++]??[];unset($parent);
+   }
+   $stack[]=['block'=>$current,'index'=>0,'item'=>[],'nested'=>0];
+   list_presentation($processor,$current['attrs']['metadata']??[],$site,true);continue;
   }
-  if($tag!=='LI'||$processor->is_tag_closer()||$depth!==1)continue;
-  $mask=icon_mask($items[$index++]['attrs']['metadata']['siteListIcon']??null,$site);
-  if($mask){$processor->add_class('site-icon-item');$processor->set_attribute('style','--site-list-icon:'.$mask);}
+  if($tag!=='LI'||$processor->is_tag_closer()||!$stack)continue;
+  $frame=&$stack[count($stack)-1];
+  $items=array_values(array_filter($frame['block']['innerBlocks']??[],fn($child)=>($child['name']??'')==='core/list-item'));
+  $frame['item']=$items[$frame['index']++]??[];$frame['nested']=0;
+  list_presentation($processor,$frame['item']['attrs']['metadata']??[],$site,false);unset($frame);
  }
  return $processor->get_updated_html();
 }
@@ -150,19 +195,27 @@ function collection(array $rows,array $props,array $context,callable $render): s
 function node(array $node,array $context): string {
  $type=$node['type'];$p=$node['props']??[];$children=$node['children']??[];$data=$context['data']??[];$site=$context['site']??[];$record=$context['record']??[];
  $value=$data[$p['name']??'']??null;$class=classes($p);
+ if($type==='ClientComponent')return nodes($children,$context);
  if($type==='#text')return esc_html($node['value']);
  if(ctype_lower(substr($type,0,1))){$attributes=$p;unset($attributes['children'],$attributes['className'],$attributes['adminClassName'],$attributes['frontClassName'],$attributes['initial']);if($class)$attributes['class']=$class;return tag($type,$attributes,nodes($children,$context));}
  switch($type){
- case 'Accordion':return tag('div',['class'=>$class,'data-disclosure-mode'=>'accordion','data-icon-position'=>$p['iconPosition']??'after'],tag('div',['data-disclosure-items'=>true],nodes($children,array_replace($context,['disclosure'=>$p]))));
- case 'AccordionItem':return tag('details',['class'=>$class,'data-disclosure-item'=>true],nodes($children,$context));
+ case 'Accordion':return tag('div',['class'=>$class,'data-disclosure-mode'=>$p['mode']??'accordion','data-icon-position'=>$p['iconPosition']??'after'],tag('div',['data-disclosure-items'=>true],nodes($children,array_replace($context,['disclosure'=>$p]))));
+ case 'AccordionItem':return tag('details',['class'=>$class,'data-disclosure-item'=>true,'open'=>($context['disclosure']['mode']??'')==='static'],nodes($children,$context));
  case 'AccordionContent':return tag('div',['class'=>$class,'data-disclosure-content'=>true],nodes($children,$context));
+ case 'AccordionProgress':return tag('div',['class'=>$class,'data-disclosure-progress'=>true,'aria-hidden'=>'true','hidden'=>true],tag('span',['class'=>$p['fillClassName']??'','data-disclosure-progress-fill'=>true],''));
  case 'AccordionTrigger':
   $settings=$context['disclosure']??[];$icon='';
   if(!array_key_exists('icon',$settings))$icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>';
   elseif($settings['icon'])$icon=node(['type'=>'Icon','props'=>['name'=>'indicator']],array_replace($context,['data'=>['indicator'=>$settings['icon']]]));
   return tag('summary',['class'=>$class],nodes($children,$context).($icon?tag('span',['data-disclosure-icon'=>true],$icon):''));
  case 'Section':if(!empty($p['when'])&&empty($data[$p['when']]))return '';return tag('section',['id'=>$data['sectionId']??null,'class'=>$class],nodes($children,$context));
- case 'Text':case 'Heading':return tag($type==='Heading'?'h'.($p['level']??2):'p',['class'=>$class],wp_kses_post((string)($value??'')));
+ case 'Text':return tag('p',['class'=>$class],wp_kses_post((string)($value??'')));
+ case 'Heading':
+  $valid_tag=static fn($v)=>is_string($v)&&preg_match('/^(?:h[1-6]|p|span)$/D',$v);$valid_style=static fn($v)=>is_string($v)&&preg_match('/^h[1-6]$/D',$v);$settings=$data['__headings'][$p['name']??'']??[];
+  $fallback=$valid_tag($p['tag']??null)?$p['tag']:($valid_style('h'.($p['level']??2))?'h'.($p['level']??2):'h2');
+  $heading_tag=$valid_tag($settings['tag']??null)?$settings['tag']:$fallback;
+  $heading_style=$valid_style($settings['textStyle']??null)?$settings['textStyle']:($valid_style($p['textStyle']??null)?$p['textStyle']:'');
+  return tag($heading_tag,['class'=>trim($heading_style.' '.$class)],wp_kses_post((string)($value??'')));
  case 'Paragraphs':return tag('div',['class'=>'site-paragraph-flow '.$class],implode('',array_map(fn($v,$i)=>tag('div',['class'=>trim('site-description-row '.(is_array($v)&&($v['style']??'')==='accent-line'?'is-style-studio-accent-line ':'').($i?($p['paragraphClassName']??''):''))],tag('p',[],wp_kses_post(is_array($v)?($v['text']??''):$v))),is_array($value)?$value:[],array_keys(is_array($value)?$value:[]))));
  case 'Image':return image($value,$class);
  case 'Icon':
@@ -199,17 +252,43 @@ function node(array $node,array $context): string {
  // The form is interactive and mounts in the browser.
  case 'Form':return tag('div',['class'=>$class],'');
  case 'ReviewsCarousel':return reviews_carousel(is_array($value)?$value:null,$site,$class);
- case 'Records':
-  $library=$site[($p['type']??'post').'s']??[];$rows=[];
-  foreach(is_array($value)?$value:[] as $item){if(is_array($item)&&!empty($item['manual'])){$rows[]=$item;continue;}$id=is_array($item)?($item['id']??0):$item;foreach($library as $r)if((string)$r['id']===(string)$id)$rows[]=$r;}
-  if(!empty($p['latest'])&&($data[$p['modeField']??'']??'latest')!=='manual'){$rows=$library;usort($rows,fn($a,$b)=>(strtotime($b['publishedAt']??$b['date']??'')<=>strtotime($a['publishedAt']??$a['date']??''))?:((int)($b['id']??0)<=>(int)($a['id']??0)));$rows=array_slice($rows,0,max(0,(int)$p['latest']));}
+ case 'Categories':case 'Records':
+  $rows=relationship_rows($value,$p,$site,$data,$context['category']??null,$type==='Categories');
+  if($type==='Categories'&&($p['mode']??'list')==='tabs'){
+   $html='';$panels='';$id=wp_unique_id('categories-');$nested=array_key_exists('tab',$p);$count_template=!empty($p['countField'])?category_count_template($children,$p['countField']):null;
+   foreach($rows as $i=>$row){
+    $category=array_replace($row,['taxonomy'=>$p['taxonomy']??'category']);
+    $key=!empty($row['manual'])?'manual:'.$row['id']:'term:'.$category['taxonomy'].':'.$row['id'];
+    $content=$data[($p['name']??'').'Content'][$key]??[];
+    $count=$count_template?tag('span',['class'=>$p['countClassName']??''],(string)count(relationship_rows($content[$p['countField']]??[],$count_template,$site,$content,$category))):'';
+    $html.=tag('button',['type'=>'button','role'=>'tab','id'=>$id.'-tab-'.$i,'aria-controls'=>$nested?$id.'-panel-'.$i:null,'class'=>$p['itemClassName']??'','data-category-index'=>$i,'aria-selected'=>$i===0?'true':'false','tabindex'=>$i===0?0:-1],nodes($nested?$p['tab']:$children,array_replace($context,['record'=>$row,'index'=>$i])).$count);
+    if($nested){
+     $panels.=tag('div',['role'=>'tabpanel','id'=>$id.'-panel-'.$i,'aria-labelledby'=>$id.'-tab-'.$i,'hidden'=>$i!==0,'class'=>$p['contentClassName']??''],nodes($children,array_replace($context,['data'=>$content,'category'=>$category])));
+    }
+   }
+   $tabs=tag('div',['class'=>$nested?($p['tabsClassName']??''):$class,'role'=>'tablist','aria-label'=>$p['label']??'Categories'],$html);
+   return $nested?tag('div',['class'=>$class],$tabs.$panels):$tabs;
+  }
   return collection($rows,$p,$context,fn($row,$i)=>nodes($children,array_replace($context,['record'=>$row,'index'=>$i])));
  case 'RecordDate':$timestamp=strtotime($record['publishedAt']??$record['date']??'');return $timestamp===false?'':tag('time',['class'=>$class,'datetime'=>gmdate('c',$timestamp)],gmdate('d.m.Y',$timestamp));
- case 'RecordTitle':return tag('h3',['class'=>$class],wp_kses_post($record['title']??''));
+ case 'RecordTitle':
+  $title_settings=array_key_exists('beforeText',$p)||array_key_exists('afterText',$p)?($data['__recordTitles'][$p['name']??'title']??[]):[];
+  $before=is_string($title_settings['beforeText']??null)?$title_settings['beforeText']:($p['beforeText']??'');
+  $after=is_string($title_settings['afterText']??null)?$title_settings['afterText']:($p['afterText']??'');
+  $record_title=!empty($record['manual'])?($record['title']??''):($title_settings['titles'][(string)($record['id']??'')]??$record['title']??'');
+  return tag(in_array($p['as']??'h3',['h1','h2','h3','h4','h5','h6','span','p','div'],true)?($p['as']??'h3'):'h3',['class'=>$class],wp_kses_post($title_settings['beforeHtml']??esc_html($before)).wp_kses_post(!empty($context['recordLink'])?preg_replace('~</?a\b[^>]*>~i','',$record_title):$record_title).wp_kses_post($title_settings['afterHtml']??esc_html($after)));
  case 'RecordExcerpt':return tag('p',['class'=>$class],wp_kses_post($record['excerpt']??''));
  case 'RecordIndex':return tag('span',['class'=>$class],sprintf('%02d',($context['index']??0)+1));
  case 'RecordImage':return image(['url'=>$record['image']??'','alt'=>$record['alt']??''],$class);
- case 'RecordLink':$url=$record['url']??$record['to']??'';return $url?tag('a',['href'=>esc_url($url),'class'=>$class],nodes($children,$context)):tag('div',['class'=>$class],nodes($children,$context));
+ case 'RecordLink':
+  $url=$record['url']??$record['to']??'';
+  if(!$url&&!empty($record['title'])&&class_exists('WP_HTML_Tag_Processor')){
+   $links=new \WP_HTML_Tag_Processor($record['title']);
+   while($links->next_tag('A')){if($candidate=esc_url($links->get_attribute('href')??'')){$url=$candidate;break;}}
+  }
+  $label=nodes($children,array_replace($context,['recordLink'=>true]));
+  if(!empty($p['icon']))foreach($site['icons']??[] as $icon)if(($icon['value']??'')===$p['icon']){$label=tag('span',['class'=>'site-button-label site-button-icon-after','style'=>'--site-button-icon:url("data:image/svg+xml,'.rawurlencode($icon['svg']).'")'],$label);break;}
+  return $url?tag('a',['href'=>esc_url($url),'class'=>$class],$label):tag('div',['class'=>$class],$label);
  case 'Area':
   $html='';foreach(is_array($value)?$value:[] as $item)foreach($children as $child)if(strtolower($child['props']['type']??$child['type'])===($item['type']??'')){$child['props']['name']='value';$html.=node($child,array_replace($context,['data'=>['value'=>$item['value']??null]]));break;}return tag('div',['class'=>$class],$html);
  case 'Drag':

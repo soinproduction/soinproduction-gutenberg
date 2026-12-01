@@ -15,6 +15,8 @@ export function discoverComponents(root,entries,{directory=kitRoot}={}) {
  const manifests=new Map(files(path.join(directory,'components')).filter(file=>file.endsWith('/manifest.json')).map(file=>[path.dirname(file),JSON.parse(fs.readFileSync(file,'utf8'))]));
  const active=new Set(),visited=new Set();
  function visit(file,selected){
+  // Generated registries describe the previous run and cannot activate dependencies.
+  if(file.startsWith(path.join(directory,'generated')+path.sep)||/(?:registry|generated)\.[cm]?[jt]sx?$/.test(path.basename(file)))return;
   const key=file+':'+(selected?.join(',')??'*');if(visited.has(key))return;visited.add(key);
   for(const [folder,manifest]of manifests)if(file.startsWith(folder+path.sep))active.add(manifest.id);
   if(!/\.[cm]?[jt]sx?$/.test(file))return;

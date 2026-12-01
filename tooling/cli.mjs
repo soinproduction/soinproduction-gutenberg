@@ -1,13 +1,19 @@
 #!/usr/bin/env node
 import path from "node:path";
+import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { prepareProject } from "./prepare-project.mjs";
+import { projectRoot } from "./block-paths.mjs";
 
 const command = process.argv[2] ?? "help";
 const input = process.argv.slice(3);
 const args = [];
 let root = process.cwd();
-let blockOpt = "";
+const postTypeOptions = {};
+const stringFlags = new Map([
+  ['--block', 'block'], ['--label', 'label'], ['--plural-label', 'pluralLabel'],
+  ['--rewrite', 'rewrite'], ['--taxonomies', 'taxonomies'],
+]);
 
 for (let i = 0; i < input.length; i++) {
   if (input[i] === "--project") {
@@ -15,10 +21,12 @@ for (let i = 0; i < input.length; i++) {
     root = input[++i];
   } else if (input[i].startsWith("--project=")) {
     root = input[i].slice(10);
-  } else if (input[i] === "--block") {
-    blockOpt = input[++i] ?? "";
-  } else if (input[i].startsWith("--block=")) {
-    blockOpt = input[i].slice(8);
+  } else if (stringFlags.has(input[i].split('=')[0])) {
+    const [flag] = input[i].split('=');
+    const value = input[i] === flag ? input[++i] : input[i].slice(flag.length + 1);
+    if (!value || value.startsWith('--')) throw new Error(flag + ' needs a value');
+    const key = stringFlags.get(flag);
+    postTypeOptions[key] = key === 'taxonomies' ? value.split(',').map(item => item.trim()).filter(Boolean) : value;
   } else {
     args.push(input[i]);
   }
@@ -51,25 +59,54 @@ if (command === "init") {
 ) {
   const slug = command === "create" ? positional[1] : positional[0];
   const { createPostType } = await import("./create-post-type.mjs");
-  const result = createPostType(root, slug, {
+  if (args.includes('--public') && args.includes('--private')) throw new Error('Choose --public or --private.');
+  let options = {
+    ...postTypeOptions,
+    public: args.includes('--public') ? true : args.includes('--private') ? false : undefined,
+    archive: args.includes('--archive'),
     collection: args.includes("--collection"),
     force: args.includes("--force"),
-    block: blockOpt
-  });
+  };
+  const hasFlags = args.some(value => value.startsWith('--')) || Object.keys(postTypeOptions).length > 0;
+  if (slug && !hasFlags && process.stdin.isTTY && process.stdout.isTTY) {
+    const { promptPostType } = await import('./post-type-wizard.mjs');
+    const normalized = slug.trim().toLowerCase().replaceAll('-', '_');
+    if (!/^[a-z][a-z0-9_]{0,19}$/.test(normalized)) {
+      throw new Error('Use a post type slug of 1–20 characters: lowercase letters, digits and underscores.');
+    }
+    const themeRoot = path.basename(root) === 'frontend' ? path.dirname(root) : root;
+    const existing = existsSync(path.join(themeRoot, 'inc/post-types', normalized + '.php'));
+    const answers = await promptPostType(normalized, { existing });
+    if (!answers) {
+      console.log('Создание отменено.');
+      process.exit(0);
+    }
+    options = answers;
+  }
+  const result = createPostType(root, slug, options);
   console.log(`Created post type "${result.slug}" in ${result.file}`);
-} else if (command === "create" || ["create:component", "create:section", "create:layout"].includes(command)) {
-  prepareProject(root);
-  const kind = command === "create" ? positional[0] : command.split(":")[1];
-  const slug = command === "create" ? positional[1] : positional[0];
-  const { createModule } = await import("./create-module.mjs");
-  const result = createModule(root, kind, slug, { build: !noBuild });
-  console.log(`Created ${result.name}\n${result.directory}`);
-} else if (command === "new:section" || (command === "new" && positional[0] === "section")) {
-  prepareProject(root);
-  const { createSection } = await import("./create-section.mjs");
-  const result = createSection(root, command === "new" ? positional[1] : positional[0]);
+  if (result.cardDirectory) console.log(`Created ${result.blockName} in ${result.cardDirectory}`);
+  if (result.isCollection) console.log(`Use <Records name="${result.pluralKey}" type="${result.slug}">…</Records>`);
+} else if (command === "create" || command === "new" || ["create:component", "create:section", "create:layout", "new:component", "new:section"].includes(command)) {
+  root = projectRoot(root);
+  const kind = ["create", "new"].includes(command) ? positional[0] : command.split(":")[1];
+  const slug = ["create", "new"].includes(command) ? positional[1] : positional[0];
+  if (!["component", "section", "layout"].includes(kind) || (command === "new" && kind === "layout")) {
+    throw new Error('Use create component, create section or create layout.');
+  }
+  let result;
+  if (kind === 'component' && !args.includes('--schema')) {
+    const {createComponent} = await import('./create-component.mjs');
+    result = createComponent(root, slug);
+  } else {
+    prepareProject(root);
+    result = kind === 'section' && !args.includes('--schema')
+      ? (await import('./create-section.mjs')).createSection(root, slug, {build: !noBuild})
+      : (await import('./create-module.mjs')).createModule(root, kind, slug, {build: !noBuild});
+  }
   console.log(`Created ${result.name}\n${result.directory}`);
 } else if (command === "render" || command === "render:module") {
+  root = projectRoot(root);
   prepareProject(root);
   const { renderModule } = await import("./render-module.mjs");
   const output = renderModule(root, positional[0], {
@@ -85,11 +122,17 @@ if (command === "init") {
   prepare [--force]                                      Sync kit runtime into frontend/kit
   dev [Next options]                                     Dynamic port and optional editor watcher
   start [Next options]                                   Dynamic production port
-  create post-type SLUG [--collection] [--block NAME]    Generate CPT in inc/post-types/ + wire kit.config.json
-  create component NAME [--no-build]
-  create section NAME [--no-build]                       Schema-based block
+  create post-type SLUG [--collection] [--block NAME]    Register CPT and scaffold a card for collections
+    No flags starts the wizard in a terminal. --no-interactive uses defaults.
+    [--public|--private] [--archive] [--rewrite SLUG]
+    [--label NAME] [--plural-label NAME] [--taxonomies category,post_tag]
+  create component NAME                                 Shared JSX in src/components/NAME/component.tsx
+  create section NAME [--no-build]                       Declarative Kit section
   create layout NAME [--no-build]
-  new section NAME                                       Declarative kit section
+  new section NAME [--no-build]                          Alias of create section
+  new component NAME                                    Alias of create component
+  create section NAME --schema [--no-build]              Explicit legacy schema block
+  create component NAME --schema [--no-build]            Explicit legacy schema component
   render NAME [--stdout|--force] [--no-build]
   build:editor | build:wordpress | build:booking`);
   if (command !== "help") process.exitCode = 1;

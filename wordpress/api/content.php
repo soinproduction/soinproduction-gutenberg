@@ -38,7 +38,7 @@ add_action( 'rest_api_init', function () {
 					'services' => cards( 'service' ),
                     'faqs' => collection_records('faq'),
                     'reviews' => collection_records('review'),
-                    'forms' => form_records(),
+                    'forms' => function_exists(__NAMESPACE__ . '\\form_records') ? form_records() : [],
                     'modals' => array_map(__NAMESPACE__ . '\\modal_record',array_values(array_filter(published('site_modal'),fn($p)=>!$p->post_password))),
                     'bookingModalId' => (int)get_option('site_booking_modal_id'),
                     'pages' => array_map(fn($p) => ['id'=>$p->ID,'title'=>$p->post_title,'to'=>$p->ID === (int)get_option('page_on_front') ? '/' : public_path(get_permalink($p))], published('page')),

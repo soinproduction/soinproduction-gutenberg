@@ -1,4 +1,11 @@
 {
   "id": "heading",
-  "dependencies": []
+  "dependencies": [],
+  "controls": [
+    {
+      "name": "heading-settings",
+      "file": "editor.tsx",
+      "export": "HeadingSettingsControl"
+    }
+  ]
 }

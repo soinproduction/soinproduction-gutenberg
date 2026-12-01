@@ -23,7 +23,7 @@ export function syncSections(root = process.cwd()) {
     '// Generated from the section-* folders by tools/sync-sections.mjs. Do not edit.',
     ...folders.map((folder) => `import ${identifier(folder)} from './${folder}/section';`),
     '',
-    `export const sections = [${folders.map(identifier).join(', ')}];`,
+    `export const sections: ReturnType<typeof import('@kit/schema').section>[] = [${folders.map(identifier).join(', ')}];`,
     '',
   ].join('\n');
   const styles = [
@@ -35,6 +35,6 @@ export function syncSections(root = process.cwd()) {
   ].join('\n');
   write(path.join(directory, 'index.generated.ts'), source);
   write(path.join(directory, 'styles.generated.css'), styles);
-  if (fs.existsSync(path.join(root, 'src/blocks'))) syncBlocks(root);
+  syncBlocks(root);
   return folders;
 }

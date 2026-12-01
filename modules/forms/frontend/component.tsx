@@ -24,6 +24,8 @@ export function Form({
   fieldsEditor,
   renderSubmit,
   renderSuccess,
+  className = 'grid self-center bg-background p-10 text-foreground shadow-lift for-small-tablet:p-12',
+  submitClassName = 'btn-ghost mt-2 !border-flame !bg-flame !text-flame-foreground hover:!opacity-90',
   onModal,
   endpoint = '/api/forms/',
 }: {
@@ -34,6 +36,8 @@ export function Form({
   renderHeading?: () => React.ReactNode;
   renderSubmit?: () => React.ReactNode;
   renderSuccess?: () => React.ReactNode;
+  className?: string;
+  submitClassName?: string;
   onModal?: (id: number) => void;
   endpoint?: string;
 }) {
@@ -168,7 +172,7 @@ export function Form({
     );
   return (
     <form
-      className="fe-form grid self-center bg-background p-10 text-foreground shadow-lift for-small-tablet:p-12"
+      className={['fe-form', className].filter(Boolean).join(' ')}
       style={
         {
           '--fe-columns': columnCount(data.columns),
@@ -177,7 +181,7 @@ export function Form({
       onSubmit={submit}
       aria-label={data.heading || 'Contact form'}
     >
-      <p className="eyebrow">{renderHeading ? renderHeading() : data.heading}</p>
+      {(data.heading || editor) && <p className="eyebrow">{renderHeading ? renderHeading() : data.heading}</p>}
       {fieldsEditor ??
         fields.map((field: any) => {
           if (['hidden', 'metric'].includes(field.type))
@@ -297,7 +301,7 @@ export function Form({
           (Boolean(captcha) && !captchaToken) ||
           (!formId && !editor)
         }
-        className="btn-ghost mt-2 !border-flame !bg-flame !text-flame-foreground hover:!opacity-90"
+        className={submitClassName}
       >
         {status === 'sending' ? 'Sending…' : renderSubmit ? renderSubmit() : data.submitLabel}
       </button>

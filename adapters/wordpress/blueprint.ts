@@ -4,11 +4,11 @@ const marker = (name: string) => Object.assign((_props: any) => null, {kitName: 
 export const Section = marker('Section'), Text = marker('Text'), Heading = marker('Heading'),
     Paragraphs = marker('Paragraphs'), Image = marker('Image'), Icon = marker('Icon'),
     Background = marker('Background'), Buttons = marker('Buttons'), SocialLinks = marker('SocialLinks'), Button = marker('Button'), List = marker('List'),
-    PricingPlans = marker('PricingPlans'), ReviewsCarousel = marker('ReviewsCarousel'), Form = marker('Form'), Records = marker('Records'), RecordEdit = marker('RecordEdit'), RecordImage = marker('RecordImage'),
+    PricingPlans = marker('PricingPlans'), ReviewsCarousel = marker('ReviewsCarousel'), Form = marker('Form'), Records = marker('Records'), Categories = marker('Categories'), RecordEdit = marker('RecordEdit'), RecordImage = marker('RecordImage'),
     RecordDate = marker('RecordDate'), RecordTitle = marker('RecordTitle'), RecordExcerpt = marker('RecordExcerpt'), RecordLink = marker('RecordLink'),
     RecordIndex = marker('RecordIndex'), Drag = marker('Drag'), Cols = marker('Cols'), Toggle = marker('Toggle'),
     Choice = marker('Choice'), Show = marker('Show'), Area = marker('Area'), Gallery = marker('Gallery'),
-    Accordion = marker('Accordion'), AccordionItem = marker('AccordionItem'), AccordionTrigger = marker('AccordionTrigger'), AccordionContent = marker('AccordionContent'),
+    Accordion = marker('Accordion'), AccordionItem = marker('AccordionItem'), AccordionTrigger = marker('AccordionTrigger'), AccordionContent = marker('AccordionContent'), AccordionProgress = marker('AccordionProgress'),
     Slider = marker('Slider'), SliderButton = marker('SliderButton'), SliderPagination = marker('SliderPagination'), RecordText = marker('RecordText'), RecordContent = marker('RecordContent'), Media = marker('Media');
 
 function describe(node: ReactNode): any[] {
@@ -18,7 +18,10 @@ function describe(node: ReactNode): any[] {
         const props = {...child.props as any};
         delete props.children;
         const type = typeof child.type === 'string' ? child.type : (child.type as any).kitName;
-        if (!type) throw new Error('WordPress compiler: unsupported React component. Supply an adapter before using it in a portable section.');
+        // Stateful project components mount through the existing browser island.
+        // Preserve declarative children as the PHP fallback, without serializing callback props.
+        if (!type) return [{type: 'ClientComponent', props: {}, children: describe((child.props as any).children)}];
+        if (type === 'Categories' && props.tab !== undefined) props.tab = describe(props.tab);
         for (const [key, value] of Object.entries(props)) if (typeof value === 'function') throw new Error(`WordPress compiler: callback ${key} cannot be serialized`);
         return [{type, props, children: describe((child.props as any).children)}];
     });

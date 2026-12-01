@@ -1,4 +1,11 @@
 {
   "id": "records",
-  "dependencies": []
+  "dependencies": [],
+  "controls": [
+    {
+      "name": "edit-record",
+      "file": "editor.tsx",
+      "export": "RecordEditControl"
+    }
+  ]
 }

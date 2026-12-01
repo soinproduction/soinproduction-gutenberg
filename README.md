@@ -89,3 +89,64 @@ Use the installed `soinproduction-kit` binary in npm scripts:
 `dev` and `start` select a free port automatically. Explicit `--port`/`-p` or `PORT` take precedence. Development propagates the actual origin to site/forms configuration and writes `build/next-server.json`; the Next PHP adapter loaded by `bootstrap.php` reads it for local frontend URLs. Public deployment URLs stay configured. Override the project-relative runtime path with `runtime.file` in `kit.config.json`.
 
 Generators prepare the installed kit automatically, then create the component schema, renderer, editor, PHP registration, styles and preview in the project. `new section` creates a declarative section. Use `--no-build` to generate without an editor build. `render` regenerates module markup from its schema. All commands accept `--project PATH`. The project owns component/section selection and optional `adapters.contentRenderer` / `adapters.editorAdapter` objects (`from`, `export`); portable defaults are provided. Preparation reuses unchanged package sources and refreshes generated connections without disturbing a running Next watcher.
+
+## Кастомные типы записей
+
+Выполните команду из корня темы или из её папки `frontend`.
+
+```sh
+npx soinproduction-kit create post-type case_study
+```
+
+В терминале команда задаст вопросы о формате, названиях, публичности, архиве,
+адресе, таксономиях и блоке карточки. Enter принимает предложенное значение.
+Файлы записываются после подтверждения. Для автоматизации передайте параметры
+флагами или добавьте `--no-interactive`, чтобы применить значения по умолчанию.
+
+```sh
+npx soinproduction-kit create post-type case_study --collection \
+  --label "Кейс" --plural-label "Кейсы" --taxonomies category,post_tag
+```
+
+Kit создаёт `inc/post-types/case_study.php`, подключает его в `inc/bootstrap.php`
+и добавляет тип в `frontend/kit.config.json`. Для коллекции Kit создаёт блок
+`site/case-study-card` с описанием и изображением и фиксирует его в шаблоне записи.
+`--block site/study-card` задаёт другое имя. Если такой блок уже существует в теме,
+Kit использует его. После генерации пересоберите редактор обычной командой проекта
+(`npm run build:editor` из `frontend` в Complex Studio).
+
+```tsx
+import { Records, RecordImage, RecordText, RecordTitle } from '@kit';
+
+<Records name="caseStudies" type="case_study">
+  <article>
+    <RecordImage />
+    <RecordTitle />
+    <RecordText field="description" />
+  </article>
+</Records>
+```
+
+- `--public` и `--private` управляют отдельными страницами записей. Тип с `--collection` по умолчанию не имеет отдельных страниц, обычный тип публичен. Опубликованные записи обоих типов доступны в публичных данных Kit для вывода через `Records`.
+- `--archive` включает архив публичного типа, `--rewrite case-studies` задаёт часть URL. После добавления или изменения публичного маршрута обновите правила постоянных ссылок в WordPress.
+- `--taxonomies category,post_tag` привязывает существующие таксономии. Собственные таксономии и их параметры регистрируются через `register_taxonomy()`.
+- `--label` и `--plural-label` задают названия в админке. Иконку, набор полей WordPress, полный набор лейблов и прочие параметры можно изменить в сгенерированном PHP.
+
+
+Project scaffolding: create/new component writes only src/components/NAME/component.tsx; create/new section writes src/sections/section-NAME with declarative Kit fields and Tailwind markup, without Drag/Cols wrappers by default. Both commands accept a frontend or theme root. Explicit --schema retains legacy generators. No project sections or content are bundled.
+
+### Heading tag and appearance
+
+`Heading` keeps the HTML tag separate from its visual class. The tag accepts `h1`–`h6`, `p` and
+`span`; the visual class accepts `h1`–`h6`. The editor exposes independent **HTML tag** and **Heading style** button groups.
+Each group supports arrow keys, Home/End and resetting to its section default.
+
+```tsx
+<Heading name="title" label="Title" tag="h3" textStyle="h1" />
+```
+
+This renders `<h3 class="h1">…</h3>`. Projects define the `.h1`–`.h6` typography in
+their own theme tokens and Tailwind utilities. `level` remains supported, and
+headings without `textStyle` retain their existing section classes. Editor choices
+are saved separately under `__headings[fieldName]`; the text field stays a string.
+The portable PHP renderer resolves the same tag, class and defaults as React.

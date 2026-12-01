@@ -21,7 +21,8 @@ import { RepeatableList } from '../editor/repeater.js';
 import { SourceRelationship } from '../editor/source-relationship.js';
 import { relationshipRecords } from './records.js';
 import type { EditField } from './render.js';
-import { FieldScope, renderField, useFieldScope } from './render.js';
+import { FieldScope, renderField, useFieldScope, useRecordLink } from './render.js';
+import { recordLinkFormat } from '../editor/record-link-format.js';
 import { emptyValues, type FieldDefinition } from './schema.js';
 import { ButtonLabel } from '../icons/button.js';
 import type { ModuleProps } from '../modules/types.js';
@@ -257,7 +258,7 @@ function CollectionControls({ field, value, setValue, site, focusRequest }: Prop
   );
 }
 function FieldEditor(props: Props) {
-  const scope = useFieldScope();
+  const scope = useFieldScope(), recordLink = useRecordLink();
   const [focusRequest, setFocusRequest] = useState<{ index: number } | null>(null);
   const { field, setValue, site, controls = false } = props;
   const value = props.value ?? emptyValues([field])[field.name],
@@ -320,7 +321,7 @@ function FieldEditor(props: Props) {
     if(Number(field.controlOptions?.latest)>0&&scope.value[String(field.controlOptions?.modeField)]!=='manual')return controls?<p className="site-field-empty">Latest {String(field.controlOptions?.latest)} published records. Choose Manual selection to pick individual records.</p>:null;
     const records = relationshipRecords(field, site);
     const manual = (Array.isArray(value) ? value : []).filter((item: any) => item?.manual);
-    const addManual = () => setValue([...(value ?? []), newManualRecord()]);
+    const addManual = () => setValue([...(value ?? []), { ...newManualRecord(), title: String(field.controlOptions?.manualTitle ?? '') }]);
     const canAdd = field.manual && (value ?? []).length < (field.max ?? Infinity);
     const picker = (
       <RelationshipPicker
@@ -331,7 +332,7 @@ function FieldEditor(props: Props) {
             key: r.id,
             label: r.title || r.question || r.author || 'Custom card',
             image: r.image,
-            description: 'Custom card',
+            description: field.taxonomy ? 'Custom tab' : 'Custom card',
             available: false,
           })),
         ]}
@@ -344,6 +345,8 @@ function FieldEditor(props: Props) {
             setValue(ids.map((id) => manual.find((r: any) => r.id === id) ?? Number(id)));
         }}
         onAddCustom={canAdd ? addManual : undefined}
+        addCustomLabel={String(field.controlOptions?.manualLabel ?? 'Add custom card')}
+        manualOnly={Boolean(field.controlOptions?.manualOnly)}
       />
     );
     if (controls) return picker;
@@ -481,7 +484,7 @@ function FieldEditor(props: Props) {
           'core/bold',
           'core/italic',
           'core/strikethrough',
-          'core/link',
+          ...(recordLink ? [recordLinkFormat] : ['core/link']),
           'site/accent',
         ]}
         onChange={setValue}
@@ -611,7 +614,7 @@ function FieldEditor(props: Props) {
       <LinkControls value={value} setValue={setValue} site={site} />
     ) : (
       <>
-        {inspector(<LinkControls value={value} setValue={setValue} site={site} />)}
+        {!props.options?.itemPanel && inspector(<LinkControls value={value} setValue={setValue} site={site} />)}
         {renderField(field, value, site, props)}
         {!value.text && <span>Configure {label.toLowerCase()} in block settings.</span>}
       </>
@@ -672,7 +675,7 @@ function FieldEditor(props: Props) {
       className={props.className}
       value={value}
       placeholder={field.placeholder ?? label + '…'}
-      allowedFormats={[]}
+      allowedFormats={recordLink ? [recordLinkFormat] : []}
       onChange={setValue}
     />
   );

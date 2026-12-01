@@ -8,10 +8,12 @@ import breakpoints from './breakpoints.cjs';
 import remDimensions from './rem-css.cjs';
 import { scopeEditorSelector } from './editor-css.mjs';
 import { syncSections } from './sync-sections.mjs';
+import {syncBlocks} from './sync-blocks.mjs';
 import * as react from 'react';
 import * as reactDom from 'react-dom';
 syncSections();
-syncKit();
+const connections=syncKit();
+syncBlocks();
 const config=JSON.parse(fs.readFileSync('kit.config.json','utf8'));
 const output = '../build';
 fs.mkdirSync(output, { recursive: true });
@@ -112,7 +114,9 @@ console.log('Gutenberg bundle and scoped Tailwind styles built.');
 // Preview images are authored beside sections; no CMS instance is required to display them.
 fs.rmSync(output + '/previews', { recursive: true, force: true });
 for (const group of ['sections', 'elements', 'layout']) {
-  for (const entry of fs.readdirSync('src/blocks/' + group, { withFileTypes: true })) {
+  const directory='src/blocks/'+group;
+  if(!fs.existsSync(directory))continue;
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const source = 'src/blocks/' + group + '/' + entry.name + '/preview.svg';
     if (!entry.isDirectory() || !fs.existsSync(source)) continue;
     fs.mkdirSync(output + '/previews/' + group, { recursive: true });
@@ -120,7 +124,7 @@ for (const group of ['sections', 'elements', 'layout']) {
   }
 }
 
-await import('./build-booking.mjs');
+if(connections.modules.includes('booking'))await import('./build-booking.mjs');
 
 // Kit sections keep their authored raster preview beside section.tsx.
 for (const entry of fs.readdirSync('src/sections', { withFileTypes: true })) {

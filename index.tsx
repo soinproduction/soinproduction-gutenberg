@@ -1,7 +1,7 @@
 'use client';
-export {AccordionItem,AccordionTrigger,AccordionContent} from './core/ui/disclosure.js';
+export {AccordionItem,AccordionTrigger,AccordionContent,AccordionProgress} from './core/ui/disclosure.js';
 export { SliderButton, SliderPagination } from './core/ui/slider.js';
-export { RecordDate, RecordContent, RecordText, RecordEdit, RecordExcerpt, RecordImage, RecordIndex, RecordLink, RecordTitle } from './core/fields/render.js';
+export { useRelatedRecord, RecordDate, RecordContent, RecordText, RecordEdit, RecordExcerpt, RecordImage, RecordIndex, RecordLink, RecordTitle } from './core/fields/render.js';
 export { Section } from './components/section/index.js';
 export { Heading } from './components/heading/index.js';
 export { Text } from './components/text/index.js';
@@ -17,6 +17,7 @@ export { Background } from './components/background/index.js';
 export { Slider } from './components/slider/index.js';
 export { List } from './components/list/index.js';
 export { Records } from './components/records/index.js';
+export { Categories } from './components/categories/index.js';
 export { Toggle } from './components/toggle/index.js';
 export { Choice } from './components/choice/index.js';
 export { Show } from './components/show/index.js';

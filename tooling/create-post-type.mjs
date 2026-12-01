@@ -1,116 +1,172 @@
-import fs from "node:fs";
-import path from "node:path";
+import fs from 'node:fs';
+import path from 'node:path';
+import {listBlocks} from './block-paths.mjs';
+import {syncSections} from './sync-sections.mjs';
 
-const toTitle = (slug) =>
-  slug
-    .replace(/[-_]+/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+const phpString = value => "'" + value.replaceAll('\\', '\\\\').replaceAll("'", "\\'") + "'";
+const toTitle = slug => slug.replace(/[-_]+/g, ' ').replace(/\b\w/g, char => char.toUpperCase());
 
 export function createPostType(projectRoot, rawSlug, options = {}) {
-  const slug = String(rawSlug || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_]/g, "_");
-  if (!slug) {
-    throw new Error("Usage: soinproduction-kit create post-type <slug> [--collection] [--block site/card-name]");
+  const slug = String(rawSlug ?? '').trim().toLowerCase().replaceAll('-', '_');
+  if (!/^[a-z][a-z0-9_]{0,19}$/.test(slug)) {
+    throw new Error('Use a post type slug of 1–20 characters: lowercase letters, digits and underscores.');
   }
 
-  const isfrontendDir = path.basename(projectRoot) === "frontend";
-  const themeRoot = isfrontendDir ? path.dirname(projectRoot) : projectRoot;
-  const frontendRoot = isfrontendDir ? projectRoot : path.join(projectRoot, "frontend");
-
+  const isFrontend = path.basename(projectRoot) === 'frontend';
+  const themeRoot = isFrontend ? path.dirname(projectRoot) : projectRoot;
+  const frontendRoot = isFrontend ? projectRoot : path.join(projectRoot, 'frontend');
+  const bootstrap = path.join(themeRoot, 'inc/bootstrap.php');
+  const configPath = path.join(frontendRoot, 'kit.config.json');
+  const source = fs.readFileSync(bootstrap, 'utf8');
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  const reserved = ['post', 'page', 'attachment', 'revision', 'nav_menu_item', 'custom_css',
+    'customize_changeset', 'oembed_cache', 'user_request', 'wp_block', 'wp_template',
+    'wp_template_part', 'wp_global_styles', 'wp_navigation', 'wp_font_family', 'wp_font_face',
+    'service', 'tariff', 'faq', 'review', 'site_part', 'site_modal', 'site_form', 'site_entry',
+    config.forms?.postType, config.forms?.entryType, config.forms?.modalType];
+  if (reserved.includes(slug)) throw new Error('Post type is reserved: ' + slug);
+  if (config.postTypes !== undefined && !Array.isArray(config.postTypes)) {
+    throw new Error('kit.config.json: postTypes must be an array.');
+  }
   const isCollection = Boolean(options.collection);
-  const blockName = options.block || `site/${slug.replace(/_/g, "-")}-card`;
-  const title = toTitle(slug);
-  const pluralKey = slug.endsWith("s") ? slug : `${slug}s`;
-  const rewriteSlug = pluralKey.replace(/_/g, "-");
+  const isPublic = options.public ?? !isCollection;
+  const hasArchive = Boolean(options.archive);
+  if (hasArchive && !isPublic) throw new Error('--archive requires a public post type.');
+  if (options.block && !isCollection) throw new Error('--block requires --collection.');
 
-  const targetDir = path.join(themeRoot, "inc", "post-types");
-  fs.mkdirSync(targetDir, { recursive: true });
-  const targetFile = path.join(targetDir, `${slug}.php`);
-
-  if (fs.existsSync(targetFile) && !options.force) {
-    throw new Error(`Post type file already exists: ${targetFile} (use --force to overwrite)`);
+  const blockName = options.block || 'site/' + slug.replaceAll('_', '-') + '-card';
+  if (!/^site\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(blockName)) {
+    throw new Error('Use a block name like site/case-study-card.');
+  }
+  const blockSlug = blockName.split('/')[1];
+  const title = options.label ?? toTitle(slug);
+  const plural = options.pluralLabel ?? (title.endsWith('s') ? title : title + 's');
+  const pluralKey = slug + 's';
+  const rewrite = options.rewrite ?? (slug.endsWith('s') ? slug : pluralKey).replaceAll('_', '-');
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(rewrite)) throw new Error('Use a URL slug like case-studies.');
+  const taxonomies = [...new Set(options.taxonomies ?? [])];
+  if (taxonomies.some(value => !/^[a-z][a-z0-9_-]{0,31}$/.test(value))) {
+    throw new Error('Use registered taxonomy slugs, for example category or post_tag.');
   }
 
-  const phpContent = isCollection
-    ? `<?php
-namespace SiteTheme;
-defined(\x27ABSPATH\x27) || exit;
+  const relativeFile = 'post-types/' + slug + '.php';
+  const file = path.join(themeRoot, 'inc', relativeFile);
+  if (fs.existsSync(file) && !options.force) throw new Error('Post type file already exists: ' + file);
 
-add_action(\x27init\x27, function () {
-\tregister_post_type(\x27${slug}\x27, [
-\t\t\x27labels\x27        => [
-\t\t\t\x27name\x27          => \x27${title}s\x27,
-\t\t\t\x27singular_name\x27 => \x27${title}\x27,
-\t\t],
-\t\t\x27public\x27        => false,
-\t\t\x27show_ui\x27       => true,
-\t\t\x27show_in_rest\x27  => true,
-\t\t\x27menu_icon\x27     => \x27dashicons-index-card\x27,
-\t\t\x27supports\x27      => [\x27title\x27, \x27editor\x27, \x27page-attributes\x27, \x27custom-fields\x27],
-\t\t\x27template\x27      => [[\x27${blockName}\x27, []]],
-\t\t\x27template_lock\x27 => \x27all\x27,
-\t]);
-});
+  const directory = path.join(frontendRoot, 'src/blocks/elements', blockSlug);
+  const existing = isCollection && listBlocks(frontendRoot).find(block => {
+    const registration = path.join(block.directory, 'register.php');
+    if (!fs.existsSync(registration)) return false;
+    const name = fs.readFileSync(registration, 'utf8').match(/['"]name['"]\s*=>\s*['"]([^'"]+)['"]/);
+    return name?.[1] === blockName;
+  });
+  const createCard = isCollection && !existing;
+  if (createCard && fs.existsSync(directory)) throw new Error('Card directory already exists: ' + directory);
 
-add_filter(\x27site_public_data\x27, function (array $data): array {
-\t$data[\x27${pluralKey}\x27] = collection_records(\x27${slug}\x27);
-\treturn $data;
-});
-`
-    : `<?php
-namespace SiteTheme;
-defined(\x27ABSPATH\x27) || exit;
-
-add_action(\x27init\x27, function () {
-\tregister_post_type(\x27${slug}\x27, [
-\t\t\x27labels\x27       => [
-\t\t\t\x27name\x27          => \x27${title}s\x27,
-\t\t\t\x27singular_name\x27 => \x27${title}\x27,
-\t\t],
-\t\t\x27public\x27       => true,
-\t\t\x27has_archive\x27  => false,
-\t\t\x27rewrite\x27      => [\x27slug\x27 => \x27${rewriteSlug}\x27, \x27with_front\x27 => false],
-\t\t\x27show_in_rest\x27 => true,
-\t\t\x27menu_icon\x27    => \x27dashicons-portfolio\x27,
-\t\t\x27supports\x27     => [\x27title\x27, \x27editor\x27, \x27excerpt\x27, \x27thumbnail\x27, \x27page-attributes\x27, \x27custom-fields\x27],
-\t]);
-});
-
-add_filter(\x27site_public_data\x27, function (array $data): array {
-\t$data[\x27${pluralKey}\x27] = cards(\x27${slug}\x27);
-\treturn $data;
-});
-`;
-
-  fs.writeFileSync(targetFile, phpContent);
-
-  // Register in frontend/kit.config.json -> postTypes
-  const kitConfigPath = path.join(frontendRoot, "kit.config.json");
-  if (fs.existsSync(kitConfigPath)) {
-    const config = JSON.parse(fs.readFileSync(kitConfigPath, "utf8"));
-    const postTypes = new Set(Array.isArray(config.postTypes) ? config.postTypes : []);
-    postTypes.add(slug);
-    config.postTypes = [...postTypes];
-    fs.writeFileSync(kitConfigPath, JSON.stringify(config, null, 2) + "\n");
+  const register = [
+    "        'labels' => ['name' => " + phpString(plural) + ", 'singular_name' => " + phpString(title) + '],',
+    "        'public' => " + isPublic + ',',
+    "        'show_ui' => true,",
+    "        'show_in_rest' => true,",
+    "        'has_archive' => " + hasArchive + ',',
+    "        'rewrite' => " + (isPublic ? "['slug' => " + phpString(rewrite) + ", 'with_front' => false]" : 'false') + ',',
+    "        'taxonomies' => [" + taxonomies.map(phpString).join(', ') + '],',
+    "        'menu_icon' => '" + (isCollection ? 'dashicons-index-card' : 'dashicons-portfolio') + "',",
+    "        'supports' => ['title', 'editor', 'revisions', 'excerpt', 'thumbnail', 'page-attributes', 'custom-fields'],",
+  ];
+  if (isCollection) {
+    register.push("        'template' => [[" + phpString(blockName) + ', []]],', "        'template_lock' => 'all',");
   }
-
-  // Register in inc/bootstrap.php if present
-  const bootstrapPath = path.join(themeRoot, "inc", "bootstrap.php");
-  const relPath = `post-types/${slug}.php`;
-  if (fs.existsSync(bootstrapPath)) {
-    const boot = fs.readFileSync(bootstrapPath, "utf8");
-    if (!boot.includes(relPath)) {
-      const updated = boot.replace(
-        /(\[\s*(?:\x27[^\x27]+\x27\s*,?\s*)+)(\])/,
-        `$1\n\t\x27${relPath}\x27,\n$2`
-      );
-      if (updated !== boot) {
-        fs.writeFileSync(bootstrapPath, updated);
-      }
+  const quote = JSON.stringify;
+  const records = isCollection
+    ? 'collection_records(' + phpString(slug) + ', ' + phpString(blockName) + ')'
+    : 'cards(' + phpString(slug) + ')';
+  const updated = new Map([
+    [file, [
+      '<?php', 'namespace SiteTheme;', "defined('ABSPATH') || exit;", '',
+      "add_action('init', function () {",
+      '    register_post_type(' + phpString(slug) + ', [',
+      ...register, '    ]);', '}, 9);', '',
+      "add_filter('site_public_data', function (array $data): array {",
+      '    $data[' + phpString(pluralKey) + '] = ' + records + ';',
+      '    return $data;', '});', '',
+    ].join('\n')],
+    [configPath, JSON.stringify({...config, postTypes: [...new Set([...(config.postTypes ?? []), slug])]}, null, 2) + '\n'],
+  ]);
+  if (!source.includes(phpString('/' + relativeFile)) && !source.includes(phpString(relativeFile))
+      && !source.includes('"/' + relativeFile + '"') && !source.includes('"' + relativeFile + '"')) {
+    if (source.includes('?>')) throw new Error('Remove the closing PHP tag from inc/bootstrap.php before generating.');
+    updated.set(bootstrap, source.trimEnd() + '\n\nrequire_once __DIR__ . ' + phpString('/' + relativeFile) + ';\n');
+  }
+  if (createCard) {
+    const cardTitle = title + ' Card';
+    const files = {
+      'schema.ts': [
+        "import {fields} from '@kit/core/fields/schema';",
+        "import type {ModuleInfo} from '@kit/core/modules/types';",
+        '',
+        'export const schema = fields()',
+        "  .addTextarea('description', {label: 'Description'})",
+        "  .addImage('image', {label: 'Image'})",
+        '  .build();',
+        'export const moduleInfo = {name: ' + quote(blockName) + ', title: ' + quote(cardTitle) + ", kind: 'component', icon: 'index-card'} satisfies ModuleInfo;",
+      ],
+      'component.tsx': [
+        "'use client';",
+        "import {Field} from '@kit/core/fields/render';",
+        '',
+        'export function Component() {',
+        '  return <article className="space-y-4">',
+        '    <Field name="image" />',
+        '    <Field name="description" as="p" />',
+        '  </article>;',
+        '}',
+      ],
+      'editor.tsx': [
+        "import {SchemaEditor} from '@kit/core/fields/editor';",
+        "import type {ModuleProps} from '@kit/core/modules/types';",
+        "import {Component} from './component';",
+        "import {schema, moduleInfo} from './schema';",
+        '',
+        'export function Edit(props: ModuleProps & {onChange: (data: Record<string, unknown>) => void}) {',
+        '  return <SchemaEditor {...props} schema={schema} Component={Component} blockName={moduleInfo.name} />;',
+        '}',
+      ],
+      'register.php': [
+        '<?php', 'return [',
+        "    'id' => " + phpString(blockSlug) + ',',
+        "    'name' => " + phpString(blockName) + ',',
+        "    'title' => " + phpString(cardTitle) + ',',
+        "    'kind' => 'component',",
+        "    'group' => 'custom',",
+        "    'icon' => 'index-card',",
+        "    'attributes' => ['data' => ['type' => 'object', 'default' => new \\stdClass()]],",
+        '];',
+      ],
+    };
+    for (const [name, lines] of Object.entries(files)) updated.set(path.join(directory, name), lines.join('\n') + '\n');
+  }
+  const generated = [
+    'src/sections/index.generated.ts', 'src/sections/styles.generated.css',
+    'src/blocks/registry.ts', 'src/blocks/editor-registry.ts',
+    'src/blocks/styles.generated.css', 'kit/generated/blocks.php',
+  ].map(name => path.join(frontendRoot, name));
+  const originals = new Map([...updated.keys(), ...(isCollection ? generated : [])].map(name =>
+    [name, fs.existsSync(name) ? fs.readFileSync(name) : null]));
+  try {
+    for (const [name, contents] of updated) {
+      fs.mkdirSync(path.dirname(name), {recursive: true});
+      fs.writeFileSync(name, contents);
     }
+    if (isCollection) syncSections(frontendRoot);
+  } catch (error) {
+    for (const [name, contents] of originals) {
+      if (contents === null) fs.rmSync(name, {force: true});
+      else fs.writeFileSync(name, contents);
+    }
+    if (createCard && fs.existsSync(directory)) fs.rmdirSync(directory);
+    throw error;
   }
 
-  return { slug, file: targetFile, isCollection, pluralKey, blockName };
+  return {slug, file, isCollection, pluralKey, blockName, cardDirectory: createCard ? directory : null};
 }

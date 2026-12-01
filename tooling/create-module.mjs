@@ -1,5 +1,5 @@
 import {syncSections} from './sync-sections.mjs';
-import { groupForKind, listBlocks } from './block-paths.mjs';
+import { groupForKind, listBlocks, projectRoot } from './block-paths.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,9 +7,15 @@ import { execFileSync } from 'node:child_process';
 import { renderModule } from './render-module.mjs';
 
 export function createModule(root, kind, slug, { build = true } = {}) {
+  root = projectRoot(root);
   if (!Object.hasOwn(groupForKind, kind)) throw new Error('Use section, component or layout.');
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug ?? ''))
     throw new Error('Use a lowercase name, for example benefits or quote-card.');
+  const sections = path.join(root, 'src/sections');
+  if (fs.existsSync(sections) && fs.readdirSync(sections,{withFileTypes:true}).filter(e=>e.isDirectory()).some(e=>{
+    const file=path.join(sections,e.name,'section.json');
+    return fs.existsSync(file) && JSON.parse(fs.readFileSync(file,'utf8')).slug === slug;
+  })) throw new Error(`Block site/${slug} is already registered; nothing was overwritten.`);
   const group = groupForKind[kind];
   const directory = path.join(root, 'src/blocks', group, slug);
   const existing = listBlocks(root);

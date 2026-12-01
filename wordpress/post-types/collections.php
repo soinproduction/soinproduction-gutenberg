@@ -9,6 +9,8 @@
 				'review' => [ 'Reviews', 'Review', 'format-quote', 'review-details' ]
 			] as $type => $args
 		) {
+			$enabled = kit_config()['collections'] ?? null;
+			if (is_array($enabled) && !in_array($type, $enabled, true)) continue;
 			register_post_type( $type, [
 				'labels'       => [
 					'name'          => $args[0],
@@ -27,10 +29,11 @@
 			] );
 		}
 	}, 15 );
-	function collection_records( $type ) {
-		return array_map( function ( $post ) use ( $type ) {
+	function collection_records( $type, ?string $block_name = null ) {
+		$legacy = [ 'faq' => 'site/faq-item', 'review' => 'site/review-details' ];
+		$name = $block_name ?? $legacy[ $type ] ?? 'site/' . str_replace( '_', '-', $type ) . '-card';
+		return array_map( function ( $post ) use ( $type, $name, $block_name ) {
 			$all  = blocks( $post->post_content );
-			$name = $type === 'faq' ? 'site/faq-item' : 'site/review-details';
 			$data = [];
 			foreach ( $all as $block ) {
 				if ( $block['name'] === $name ) {
@@ -39,12 +42,19 @@
 				}
 			}
 
+			if ( $block_name !== null && is_array( $data['image'] ?? null ) ) {
+				$data['alt'] = $data['image']['alt'] ?? '';
+				$data['image'] = $data['image']['url'] ?? '';
+			}
+
 			return array_merge( $data, [
 				'extraBlocks'                           => array_values( array_filter( $all, fn( $b ) => $b['name'] !== $name ) ),
 				'id'                                    => $post->ID,
 				'title'                                 => $post->post_title,
 				'slug'                                  => $post->post_name,
-				$type === 'faq' ? 'question' : 'author' => $post->post_title
+				...( $type === 'faq' ? [ 'question' => $post->post_title ] : [] ),
+				...( $type === 'review' ? [ 'author' => $post->post_title ] : [] ),
+				...( is_post_type_viewable( $type ) ? [ 'url' => public_path( get_permalink( $post ) ) ] : [] )
 			] );
 		}, array_values( array_filter( published( $type ), fn( $post ) => ! $post->post_password ) ) );
 	}

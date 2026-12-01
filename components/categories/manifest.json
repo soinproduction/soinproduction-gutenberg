@@ -1,0 +1,4 @@
+{
+  "id": "categories",
+  "dependencies": ["records"]
+}
