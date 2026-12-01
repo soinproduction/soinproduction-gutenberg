@@ -19,10 +19,10 @@ export function MediaSelectAction({ selected = false, kind = 'image', label, onC
       label={selected ? title : undefined}
     >
       <Icon size={selected ? 16 : 22} strokeWidth={1.65} aria-hidden="true" />
-      <span className="site-media-select-copy">
-        <span>{selected ? 'Replace' : title}</span>
-        {!selected && <span className="site-media-select-hint">From Media Library</span>}
-      </span>
+      {!selected && <span className="site-media-select-copy">
+        <span>{title}</span>
+        <span className="site-media-select-hint">From Media Library</span>
+      </span>}
     </wp.components.Button>
   );
 }

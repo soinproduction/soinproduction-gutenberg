@@ -6,7 +6,6 @@ import { EditorAction } from '../../../core/ui/editor-action.js';
 import { mediaId } from '../../../core/editor/media.js';
 declare const wp: any;
 const { MediaUpload, MediaUploadCheck } = wp.blockEditor;
-const { Button } = wp.components;
 /** Removes the chosen file of the current type, the other one stays. */
 const withoutMedia = (value: any) =>
   value.type === 'image'
@@ -114,13 +113,12 @@ export function BackgroundCanvas({ value = {}, onChange, selected, className = '
               onClose={selection.close}
               onSelect={(media:any)=>selection.select(media,video)}
               render={({ open }: any) => (
-                <Button
-                  variant="secondary"
-                  icon={video ? 'video-alt3' : 'format-image'}
+                <MediaSelectAction
+                  selected={Boolean(video ? value.video : value.image)}
+                  kind={video ? 'video' : 'image'}
+                  label={(video ? value.video : value.image) ? (video ? 'Replace video' : 'Replace media') : (video ? 'Select video' : 'Select image')}
                   onClick={()=>selection.open(open,video)}
-                >
-                  {video ? 'Replace video' : 'Replace media'}
-                </Button>
+                />
               )}
             />
           </MediaUploadCheck>

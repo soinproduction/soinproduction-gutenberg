@@ -966,7 +966,7 @@
 .site-media-select-action.components-button.is-empty:hover{background:#f0f0f0;border-color:#3858e9;color:#3858e9}
 .site-media-select-copy{display:flex;flex-direction:column;align-items:inherit;gap:3px}
 .site-media-select-hint{font-size:11px;font-weight:400;color:#757575}
-.site-media-select-action.components-button.is-replace{justify-self:end;width:auto}
+.site-media-select-action.components-button.is-replace{justify-self:end;width:32px;height:32px;min-width:32px;padding:8px;border:1px solid var(--sp-ui-border,#ddd);border-radius:2px;background:var(--sp-ui-surface,#fff);color:var(--sp-ui-text,#1e1e1e)}
 .site-media-select-action.components-button:focus-visible{outline:2px solid #3858e9;outline-offset:3px}
 .site-media-select-action.components-button svg{flex-shrink:0}
 .site-background-settings .site-media-setting{margin-block:0;gap:10px}
