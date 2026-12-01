@@ -9,6 +9,7 @@ import breakpoints from './breakpoints.cjs';
 import remDimensions from './rem-css.cjs';
 import { scopeEditorSelector } from './editor-css.mjs';
 import { syncSections } from './sync-sections.mjs';
+import {publishSectionPreviews} from './section-previews.mjs';
 import {syncBlocks} from './sync-blocks.mjs';
 import * as react from 'react';
 import * as reactDom from 'react-dom';
@@ -127,16 +128,8 @@ for (const group of ['sections', 'elements', 'layout']) {
 
 if(connections.modules.includes('booking'))await import('./build-booking.mjs');
 
-// Kit sections keep their authored raster preview beside section.tsx.
-for (const entry of fs.readdirSync('src/sections', { withFileTypes: true })) {
-  if (!entry.isDirectory()) continue;
-  for (const extension of ['webp', 'png', 'jpg', 'jpeg', 'svg']) {
-    const source = `src/sections/${entry.name}/preview.${extension}`;
-    if (!fs.existsSync(source)) continue;
-    fs.mkdirSync(output + '/previews/sections', { recursive: true });
-    fs.copyFileSync(source, `${output}/previews/sections/${entry.name}.${extension}`);
-  }
-}
+// Publish each section preview under the stable metadata slug and its legacy folder alias.
+publishSectionPreviews(process.cwd(),path.resolve(output));
 
 // Editor-only CSS uses the same named media queries as authored content.
 const editorCssPath=output+'/editor.css';
