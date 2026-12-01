@@ -106,7 +106,7 @@ export function BackgroundCanvas({ value = {}, onChange, selected, className = '
         preview && <img src={preview} alt="Background image" className={className} />
       )}
       {selected && (
-        <div className={hasMedia ? 'site-background-tools' : 'site-background-empty ' + className} contentEditable={false}>
+        <div className="site-background-tools" contentEditable={false}>
           <MediaUploadCheck>
             <MediaUpload
               value={mediaId(video ? value.video : value.image)}
@@ -116,7 +116,7 @@ export function BackgroundCanvas({ value = {}, onChange, selected, className = '
               render={({ open }: any) => (
                 <MediaSelectAction
                   selected={hasMedia}
-                  framed={!hasMedia}
+                  compact={!hasMedia}
                   kind={video ? 'video' : 'image'}
                   label={(video ? value.video : value.image) ? (video ? 'Replace video' : 'Replace media') : (video ? 'Select video' : 'Select image')}
                   onClick={()=>selection.open(open,video)}

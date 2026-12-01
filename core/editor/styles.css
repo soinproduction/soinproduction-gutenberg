@@ -1211,6 +1211,6 @@
  transform:var(--site-add-transform);width:max-content;height:auto;margin:0;padding:0;z-index:5;
 }
 
-/* An empty background occupies its authored media box instead of a floating toolbar. */
-.site-background-empty>.site-media-select-action.components-button.is-empty.is-framed{width:100%;height:100%;min-height:88px;border:0;background:transparent;color:var(--sp-ui-ink,#757575);}
-.site-background-empty>.site-media-select-action.components-button.is-empty.is-framed:hover{background:var(--sp-ui-surface-soft,#f0f0f0);color:var(--sp-ui-accent,#3858e9);}
+/* Empty backgrounds keep a small, readable action beside the media controls. */
+.site-background-tools>.site-media-select-action.components-button.is-empty.is-compact{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;width:auto;max-width:100%;height:32px;min-height:32px;padding:0 10px;border:1px solid var(--sp-ui-border-strong,#c3c4c7);border-radius:2px;background:var(--sp-ui-surface,#fff);color:var(--sp-ui-ink,#1e1e1e);white-space:nowrap;}
+.site-background-tools>.site-media-select-action.components-button.is-empty.is-compact:hover{border-color:var(--sp-ui-accent,#3858e9);background:var(--sp-ui-accent-soft,#f0f0f0);color:var(--sp-ui-accent,#3858e9);}

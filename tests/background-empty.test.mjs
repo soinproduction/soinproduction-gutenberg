@@ -11,13 +11,14 @@ new Function('module','exports','require',output.outputFiles[0].text)(m,m.export
 const {BackgroundCanvas,MediaSelectAction}=m.exports,h=React.createElement;
 const all=(html,p)=>DomUtils.findAll(p,parseDocument(html).children),cls=(n,c)=>n.type==='tag'&&(n.attribs.class??'').split(' ').includes(c);
 test.after(()=>{globalThis.wp=oldWp;});
-test('empty image and video canvas uses its authored box and the shared frame',()=>{
+test('empty background canvas keeps a compact labeled action without a large frame',()=>{
  for(const type of ['image','video']){
   const html=render(h(BackgroundCanvas,{value:{type},selected:true,className:'block h-custom w-full',onChange(){}}));
-  const box=all(html,n=>cls(n,'site-background-empty'))[0];assert.ok(box);assert.match(box.attribs.class,/h-custom/);
-  assert.equal(all(html,n=>cls(n,'site-background-tools')).length,0);
-  const button=all(html,n=>cls(n,'is-framed'))[0];assert.ok(button);assert.equal(button.attribs['aria-label'],'Select '+type);
-  assert.equal(all(html,n=>cls(n,'site-record-add-frame')).length,1);
+  assert.equal(all(html,n=>cls(n,'site-background-empty')).length,0);
+  assert.equal(all(html,n=>cls(n,'site-background-tools')).length,1);
+  const button=all(html,n=>cls(n,'is-compact'))[0];assert.ok(button);assert.equal(button.attribs['aria-label'],'Select '+type);
+  assert.equal(all(html,n=>cls(n,'site-record-add-frame')).length,0);
+  assert.doesNotMatch(html,/From Media Library/);
   assert.deepEqual(uploads.at(-1).allowedTypes,[type]);
  }
 });
