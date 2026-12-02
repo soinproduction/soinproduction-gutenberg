@@ -8,8 +8,16 @@ export function mountSectionMotion(root: HTMLElement, {animate = true, fallbackT
   const shown = new WeakSet<HTMLElement>();
   const pending = new Set<HTMLElement>();
   const animations = new Map<HTMLElement, Set<Animation>>();
+  const deadlines = new Map<HTMLElement, number>();
+  const durations = new WeakMap<HTMLElement, number>();
+  const clearDeadline = (node: HTMLElement) => {
+    const timer = deadlines.get(node);
+    if (timer !== undefined) win.clearTimeout(timer);
+    deadlines.delete(node);
+  };
   let observer: IntersectionObserver | undefined;
   const cancel = (node: HTMLElement) => {
+    clearDeadline(node);
     animations.get(node)?.forEach(animation => animation.cancel());
     animations.delete(node);
     pending.delete(node);
@@ -22,8 +30,15 @@ export function mountSectionMotion(root: HTMLElement, {animate = true, fallbackT
     observer?.unobserve(node);
   };
   const reveal = (node: HTMLElement) => {
+    if (!pending.has(node)) return;
     visible(node);
-    animations.get(node)?.forEach(animation => animation.play());
+    const effects = animations.get(node);
+    if (!effects?.size) return;
+    effects.forEach(animation => animation.play());
+    // Completion events may be delayed or lost during page loading/restoration.
+    // Never leave a revealed group held at an intermediate opacity/transform.
+    clearDeadline(node);
+    deadlines.set(node, win.setTimeout(() => cancel(node), durations.get(node) ?? 1150));
   };
   const collect = () => {
     const selector = animate ? '[data-motion]' : '[data-motion], main > section, main article > section, main article > figure';
@@ -55,15 +70,16 @@ export function mountSectionMotion(root: HTMLElement, {animate = true, fallbackT
         const style = win.getComputedStyle(node);
         const delay = Math.max(0, Math.min(1000, parseFloat(node.getAttribute('data-motion-delay') ?? style.getPropertyValue('--site-motion-delay')) || 0));
         const effects = new Set([
-          node.animate([{transform:'translateY(32px)'},{transform:'translateY(0)'}], {duration:1000,delay,easing:'cubic-bezier(.2,.7,.2,1)',fill:'both',composite:'add'}),
-          node.animate([{opacity:0},{opacity:style.opacity}], {duration:850,delay,easing:'ease',fill:'both'}),
+          node.animate([{transform:'translateY(32px)'},{transform:'translateY(0)'}], {duration:1000,delay,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards',composite:'add'}),
+          node.animate([{opacity:0},{offset:1}], {duration:850,delay,easing:'ease',fill:'backwards'}),
         ]);
         animations.set(node, effects);
+        durations.set(node, 1150 + delay);
         effects.forEach(animation => {
           animation.pause(); animation.currentTime = 0;
           animation.onfinish = () => {
             animation.cancel(); effects.delete(animation);
-            if (!effects.size) animations.delete(node);
+            if (!effects.size) { animations.delete(node); clearDeadline(node); }
           };
         });
       }

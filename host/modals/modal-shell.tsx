@@ -1,13 +1,11 @@
 'use client';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../core/ui/dialog';
-const ModalContent = lazy(() =>
-  import('./content.js').then((module) => ({ default: module.ModalContent }))
-);
 import { ModalContext } from '../../modules/modals/context';
 import { modalFromUrl, modalUrl } from '../../modules/modals/links';
 import { parseModal } from '../cms/contract.js';
 import type { CmsSite, CmsModal } from '../cms/contract.js';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+const ModalDialog = lazy(() => import('./dialog.js'));
+
 export default function ModalShell({
   site,
   children,
@@ -112,35 +110,12 @@ export default function ModalShell({
         >
           {children}
         </div>
-        <Dialog open={open} onOpenChange={close}>
-          <DialogContent className="max-h-[92dvh] w-[calc(100%-2.4rem)] max-w-2xl overflow-y-auto [scrollbar-gutter:stable] p-5 for-mobile:p-8">
-            <DialogTitle>{modal?.title || 'Dialog'}</DialogTitle>
-            <DialogDescription>
-              {site.meta?.title ?? ''}
-            </DialogDescription>
-            {loading ? (
-              <p role="status" className="py-8">
-                Loading…
-              </p>
-            ) : unavailable ? (
-              <p role="alert" className="py-8">
-                This modal is unavailable. Please try again.
-              </p>
-            ) : modal ? (
-              <Suspense
-                fallback={
-                  <p role="status" className="py-8">
-                    Loading…
-                  </p>
-                }
-              >
-                <ModalContent key={`${modal.id}-${open}`} blocks={modal.blocks ?? []} />
-              </Suspense>
-            ) : (
-              <p role="alert">The requested modal is not configured.</p>
-            )}
-          </DialogContent>
-        </Dialog>
+        {modalId !== undefined && (
+          <Suspense fallback={open ? <p role="status">Loading…</p> : null}>
+            <ModalDialog open={open} onOpenChange={close} modal={modal}
+              brand={site.meta?.title ?? ''} loading={loading} unavailable={unavailable} />
+          </Suspense>
+        )}
       </ModalContext.Provider>
     </>
   );
