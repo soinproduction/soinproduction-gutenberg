@@ -1,3 +1,4 @@
+import themeConfig from './theme-config.cjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {listBlocks} from './block-paths.mjs';
@@ -16,17 +17,18 @@ export function createPostType(projectRoot, rawSlug, options = {}) {
   const themeRoot = isFrontend ? path.dirname(projectRoot) : projectRoot;
   const frontendRoot = isFrontend ? projectRoot : path.join(projectRoot, 'frontend');
   const bootstrap = path.join(themeRoot, 'inc/bootstrap.php');
-  const configPath = path.join(frontendRoot, 'kit.config.json');
+  const configPath = themeConfig.themeFile(frontendRoot);
   const source = fs.readFileSync(bootstrap, 'utf8');
-  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  const theme = themeConfig.readTheme(frontendRoot);
+  const config = theme.kit ?? {};
   const reserved = ['post', 'page', 'attachment', 'revision', 'nav_menu_item', 'custom_css',
     'customize_changeset', 'oembed_cache', 'user_request', 'wp_block', 'wp_template',
     'wp_template_part', 'wp_global_styles', 'wp_navigation', 'wp_font_family', 'wp_font_face',
-    'service', 'tariff', 'faq', 'review', 'site_part', 'site_modal', 'site_form', 'site_entry',
+    'tariff', 'site_part', 'site_modal', 'site_form', 'site_entry',
     config.forms?.postType, config.forms?.entryType, config.forms?.modalType];
   if (reserved.includes(slug)) throw new Error('Post type is reserved: ' + slug);
   if (config.postTypes !== undefined && !Array.isArray(config.postTypes)) {
-    throw new Error('kit.config.json: postTypes must be an array.');
+    throw new Error('theme.json: kit.postTypes must be an array.');
   }
   const isCollection = Boolean(options.collection);
   const isPublic = options.public ?? !isCollection;
@@ -91,7 +93,7 @@ export function createPostType(projectRoot, rawSlug, options = {}) {
       '    $data[' + phpString(pluralKey) + '] = ' + records + ';',
       '    return $data;', '});', '',
     ].join('\n')],
-    [configPath, JSON.stringify({...config, postTypes: [...new Set([...(config.postTypes ?? []), slug])]}, null, 2) + '\n'],
+    [configPath, JSON.stringify({...theme, kit: {...config, postTypes: [...new Set([...(config.postTypes ?? []), slug])]}}, null, 2) + '\n'],
   ]);
   if (!source.includes(phpString('/' + relativeFile)) && !source.includes(phpString(relativeFile))
       && !source.includes('"/' + relativeFile + '"') && !source.includes('"' + relativeFile + '"')) {
@@ -147,9 +149,9 @@ export function createPostType(projectRoot, rawSlug, options = {}) {
     for (const [name, lines] of Object.entries(files)) updated.set(path.join(directory, name), lines.join('\n') + '\n');
   }
   const generated = [
-    'src/sections/index.generated.ts', 'src/sections/styles.generated.css',
-    'src/blocks/registry.ts', 'src/blocks/editor-registry.ts',
-    'src/blocks/styles.generated.css', 'kit/generated/blocks.php',
+    'kit/generated/sections.ts', 'kit/generated/sections.css',
+    'kit/generated/registry.ts', 'kit/generated/editor-registry.ts',
+    'kit/generated/blocks.css', 'kit/generated/blocks.php',
   ].map(name => path.join(frontendRoot, name));
   const originals = new Map([...updated.keys(), ...(isCollection ? generated : [])].map(name =>
     [name, fs.existsSync(name) ? fs.readFileSync(name) : null]));

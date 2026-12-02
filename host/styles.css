@@ -1,0 +1,23 @@
+@import "../generated/blocks.css";
+@import "../adapters/wordpress/styles.css";
+@import "../generated/styles.css";
+@import "../ui/forms.css";
+@import "../core/media/universal/styles.css";
+@import "../generated/sections.css";
+@layer theme, base, components, utilities;
+@import "../generated/tailwind-theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "tw-animate-css";
+
+/* Общие стили сайта. Стили отдельных секций лежат рядом с компонентами. */
+@import "../generated/breakpoints.css";
+
+@import "../styles/native-content.css";
+@import "../styles/columns.css";
+@import "../generated/theme.css";
+
+@source "../../src";
+@source "..";
+
+@custom-variant dark (&:is(.dark *));

@@ -51,11 +51,11 @@
 			'template'     => [
 				[
 					'core/heading',
-					[ 'level' => 2, 'content' => 'Заголовок модалки' ]
+					[ 'level' => 2, 'content' => 'Modal heading' ]
 				],
 				[
 					'core/paragraph',
-					[ 'content' => 'Додайте текст, зображення або кнопки.' ]
+					[ 'content' => 'Add text, images or buttons.' ]
 				]
 			]
 		] );
@@ -66,7 +66,7 @@
 			return $allowed;
 		}
 
-		return [
+		return array_merge(array_column(component_modules(), 'name'), [
 			'core/heading',
 			'core/paragraph',
 			'core/image',
@@ -79,13 +79,12 @@
 			'core/buttons',
 			'core/button',
 			'core/separator',
-			'core/spacer',
-			'site/booking-form'
-		];
+			'core/spacer'
+		]);
 	}, 20, 2 );
 	add_action( 'enqueue_block_editor_assets', function () {
 		if ( get_current_screen()->post_type !== 'site_modal' ) {
 			return;
 		}
-		wp_add_inline_style( 'site-editor-ui', '.editor-styles-wrapper .is-root-container{max-width:672px!important;margin:40px auto!important;padding:32px!important;border:1px solid #ddd;border-radius:12px;background:#fff;box-shadow:0 12px 50px #00000012}.editor-styles-wrapper .is-root-container:has(.wp-block-site-booking-form){max-width:1024px!important}.editor-styles-wrapper .wp-block{max-width:100%}' );
+		wp_add_inline_style( 'site-editor-ui', '.editor-styles-wrapper .is-root-container{max-width:672px!important;margin:40px auto!important;padding:32px!important;border:1px solid #ddd;border-radius:12px;background:#fff;box-shadow:0 12px 50px #00000012}.editor-styles-wrapper .wp-block{max-width:100%}' );
 	} );

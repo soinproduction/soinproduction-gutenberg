@@ -22,7 +22,7 @@ test('Heading supports every semantic tag independently of all six visual classe
 });
 test('Heading retains legacy string fields, levels and custom section classes by default',()=>{
  for(let level=1;level<=6;level++)assert.equal(view({level,className:'custom'},{title:'Existing'}),`<h${level} class="custom">Existing</h${level}>`);
- assert.deepEqual(Heading.field({label:'Title',level:1}),{type:'richText',tag:'h1',label:'Title',controlOptions:{headingDefaults:{tag:'h1',textStyle:undefined}}});
+ assert.deepEqual(Heading.field({label:'Title',level:1}),{type:'richText',tag:'h1',label:'Title',controlOptions:{textAppearanceDefaults:{},headingDefaults:{tag:'h1',textStyle:undefined}}});
  assert.equal(view({}, {title:'Existing'}),'<h2>Existing</h2>');
 });
 test('saved choices override defaults without affecting sibling headings or repeater rows',()=>{
@@ -45,7 +45,7 @@ test('the editor receives independent controls and writes settings without repla
  const data={title:'<em>Existing</em>',other:'Untouched'};
  view({tag:'h2',textStyle:'h1'},data,{onChange:value=>next=value,edit:props=>{
   if(props.field.control==='heading-settings'){control=props;return null;}
-  return h(props.as,{className:props.className},'Editor text');
+  return props.as ? h(props.as,{className:props.className},'Editor text') : null;
  }});
  assert.deepEqual(control.options.defaults,{tag:'h2',textStyle:'h1'});
  control.setValue({tag:'h3',textStyle:'h6'});
@@ -93,7 +93,7 @@ test('button resets clear persisted overrides through the Heading editor integra
  try{
   const data={title:'Keep the text',__headings:{title:{tag:'span',textStyle:'h2'},other:{tag:'h4'}}};
   let next;
-  view({tag:'h1',textStyle:'h1'},data,{onChange:value=>next=value,edit:props=>props.field.control==='heading-settings'?h(HeadingSettingsControl,props):h(props.as,null,'Editor text')});
+  view({tag:'h1',textStyle:'h1'},data,{onChange:value=>next=value,edit:props=>props.field.control==='heading-settings'?h(HeadingSettingsControl,props):props.as?h(props.as,null,'Editor text'):null});
   captured.find(button=>button['aria-label']==='Reset heading style to section default').onClick();
   assert.deepEqual(next,{...data,__headings:{title:{tag:'span'},other:{tag:'h4'}}});
   assert.equal(view({tag:'h1',textStyle:'h1'},next),'<span class="h1">Keep the text</span>');

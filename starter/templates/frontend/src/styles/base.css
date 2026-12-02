@@ -1,0 +1,14 @@
+@layer base {
+  * { border-color: var(--wp--custom--color--border); }
+  html { scroll-padding-top: 2.4rem; }
+  body {
+    font-size: var(--wp--preset--font-size--base);
+    background-color: var(--wp--custom--color--background);
+    color: var(--wp--custom--color--foreground);
+    font-family: var(--wp--preset--font-family--manrope);
+    line-height: var(--wp--custom--leading--body);
+  }
+  h1, h2, h3, h4, h5, h6 { font-family: var(--wp--custom--heading--font-family); font-weight: var(--wp--custom--heading--font-weight); line-height: var(--wp--custom--heading--h1-line-height); letter-spacing: var(--wp--custom--heading--letter-spacing); }
+  ::selection { background: var(--wp--preset--color--flame); color: var(--wp--custom--color--flame-foreground); }
+  :where(a[href], button, input, textarea, select, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"]):focus-visible { outline: 0.2rem solid var(--wp--preset--color--flame); outline-offset: 0.3rem; }
+}

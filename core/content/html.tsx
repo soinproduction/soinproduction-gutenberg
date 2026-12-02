@@ -1,3 +1,5 @@
+import { InlineIcon } from '../icons/inline.js';
+import { isInlineIcon } from '../icons/library.js';
 import { parseDocument } from 'htmlparser2';
 import React from 'react';
 import { domProps } from './html-props.js';
@@ -10,6 +12,7 @@ export function htmlNodes(
     const custom = transform?.(node, index);
     if (custom !== undefined) return custom;
     if (node.type === 'text') return node.data;
+    if (isInlineIcon(node)) return <InlineIcon key={index} icon={node.attribs['data-icon']} color={node.attribs['data-icon-color']} />;
     if (
       node.type !== 'tag' ||
       ['script', 'style', 'object', 'embed', 'link', 'meta', 'base', 'iframe'].includes(node.name)

@@ -75,10 +75,10 @@ test('TypeScript accepts only admin/front on HTML and SVG while retaining normal
 test('project connection is opt-in, idempotent and preserves unrelated compiler settings',()=>{
  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'kit-only-config-'));
  try {
-  const file=path.join(folder,'tsconfig.json'),config=path.join(folder,'kit.config.json');
+  const file=path.join(folder,'tsconfig.json'),config=path.join(folder,'theme.json');
   const initial={compilerOptions:{strict:true,paths:{'@kit/*':['./kit/*']}}};fs.writeFileSync(file,JSON.stringify(initial));fs.writeFileSync(config,'{}');
   connectOnlyMarkup(folder);assert.deepEqual(JSON.parse(fs.readFileSync(file)),initial);
-  fs.writeFileSync(config,'{"jsxOnly":true}');connectOnlyMarkup(folder);
+  fs.writeFileSync(config,'{"kit":{"jsxOnly":true}}');connectOnlyMarkup(folder);
   const connected=fs.readFileSync(file,'utf8');assert.deepEqual(JSON.parse(connected),{compilerOptions:{...initial.compilerOptions,jsxImportSource:'@kit'}});
   connectOnlyMarkup(folder);assert.equal(fs.readFileSync(file,'utf8'),connected);
   fs.writeFileSync(file,JSON.stringify({compilerOptions:{jsxImportSource:'another-runtime'}}));

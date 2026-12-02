@@ -1,0 +1,51 @@
+{
+  "name": "site-theme",
+  "private": true,
+  "sideEffects": false,
+  "type": "module",
+  "scripts": {
+    "dev": "soinproduction-kit dev --webpack",
+    "build": "soinproduction-kit build --webpack",
+    "start": "soinproduction-kit start",
+    "typecheck": "tsc --noEmit",
+    "test": "soinproduction-kit check",
+    "connect": "soinproduction-kit prepare",
+    "postinstall": "npm run connect",
+    "predev": "npm run connect",
+    "pretypecheck": "npm run connect",
+    "pretest": "npm run connect",
+    "build:editor": "soinproduction-kit build:editor",
+    "build:wordpress": "soinproduction-kit build:wordpress",
+    "new:section": "soinproduction-kit new section",
+    "new:component": "soinproduction-kit new component",
+    "new:post-type": "soinproduction-kit create post-type",
+    "export:boilerplate": "soinproduction-kit export",
+    "test:routes": "soinproduction-kit check:routes",
+    "test:cms": "soinproduction-kit check:cms",
+    "clean": "soinproduction-kit clean",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\""
+  },
+  "overrides": {
+    "rolldown": "1.2.1"
+  },
+  "dependencies": {
+    "@tailwindcss/postcss": "^4.2.1",
+    "htmlparser2": "^12.0.0",
+    "lucide-react": "^0.575.0",
+    "next": "16.4.6",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "soinproduction-gutenberg": "file:packages/soinproduction-gutenberg-0.2.1.tgz",
+    "tailwindcss": "^4.2.1",
+    "tw-animate-css": "^1.3.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.16.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "^0.25.0",
+    "postcss": "^8.5.0",
+    "prettier": "3.1.0",
+    "typescript": "^5.8.3"
+  }
+}

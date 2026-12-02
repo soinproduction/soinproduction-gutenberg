@@ -8,7 +8,7 @@ export function enhanceControls(root) {
     const withMinutes = isTime && Number(source.step) !== 3600;
     const wrap = document.createElement('div'); wrap.className = 'sp-ui-select';
     const trigger = document.createElement('button'); trigger.type = 'button'; trigger.className = 'sp-ui-select-trigger';
-    const label = source.closest('label')?.querySelector('span')?.textContent || source.getAttribute('aria-label') || 'Выбор значения';
+    const label = source.closest('label')?.querySelector('span')?.textContent || source.getAttribute('aria-label') || 'Select a value';
     const list = document.createElement('div'); list.className = 'sp-ui-select-options'; list.setAttribute('popover','auto'); list.setAttribute('role','listbox'); list.setAttribute('aria-label',label);
     list.id = `site-control-${++enhanceControls.counter}`;
     trigger.setAttribute('aria-haspopup','listbox'); trigger.setAttribute('aria-expanded','false'); trigger.setAttribute('aria-controls',list.id);
@@ -16,10 +16,10 @@ export function enhanceControls(root) {
     let editor;
     if (isTime) {
       // Preserve typed HH:MM input; minute-enabled fields also expose separate hour/minute columns.
-      source.type = 'text'; source.inputMode = 'numeric'; source.placeholder = 'ЧЧ:ММ'; source.maxLength = 5;
+      source.type = 'text'; source.inputMode = 'numeric'; source.placeholder = 'HH:MM'; source.maxLength = 5;
       source.pattern = Number(source.step) === 3600 ? '(?:[01][0-9]|2[0-3]):00' : '(?:[01][0-9]|2[0-3]):[0-5][0-9]';
       wrap.classList.add('sp-ui-time'); editor = source;
-      trigger.setAttribute('aria-label',`${label}: выбрать время`);
+      trigger.setAttribute('aria-label',`${label}: choose time`);
     } else {
       source.hidden = true;
       // The trigger receives the original label association, while the named select submits data.
@@ -29,7 +29,7 @@ export function enhanceControls(root) {
     const values = () => isTime ? Array.from({length:24},(_,hour)=>({value:`${String(hour).padStart(2,'0')}:00`,label:`${String(hour).padStart(2,'0')}:00`,disabled:false})) : Array.from(source.options,option=>({value:option.value,label:option.text,disabled:option.disabled}));
     const place = trackPopover(list,wrap,withMinutes?280:null,withMinutes?340:(isTime?300:260));
     const sync = () => {
-      if (!isTime) trigger.textContent = source.selectedOptions[0]?.text || 'Выберите';
+      if (!isTime) trigger.textContent = source.selectedOptions[0]?.text || 'Select';
       else trigger.textContent = '◷';
       trigger.disabled = source.disabled;
       list.querySelectorAll('[role=option]').forEach(option=>{
@@ -44,7 +44,7 @@ export function enhanceControls(root) {
       if (withMinutes) {
         list.classList.add('sp-ui-time-options');list.setAttribute('role','dialog');
         const columns=document.createElement('div');columns.className='sp-ui-time-columns';
-        [['hours','Часы',24],['minutes','Минуты',60]].forEach(([part,title,count])=>{
+        [['hours','Hours',24],['minutes','Minutes',60]].forEach(([part,title,count])=>{
           const column=document.createElement('div');column.className='sp-ui-time-column';
           const heading=document.createElement('span');heading.textContent=title;column.append(heading);
           const options=document.createElement('div');options.setAttribute('role','listbox');options.setAttribute('aria-label',title);
@@ -54,7 +54,7 @@ export function enhanceControls(root) {
           }
           column.append(options);columns.append(column);
         });
-        const done=document.createElement('button');done.type='button';done.className='sp-ui-time-done';done.textContent='Готово';done.addEventListener('click',()=>{close();source.focus();});
+        const done=document.createElement('button');done.type='button';done.className='sp-ui-time-done';done.textContent='Done';done.addEventListener('click',()=>{close();source.focus();});
         list.append(columns,done);sync();
       } else values().forEach(value=>{
         const option=document.createElement('button'); option.type='button'; option.setAttribute('role','option'); option.tabIndex=-1; option.textContent=value.label; option.dataset.value=value.value; option.disabled=value.disabled;
@@ -65,7 +65,7 @@ export function enhanceControls(root) {
       if(isTime && !withMinutes) {
         const options=document.createElement('div');options.className='sp-ui-hour-values';options.setAttribute('role','listbox');options.setAttribute('aria-label',label);
         options.append(...list.childNodes);list.append(options);list.setAttribute('role','dialog');list.classList.add('sp-ui-hour-options');
-        const done=document.createElement('button');done.type='button';done.className='sp-ui-time-done';done.textContent='Готово';done.addEventListener('click',()=>{close();source.focus();});list.append(done);sync();
+        const done=document.createElement('button');done.type='button';done.className='sp-ui-time-done';done.textContent='Done';done.addEventListener('click',()=>{close();source.focus();});list.append(done);sync();
       }
       place();
       list.showPopover();
@@ -99,7 +99,7 @@ enhanceControls.counter = 0;
 
 function enhanceDate(source) {
   source.dataset.spEnhanced='true';
-  const label=source.closest('label')?.querySelector('span')?.textContent || 'Дата';
+  const label=source.closest('label')?.querySelector('span')?.textContent || 'Date';
   const required=source.required;
   const wrap=document.createElement('div');wrap.className='sp-ui-select sp-ui-date';
   const trigger=document.createElement('button');trigger.type='button';trigger.className='sp-ui-select-trigger';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-label',label);
@@ -112,7 +112,7 @@ function enhanceDate(source) {
   const parse=value=>{const [y,m,d]=value.split('-').map(Number);return new Date(Date.UTC(y,m-1,d));};
   const iso=date=>date.toISOString().slice(0,10);
   let visible=parse(source.value || todayIso);
-  const sync=()=>{trigger.textContent=source.value?source.value.split('-').reverse().join('.'):'Выберите дату';trigger.disabled=source.disabled;};
+  const sync=()=>{trigger.textContent=source.value?source.value.split('-').reverse().join('.'):'Select date';trigger.disabled=source.disabled;};
   const place=trackPopover(popup,wrap,304,380);
   const close=()=>{if(popup.matches(':popover-open'))popup.hidePopover();};
   const choose=value=>{source.value=value;source.dispatchEvent(new Event('input',{bubbles:true}));source.dispatchEvent(new Event('change',{bubbles:true}));close();trigger.focus();};
@@ -120,15 +120,15 @@ function enhanceDate(source) {
   const render=(focusDate=null)=>{
     popup.replaceChildren();
     const header=document.createElement('div');header.className='sp-ui-date-header';
-    const title=document.createElement('strong');title.textContent=new Intl.DateTimeFormat('ru',{month:'long',year:'numeric',timeZone:'UTC'}).format(visible);title.setAttribute('aria-live','polite');
+    const title=document.createElement('strong');title.textContent=new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}).format(visible);title.setAttribute('aria-live','polite');
     const changeMonth=delta=>{visible=new Date(Date.UTC(visible.getUTCFullYear(),visible.getUTCMonth()+delta,1));render(true);};
-    header.append(button('Предыдущий месяц','‹',()=>changeMonth(-1)),title,button('Следующий месяц','›',()=>changeMonth(1)));popup.append(header);
-    const weekdays=document.createElement('div');weekdays.className='sp-ui-date-grid sp-ui-date-weekdays';['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(day=>{const el=document.createElement('span');el.textContent=day;weekdays.append(el);});popup.append(weekdays);
-    const grid=document.createElement('div');grid.className='sp-ui-date-grid';grid.setAttribute('role','group');grid.setAttribute('aria-label','Дни месяца');
+    header.append(button('Previous month','‹',()=>changeMonth(-1)),title,button('Next month','›',()=>changeMonth(1)));popup.append(header);
+    const weekdays=document.createElement('div');weekdays.className='sp-ui-date-grid sp-ui-date-weekdays';['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(day=>{const el=document.createElement('span');el.textContent=day;weekdays.append(el);});popup.append(weekdays);
+    const grid=document.createElement('div');grid.className='sp-ui-date-grid';grid.setAttribute('role','group');grid.setAttribute('aria-label','Days of the month');
     const first=new Date(Date.UTC(visible.getUTCFullYear(),visible.getUTCMonth(),1));const offset=(first.getUTCDay()+6)%7;
     for(let i=0;i<42;i++) {
       const date=new Date(first);date.setUTCDate(1-offset+i);const value=iso(date);
-      const day=button(new Intl.DateTimeFormat('ru',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(date),String(date.getUTCDate()),()=>choose(value));day.dataset.date=value;
+      const day=button(new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(date),String(date.getUTCDate()),()=>choose(value));day.dataset.date=value;
       if(date.getUTCMonth()!==visible.getUTCMonth())day.classList.add('sp-ui-date-outside');
       if(value===source.value){day.classList.add('is-selected');day.setAttribute('aria-pressed','true');}
       if(value===todayIso)day.setAttribute('aria-current','date');
@@ -141,7 +141,7 @@ function enhanceDate(source) {
       });grid.append(day);
     }
     popup.append(grid);
-    const footer=document.createElement('div');footer.className='sp-ui-date-footer';footer.append(button('Выбрать сегодня','Сегодня',()=>choose(todayIso)));if(!required)footer.append(button('Очистить дату','Очистить',()=>choose('')));popup.append(footer);
+    const footer=document.createElement('div');footer.className='sp-ui-date-footer';footer.append(button('Select today','Today',()=>choose(todayIso)));if(!required)footer.append(button('Clear date','Clear',()=>choose('')));popup.append(footer);
     const focused=focusDate===true?iso(first):(focusDate || source.value || todayIso);
     const target=Array.from(grid.querySelectorAll('button')).find(el=>el.dataset.date===focused && !el.disabled) || grid.querySelector('button:not(:disabled)');
     if(target){target.tabIndex=0;if(popup.matches(':popover-open'))target.focus({preventScroll:true});}

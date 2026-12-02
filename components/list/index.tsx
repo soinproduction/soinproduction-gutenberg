@@ -93,6 +93,7 @@ export function ListView({ name, loop, gallery, displaySettings, perPage, loadin
   const count = Array.isArray(value) ? value.length : 0;
   const box = useRef<HTMLDivElement>(null);
   const previous = useRef(count);
+  const loopPosition = useRef<{count:number; mounted:boolean}>({count, mounted:false});
   useEffect(() => {
     // A new row may land outside the visible part of the list.
     if (edit && count > previous.current) {
@@ -102,6 +103,30 @@ export function ListView({ name, loop, gallery, displaySettings, perPage, loadin
     }
     previous.current = count;
   }, [count, edit, gallery]);
+  useEffect(() => {
+    if (!edit || !loop) return;
+    const track = box.current?.querySelector<HTMLElement>('.site-loop-list');
+    if (!track) return;
+    const initial = !loopPosition.current.mounted, added = count > loopPosition.current.count;
+    loopPosition.current = {count, mounted:true};
+    let alive = true;
+    const end = () => Math.max(0, track.scrollWidth - track.clientWidth);
+    let following = initial || added || track.scrollLeft >= end() - 1;
+    const followEnd = () => {if (alive && following) track.scrollLeft = end();};
+    // Caret scrolling is automatic; only an intentional horizontal scroll releases the end anchor.
+    const release = (event: WheelEvent) => {if (event.deltaX || event.shiftKey) following=false;};
+    const touch = () => {following=false;};
+    const scrolled = () => {if (track.scrollLeft >= end() - 1) following=true;};
+    track.addEventListener('wheel',release,{passive:true});
+    track.addEventListener('touchmove',touch,{passive:true});
+    track.addEventListener('scroll',scrolled,{passive:true});
+    followEnd();
+    const observer = new track.ownerDocument.defaultView!.ResizeObserver(followEnd);
+    observer.observe(track);
+    Array.from(track.children).forEach(child=>observer.observe(child));
+    track.ownerDocument.fonts?.ready.then(followEnd);
+    return () => {alive=false; observer.disconnect();track.removeEventListener('wheel',release);track.removeEventListener('touchmove',touch);track.removeEventListener('scroll',scrolled);};
+  }, [edit, loop, count]);
   if (loop && !gallery && !loading && !edit) return <LoopingRows name={name} className={className}>{children}</LoopingRows>;
   if (!edit) return <LoadedList name={name} gallery={gallery} loadMoreButton={display.button} perPage={display.perPage ?? perPage} loading={display.loading === 'all' ? undefined : display.loading ?? loading} className={className}>{children}</LoadedList>;
   // In the editor a looping list stays still on one line; the section's animation is switched off by CSS.

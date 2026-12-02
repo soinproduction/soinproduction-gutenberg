@@ -19,3 +19,16 @@ test('stateful components keep plain children as a non-static PHP fallback',()=>
 test('callbacks on native markup still require an interactive component',()=>{
  assert.throws(()=>section({slug:'example'},()=>h('button',{onClick:()=>{}})),/cannot be serialized/);
 });
+
+
+test('record render functions defer to the browser island without executing during extraction',()=>{
+ const definition=section({slug:'example'},()=>h(module.exports.Records,{name:'items',type:'item'},()=>{throw Error('requires record context');}));
+ assert.equal(definition.static,false);
+ assert.deepEqual(definition.template,[{type:'ClientComponent',props:{},children:[]}]);
+});
+
+test('Archive exports compile to the existing WordPress island without evaluating record callbacks',()=>{
+ for(const name of ['Archive','ArchiveFilters','ArchiveSortControl','ArchiveSearch','ArchiveStatus','ArchiveResults','ArchiveReset','ArchivePagination']) assert.equal(typeof module.exports[name],'function',name);
+ const definition=section({slug:'archive'},()=>h(module.exports.Archive,{name:'archive',type:'entry'},h(module.exports.ArchiveFilters),h(module.exports.ArchiveResults,{name:'items'},h(module.exports.Records,{name:'items',type:'entry'},()=>{throw Error('requires runtime collection');})),h(module.exports.ArchivePagination)));
+ assert.equal(definition.static,false);assert.equal(definition.template[0].type,'ClientComponent');
+});

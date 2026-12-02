@@ -8,9 +8,9 @@ function frontend_origin(?string $configured = null, ?string $runtime_file = nul
     $local = ['127.0.0.1', 'localhost', '[::1]', '::1'];
     if (!in_array(parse_url($configured, PHP_URL_HOST), $local, true)) return $configured;
     $root = dirname(__DIR__, 3);
-    $config_file = $root . '/kit.config.json';
+    $config_file = dirname($root) . '/theme.json';
     $config = is_readable($config_file) ? json_decode((string)file_get_contents($config_file), true) : [];
-    $relative = $config['runtime']['file'] ?? 'build/next-server.json';
+    $relative = $config['kit']['runtime']['file'] ?? 'build/next-server.json';
     if ($runtime_file === null && (!is_string($relative) || str_starts_with($relative, '/') || in_array('..', explode('/', str_replace('\\', '/', $relative)), true))) return $configured;
     $file = $runtime_file ?? $root . '/' . $relative;
     $runtime = is_readable($file) ? json_decode((string)file_get_contents($file), true) : null;

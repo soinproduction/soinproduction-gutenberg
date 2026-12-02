@@ -20,3 +20,7 @@ export function iconMask(key: string, library: unknown = []) {
   const svg = iconSvg(key, library);
   return svg ? `url("data:image/svg+xml,${encodeURIComponent(svg)}")` : undefined;
 }
+
+export function isInlineIcon(node: any) {
+  return ['span', 'img'].includes(node.name) && (node.attribs?.class ?? '').split(/\s+/).includes('site-inline-icon');
+}

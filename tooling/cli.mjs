@@ -43,6 +43,14 @@ if (command === "init") {
   if (result.created.length) {
     console.log("Created:\n  " + result.created.join("\n  "));
   }
+} else if (command === "export" || command === "export:boilerplate") {
+  const {exportStarter}=await import('./export-starter.mjs');console.log(exportStarter(root,positional[0]));
+} else if (command === "build") {
+  const {buildProject}=await import('./project-build.mjs');buildProject(projectRoot(root),args);
+} else if (command === "clean") {
+  const {cleanProject}=await import('./clean-project.mjs');cleanProject(projectRoot(root));
+} else if (["check","check:routes","check:cms"].includes(command)) {
+  const {checkProject}=await import('./check-project.mjs');checkProject(projectRoot(root),command==='check'?'unit':command.split(':')[1]);
 } else if (command === "prepare") {
   const result = prepareProject(root, { force: args.includes("--force") });
   console.log(`Prepared kit ${result.version} in ${result.directory}`);

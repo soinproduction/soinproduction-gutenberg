@@ -1,3 +1,4 @@
+import themeConfig from './theme-config.cjs';
 import {syncKit,publishKitAssets} from './sync-kit.mjs';
 import { build } from 'esbuild';
 import fs from 'node:fs';
@@ -16,12 +17,13 @@ import * as reactDom from 'react-dom';
 syncSections();
 const connections=syncKit();
 syncBlocks();
-const config=JSON.parse(fs.readFileSync('kit.config.json','utf8'));
+const config=themeConfig.kitConfig();
 const output = '../build';
 fs.mkdirSync(output, { recursive: true });
 const wpReact = {
   name: 'wordpress-react',
   setup(b) {
+    if(config.editor?.extensions)b.onResolve({filter:/.*/},args=>{const candidate=path.resolve(args.resolveDir,args.path);if(candidate===path.resolve(config.editor.extensions))return {path:candidate,sideEffects:true};});
     b.onResolve({ filter: /^react(?:-dom)?(?:\/jsx-runtime)?$/ }, (args) => ({
       path: args.path,
       namespace: 'wp-react',
@@ -52,7 +54,7 @@ const wpReact = {
   },
 };
 await build({
-  entryPoints: [config.editor.entry],
+  entryPoints: [config.editor?.entry??'kit/generated/editor-entry.tsx'],
   outfile: output + '/editor.js',
   bundle: true,
   format: 'iife',
@@ -86,19 +88,19 @@ tree.walkRules((rule) => {
 fs.writeFileSync(
   output + '/content.css',
   '/* Generated: shared site styles scoped to the Gutenberg canvas. Source: frontend/app/globals.css. Do not edit. */\n' +
-  'html:has(> body.block-editor-iframe__body) { font-size: 62.5%; }\n' +
-  (config.editor.fontImport ? '@import url('+JSON.stringify(config.editor.fontImport)+');\n' : '') +
+  `html:has(> body.block-editor-iframe__body) { font-size: ${(config.rootFontSize??10)/16*100}%; }\n` +
+  (config.editor?.fontImport ? '@import url('+JSON.stringify(config.editor?.fontImport)+');\n' : '') +
     tree.toString()
 );
 fs.writeFileSync(
   output + '/editor.css',
-  '/* Generated: Gutenberg controls and editor-only layout. Sources: frontend/kit/core/editor, frontend/src/site/editor and frontend/modules. Do not edit. */\n' +
+  '/* Generated: Gutenberg controls and editor-only layout. Sources: frontend/kit/core/editor, frontend/kit/host/editor and frontend/kit/modules. Do not edit. */\n' +
   fs.readFileSync('kit/admin-ui/tokens.css', 'utf8') + '\n' +
   fs.readFileSync('kit/ui/forms.css', 'utf8') + '\n' +
   fs.readFileSync('kit/ui/forms-admin.css', 'utf8') + '\n' +
   fs.readFileSync('kit/core/editor/styles.css', 'utf8') +
     '\n' +
-    fs.readFileSync('src/site/editor/styles.css', 'utf8') +
+    fs.readFileSync('kit/host/editor/styles.css', 'utf8') + (config.editor?.styles ? '\n' + fs.readFileSync(config.editor.styles,'utf8') : '') +
     '\n' +
     fs.readFileSync('kit/modules/forms/frontend/editor.css', 'utf8') +
     '\n' +

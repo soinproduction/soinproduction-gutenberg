@@ -12,10 +12,10 @@ export const buttonStyle = (button: any, fallback?: string) => {
 export function SiteButton({ button, fallback, className }: { button: any; fallback?: string; className?: string }) {
   return (
     <ContentButton
-      fixedLayout
       className={className}
       attributes={{
         text: button.text,
+        width: button.width,
         url: button.url,
         className: buttonStyle(button, fallback),
         metadata: {

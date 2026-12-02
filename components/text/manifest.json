@@ -1,4 +1,11 @@
 {
   "id": "text",
-  "dependencies": []
+  "dependencies": [],
+  "controls": [
+    {
+      "name": "text-appearance",
+      "file": "editor.tsx",
+      "export": "TextAppearanceControl"
+    }
+  ]
 }

@@ -787,3 +787,20 @@
 .site-collection-add:only-child{min-height:max(80px,var(--site-collection-add-height,0px));}
 .site-collection-add>.site-record-add-shape{pointer-events:none;overflow:hidden;}
 .site-collection-add>.site-record-add-shape>*{max-width:100%;}
+
+/* Archive inspector lives outside the canvas: keep its spacing in the editor stylesheet. */
+.site-archive-settings .site-collection-display-title{margin-top:0}
+.site-archive-settings .site-list-display-settings{margin-bottom:20px}
+.site-archive-filter-settings{display:grid;gap:20px;margin-bottom:20px}
+.site-archive-filter-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.site-archive-filter-heading .components-base-control{margin-bottom:0}
+.site-archive-filter-options{display:grid;gap:16px;padding-top:16px}
+.site-archive-filter-options>.components-base-control{margin:0}
+.site-archive-record-actions{display:flex;flex-shrink:0;align-items:center}
+.site-archive-record-actions .components-button{padding:6px;height:30px;min-width:30px}
+.site-archive-text-settings{display:grid;gap:20px}
+.site-archive-text-settings>.components-base-control{margin:0}
+.site-archive-settings .site-relationship{margin-top:20px}
+
+.site-archive-settings .site-select-control { margin-bottom:20px; }
+.site-archive-filter-options > .site-select-control { margin:0; }

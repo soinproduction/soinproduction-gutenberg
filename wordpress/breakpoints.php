@@ -1,11 +1,12 @@
 <?php
 namespace SiteTheme;
 defined('ABSPATH') || exit;
+require_once __DIR__ . '/theme-config.php';
 /** The theme supplies thresholds; consumers never duplicate them. */
 function breakpoint_config(): array {
  static $config;
  if($config!==null)return $config;
- $data=json_decode(file_get_contents((function_exists('get_theme_file_path')?get_theme_file_path('frontend/config/breakpoints.json'):dirname(__DIR__,2).'/config/breakpoints.json')),true,512,JSON_THROW_ON_ERROR);
+ $data=kit_config()['responsive'] ?? [];
  foreach(['breakpoints'] as $group){
   $previous=0;
   if(empty($data[$group]))throw new \RuntimeException('Missing breakpoint group: '.$group);
@@ -17,7 +18,7 @@ function breakpoint_config(): array {
  return $config=$data;
 }
 function breakpoints(): array {return breakpoint_config()['breakpoints'];}
-/** Named role from `media` in breakpoints.json, such as the breakpoint where Drag grid columns stop stacking. */
+/** Named role from `media` in theme.json kit.responsive, such as the breakpoint where Drag grid columns stop stacking. */
 function breakpoint_media(string $role): string {
  $name=breakpoint_config()['media'][$role]??'';
  if(!isset(breakpoints()[$name]))throw new \InvalidArgumentException('Unknown breakpoint role: '.$role);

@@ -1,4 +1,5 @@
 'use client';
+import { buttonWidthStyle } from '../../core/ui/button-width.js';
 import { useField } from '../../core/fields/render.js';
 import { Field } from '../../core/fields/render.js';
 import { Props } from '../../shared/index.js';
@@ -10,8 +11,8 @@ export function ButtonView({ name, className, style }: Props & { name: string; s
   const scope = useField(name);
   if (scope.edit)
     return (
-      <span className="site-editor-button">
-        <Field name={name} className={className} />
+      <span className="site-editor-button" style={buttonWidthStyle(scope.value?.width)}>
+        <Field name={name} className={className} options={{buttonInner:true}} />
         <span className="site-button-tools" contentEditable={false}>
           <ButtonStylePicker button={scope.value ?? {}} onChange={scope.setValue} />
         </span>

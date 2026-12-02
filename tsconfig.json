@@ -37,7 +37,10 @@
     "editor/**/*.ts",
     "editor/**/*.tsx",
     "jsx-runtime.ts",
-    "jsx-dev-runtime.ts"
+    "jsx-dev-runtime.ts",
+    "host/**/*.ts",
+    "host/**/*.tsx",
+    "generated/**/*.ts"
   ],
   "exclude": [
     "dist",

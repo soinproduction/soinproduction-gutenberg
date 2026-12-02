@@ -17,7 +17,7 @@ export function InlineLinkEditor({value={},setValue,className='',label='Link'}:a
     }}>
     <ButtonLabel attributes={{metadata:{siteButtonIcon:value.icon,siteButtonIconPosition:value.iconPosition}}}>
       <wp.blockEditor.RichText tagName="span" aria-label={label} value={value.text??''} placeholder={label+'…'}
-        allowedFormats={['core/bold','core/italic','core/strikethrough']}
+        allowedFormats={['core/bold','core/italic','core/strikethrough','site/inline-icon','core/text-color']}
         onChange={(text:string)=>setValue({...value,text})} />
     </ButtonLabel>
     <span className="site-button-tools" contentEditable={false}>

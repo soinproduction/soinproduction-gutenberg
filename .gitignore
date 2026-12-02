@@ -8,3 +8,13 @@ dist/
 .DS_Store
 generated/*
 !generated/responsive.ts
+
+!generated/registry.ts
+!generated/editor-registry.ts
+!generated/sections.ts
+!generated/section-styles.json
+!generated/theme.json
+!generated/public-assets.json
+!generated/editor-config.json
+!generated/adapters.ts
+!generated/editor.ts

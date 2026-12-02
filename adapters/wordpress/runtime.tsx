@@ -1,3 +1,4 @@
+import {mountSectionMotion} from '../../core/ui/section-motion.js';
 import {enhanceStaticMedia} from './static-media.js';
 import {Component, useEffect, useLayoutEffect, useState, type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -42,7 +43,7 @@ class FallbackBoundary extends Component<{ children: ReactNode }, { failed: bool
 }
 
 /** Keep the already functional PHP header until a visitor interacts with navigation. */
-function InteractiveHeader({target,site}:{target:HTMLElement;site:any}) {
+function InteractiveHeader({target,site,record}:{target:HTMLElement;site:any;record:any}) {
  const [active,setActive]=useState(false);
  useEffect(()=>{
   const enable=()=>{
@@ -58,18 +59,23 @@ function InteractiveHeader({target,site}:{target:HTMLElement;site:any}) {
   target.addEventListener('keyup',click,{once:true});
   return ()=>{target.removeEventListener('click',click);target.removeEventListener('pointerover',hover);target.removeEventListener('keyup',click);};
  },[target,site]);
- return active?<Island target={target}><BlockList blocks={site.header} site={site}/></Island>:null;
+ return active?<Island target={target}><BlockList blocks={site.header} site={site} record={record}/></Island>:null;
 }
 
 /** PHP owns crawlable HTML; browser React provides shared interactions. */
 const payload = document.getElementById('site-wordpress-data');
 if (payload) {
-    const {site, instances} = JSON.parse(payload.textContent ?? '{}');
+    const {site, instances, record} = JSON.parse(payload.textContent ?? '{}');
     site.runtime.retainedHeaderLogo = document.querySelector('#site-header-root header img');
     const root = document.createElement('div');
     root.id = 'site-wordpress-runtime';
     document.body.append(root);
     enhanceStaticMedia();
+    // React islands own their Section effects; enhance only HTML retained from PHP.
+    for (const instance of instances) {
+        if (!instance.static) continue;
+        document.getElementById(instance.id)?.querySelectorAll<HTMLElement>('section[data-section-motion="reveal"]').forEach(section => mountSectionMotion(section));
+    }
     const islands = instances.flatMap((instance: any) => {
         if (instance.static) return [];
         const target = document.getElementById(instance.id);
@@ -78,19 +84,19 @@ if (payload) {
         const View = definition.View;
         return [<FallbackBoundary key={instance.id}><Island target={target}>
             <ContentProvider data={mediaValues(instance.block.attrs.data ?? {}, site.media)}
-                             innerBlocks={instance.block.innerBlocks ?? []} site={site}><View
+                             innerBlocks={instance.block.innerBlocks ?? []} site={site} record={record}><View
                 data={mediaValues(instance.block.attrs.data ?? {}, site.media)}
-                blocks={instance.block.innerBlocks ?? []} site={site}/></ContentProvider>
+                blocks={instance.block.innerBlocks ?? []} site={site} record={record}/></ContentProvider>
         </Island></FallbackBoundary>];
     });
     for (const part of ['header', 'footer'] as const) {
         const target = document.getElementById(`site-${part}-root`);
         if (target && site[part]?.length) islands.push(
-            <FallbackBoundary key={part}>{part==='header'?<InteractiveHeader target={target} site={site}/>:<Island target={target}><BlockList blocks={site[part]}
-                                                                            site={site}/></Island>}</FallbackBoundary>
+            <FallbackBoundary key={part}>{part==='header'?<InteractiveHeader target={target} site={site} record={record}/>:<Island target={target}><BlockList blocks={site[part]}
+                                                                            site={site} record={record}/></Island>}</FallbackBoundary>
         );
     }
-    createRoot(root).render(<SiteShell site={site} chrome={false}>{islands}</SiteShell>);
+    createRoot(root).render(<SiteShell site={site} record={record} chrome={false}>{islands}</SiteShell>);
 }
 
 }

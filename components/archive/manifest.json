@@ -1,0 +1,12 @@
+{
+  "id": "archive",
+  "dependencies": ["records"],
+  "controls": [
+    {
+      "name": "archive-builder",
+      "file": "editor.tsx",
+      "export": "ArchiveBuilderControl"
+    }
+  ],
+  "styles": ["styles.css"]
+}

@@ -18,12 +18,6 @@ const recordFixtures = [
 const siteFixtures = {
   icons, projects:recordFixtures,
   settings:{socialLinks:{instagram:'https://www.instagram.com/',telegram:'https://t.me/',linkedin:'https://www.linkedin.com/'}},
-  tariffs:[{id:201,data:{id:'studio',name:'Студия · 1 час',price:1200,unit:'₴ / час',note:'Демонстрационный тариф',features:['Пространство для съёмки','Базовое оборудование','Выбор времени при записи']},buttons:[{name:'core/buttons',attrs:{},innerBlocks:[{name:'core/button',attrs:{text:'Выбрать время',url:'#booking-demo',className:'is-style-studio-accent'}}]}]}],
-  reviews:[
-    {id:301,image:'',text:'Здесь может быть отзыв о проекте — с именем автора и контекстом работы.',author:'Александр',note:'Демонстрационный отзыв'},
-    {id:302,image:'',text:'Второй отзыв показывает, как карточки переключаются внутри карусели.',author:'Мария',note:'Демонстрационный отзыв'},
-    {id:303,image:'',text:'Тексты, авторы и порядок записей приходят из выбранных в редакторе отзывов.',author:'Даниил',note:'Демонстрационный отзыв'},
-  ],
   forms:[{id:401,data:{heading:'Обсудим вашу идею',submitLabel:'Отправить пример',columns:1,successAction:'message',successEyebrow:'Демонстрация',successTitle:'Всё получилось.',successMessage:'Данные остались в этом превью. Заявка никуда не отправлялась.',errorMessage:'Демонстрационная ошибка. Выберите «Успех» и попробуйте ещё раз.',fields:[{id:'name',type:'text',label:'Имя',placeholder:'Как к вам обращаться',required:true,showLabel:true},{id:'email',type:'email',label:'Email',placeholder:'name@example.com',required:true,showLabel:true},{id:'topic',type:'select',label:'Задача',placeholder:'Выберите задачу',showLabel:true,options:['Новый сайт','Развитие проекта','Поддержка']}]} }],
 };
 const features = [
@@ -110,12 +104,10 @@ export function buildExample(name, o) {
       element=<Kit.Records name="projects" type="project" className="demo-stack">{target}</Kit.Records>;values={projects:name==='RecordIndex'?[101,102]:[101]};site={...siteFixtures};editor=name==='RecordEdit' && o.editor;
       note=name==='RecordEdit'?'Ссылка существует только в редакторе Gutenberg. Здесь показан её демо-контрол; сайт её не выводит.':`${name} читает текущую запись внутри Records.`;break;
     }
-    case 'PricingPlans':element=<Kit.PricingPlans name="plans" className="demo-pricing" />;values={plans:[201]};site={...siteFixtures};note='Тариф принадлежит модулю booking. Цена и условия здесь — демонстрационные данные.';break;
-    case 'ReviewsCarousel':element=<Kit.ReviewsCarousel name="reviews" className="demo-reviews" labels={{previous:'Предыдущий отзыв',next:'Следующий отзыв',carousel:'Отзывы',pages:'Страница'}} />;values={reviews:[301,302,303]};site={...siteFixtures};note='Листайте отзывы кнопками или перетаскиванием. Тексты и имена — демонстрационные.';break;
     case 'Form':element=<Kit.Form name="contact" className="demo-form" />;values={contact:401};site={...siteFixtures,runtime:{formsEndpoint:new URL('./__preview/forms/',location.href).href}};note='Живая форма модуля forms. Локальный демо-ответ: данные не отправляются и не сохраняются.';break;
     default:throw new Error(`No live preview for ${name}`);
   }
-  const requiredSiteKeys = ['Button','Buttons','Link','Icon'].includes(name) ? ['icons'] : name==='Categories' ? ['taxonomies'] : name==='SocialLinks' ? ['settings'] : name.startsWith('Record') ? ['projects'] : name==='PricingPlans' ? ['tariffs'] : name==='ReviewsCarousel' ? ['reviews'] : name==='Form' ? ['forms','runtime'] : [];
+  const requiredSiteKeys = ['Button','Buttons','Link','Icon'].includes(name) ? ['icons'] : name==='Categories' ? ['taxonomies'] : name==='SocialLinks' ? ['settings'] : name.startsWith('Record') ? ['projects'] : name==='Form' ? ['forms','runtime'] : [];
   site=Object.fromEntries(requiredSiteKeys.filter(key=>site[key]).map(key=>[key,site[key]]));
   const schema=collectFields(element);
   return {element,values,site,innerBlocks,schema,note,editor,code:toJSX(element),module:componentModule[name],enabled:o.enabled!==false};

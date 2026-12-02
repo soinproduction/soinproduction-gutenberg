@@ -84,3 +84,8 @@ export function flowGap(gap: unknown) {
 export function resolveFlowTemplate(template: any[], section: string, palette = ''): any[] {
     return template.map(item => [item[0] === '__element__' ? section + (palette ? '-' + palette : '') + '-element' : item[0], item[1], ...(item[2] ? [resolveFlowTemplate(item[2], section, palette)] : [])]);
 }
+
+/** The first layout range also covers widths below its named minimum. */
+export function flowBreakpoint(width: number, breakpoints: Record<string, number>, names: readonly string[]) {
+    return [...names].reverse().find(name => width >= breakpoints[name]) ?? names[0];
+}

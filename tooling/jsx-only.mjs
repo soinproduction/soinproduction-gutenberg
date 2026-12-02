@@ -1,10 +1,10 @@
+import themeConfig from './theme-config.cjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
 /** One project opt-in; other JSX runtimes and unconfigured consumers stay untouched. */
 export function connectOnlyMarkup(root) {
-  const configFile = path.join(root, 'kit.config.json');
-  if (!fs.existsSync(configFile) || !JSON.parse(fs.readFileSync(configFile, 'utf8')).jsxOnly) return;
+  if (!themeConfig.kitConfig(root).jsxOnly) return;
   const file = path.join(root, 'tsconfig.json');
   const config = JSON.parse(fs.readFileSync(file, 'utf8'));
   const options = config.compilerOptions ??= {};

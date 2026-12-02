@@ -1,3 +1,4 @@
+import {writeTheme, mergeTheme, themePath} from './theme-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,10 +9,10 @@ import {syncSectionStyles,isolateSectionCss,sectionEditorCss,publishSectionStyle
 function fixture(run){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'kit-section-css-'));
  const put=(file,contents)=>{fs.mkdirSync(path.dirname(path.join(root,file)),{recursive:true});fs.writeFileSync(path.join(root,file),contents);};
- put('kit.config.json',JSON.stringify({sectionStyles:'isolated'}));
- put('config/breakpoints.json',JSON.stringify({breakpoints:{mobile:576,tablet:1024},media:{columns:'tablet'}}));
+ put('theme.json', mergeTheme(path.join(root,'theme.json'), JSON.stringify({sectionStyles:'isolated'}), 'kit'));
+ put('theme.json', mergeTheme(path.join(root,'theme.json'), JSON.stringify({breakpoints:{mobile:576,tablet:1024},media:{columns:'tablet'}}), 'responsive'));
  const section=(slug,css)=>{const base='src/sections/section-'+slug+'/';put(base+'section.json',JSON.stringify({slug}));put(base+'styles.css',css);return 'section-'+slug;};
- const manifest=()=>JSON.parse(fs.readFileSync(path.join(root,'src/sections/styles.manifest.generated.json'),'utf8')).sections;
+ const manifest=()=>JSON.parse(fs.readFileSync(path.join(root,'kit/generated/section-styles.json'),'utf8')).sections;
  try{run({root,put,section,manifest});}finally{fs.rmSync(root,{recursive:true,force:true});}
 }
 
@@ -50,7 +51,7 @@ test('sections emit separate hashed files, local assets and isolated animation n
 }));
 
 test('legacy projects keep global section imports and do not emit per-section CSS',()=>fixture(({root,put,section,manifest})=>{
- const folder=section('example','h2{color:red}');put('kit.config.json','{}');
+ const folder=section('example','h2{color:red}');put('theme.json', mergeTheme(path.join(root,'theme.json'), '{"sectionStyles":"global"}', 'kit'));
  assert.equal(syncSectionStyles(root,[folder]),null);assert.deepEqual(manifest(),{});
  assert.equal(sectionEditorCss(root,path.join(root,'build')),'');
  assert.equal(fs.existsSync(path.join(root,'public/kit/sections')),false);

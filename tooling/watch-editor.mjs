@@ -5,7 +5,7 @@ import {prepareProject} from './prepare-project.mjs';
 
 export function buildEditor(root, { signal }) {
   prepareProject(root);
-  const entry=fs.existsSync(path.join(root,'scripts/build-editor.mjs'))?'scripts/build-editor.mjs':'kit/tooling/build-editor.mjs';
+  const entry='kit/tooling/build-editor.mjs';
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [entry], {
       cwd: root,
@@ -35,7 +35,7 @@ export function watchEditor({
   let timer;
   const controller = new AbortController();
   const sourceDirectories = ['src', 'app', 'public', 'tools', 'scripts', 'config'];
-  const configFiles = ['tsconfig.json', 'package.json', 'kit.config.json', 'package-lock.json', '../theme.json', '../render.config.json', 'config/breakpoints.json', 'node_modules/soinproduction-gutenberg/package.json'];
+  const configFiles = ['tsconfig.json', 'package.json', 'package-lock.json', '../theme.json', 'node_modules/soinproduction-gutenberg/package.json'];
 
   // Generated kit/ is an output: watching it would rebuild forever after preparation.
   // Poll source metadata: this also works when Next or other projects exhaust OS watchers.

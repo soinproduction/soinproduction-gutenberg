@@ -1,0 +1,26 @@
+Official Google Fonts source files, distributed under the included SIL Open Font License.
+
+Manrope: https://github.com/google/fonts/tree/main/ofl/manrope
+Unbounded: https://github.com/google/fonts/tree/main/ofl/unbounded
+
+WOFF2 files retain the full variable weight range and all supplied glyphs, including Ukrainian and Cyrillic.
+[
+  {
+    "family": "Manrope",
+    "range": [
+      200.0,
+      800.0
+    ],
+    "bytes": 53808,
+    "sha256": "fcf31ec43e7a26d44e369d38adabb961648d86df8da9663ccdc20cac55a20a8a"
+  },
+  {
+    "family": "Unbounded",
+    "range": [
+      200.0,
+      900.0
+    ],
+    "bytes": 260880,
+    "sha256": "98c27f6077f38f2a36b31c063e6a195f29850ce3373e65d88a69a6cfb7a0eda3"
+  }
+]

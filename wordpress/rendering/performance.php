@@ -1,20 +1,9 @@
 <?php
 namespace SiteTheme;
 defined('ABSPATH') || exit;
-/** Keep the browser catalogue limited to icons referenced by published content. */
-/** Record types the sections on this page list; menus always need pages and services. */
-function page_collections(): array {
- $types=['pages','services'];
- $linked=['PricingPlans'=>'tariffs','ReviewsCarousel'=>'reviews'];
- $walk=function(array $nodes)use(&$walk,&$types,$linked){foreach($nodes as $node){$type=$node['type']??'';if($type==='Records')$types[]=($node['props']['type']??'post').'s';if(isset($linked[$type]))$types[]=$linked[$type];$walk($node['children']??[]);}};
- foreach($GLOBALS['site_wordpress_instances']??[] as $instance)$walk(Rendering\definition($instance['block']['name']??'')['template']??[]);
- return array_unique($types);
-}
+/** Keep the browser icon catalogue limited to referenced icons; project data stays intact. */
 function wordpress_browser_site(): array {
  $site=wordpress_site();$icons=$site['icons']??[];unset($site['icons']);
- // Record collections and the 404 document travel only to pages that use them.
- $needed=page_collections();
- foreach(['posts','faqs','reviews','tariffs','services','pages'] as $key)if(!in_array($key,$needed,true))unset($site[$key]);
  if(!is_404())unset($site['notFound']);
  $references=wp_json_encode([$site,$GLOBALS['site_wordpress_instances']??[]]);
  foreach(get_posts(['post_type'=>'site_modal','post_status'=>'publish','numberposts'=>-1]) as $modal)$references.=$modal->post_content;

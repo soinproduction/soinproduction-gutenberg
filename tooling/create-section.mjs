@@ -22,7 +22,7 @@ export function createSection(project, name, {build = true} = {}) {
   return fs.existsSync(file) && new RegExp("['\"]name['\"]\\s*=>\\s*['\"]site/"+slug+"['\"]").test(fs.readFileSync(file,'utf8'));
  })) throw new Error(`Section site/${slug} already exists; nothing was overwritten.`);
  const title = slug.replace(/-/g, ' ').replace(/^./, c=>c.toUpperCase());
- const generated = ['src/sections/index.generated.ts','src/sections/styles.generated.css','src/blocks/registry.ts','src/blocks/editor-registry.ts','src/blocks/styles.generated.css','kit/generated/blocks.php'];
+ const generated = ['kit/generated/sections.ts','kit/generated/sections.css','kit/generated/registry.ts','kit/generated/editor-registry.ts','kit/generated/blocks.css','kit/generated/blocks.php'];
  const previous = new Map(generated.map(file=>[path.join(root,file),fs.existsSync(path.join(root,file))?fs.readFileSync(path.join(root,file)):null]));
  fs.mkdirSync(directory, {recursive:true});
  try {
@@ -31,7 +31,7 @@ export function createSection(project, name, {build = true} = {}) {
 import meta from './section.json';
 
 export default section(meta, () => (
-  <Section className="mx-auto max-w-7xl px-gutter py-section-standard">
+  <Section motion className="mx-auto max-w-7xl px-gutter py-section-standard">
     <Heading name="heading" label="Title" className="text-section-title" />
     <Text name="description" label="Description" className="mt-preset-20" />
   </Section>

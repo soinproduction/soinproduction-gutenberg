@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kit WordPress theme",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "$ref": "https://schemas.wp.org/trunk/theme.json#/properties/$schema"
+    },
+    "version": {
+      "$ref": "https://schemas.wp.org/trunk/theme.json#/properties/version"
+    },
+    "title": {
+      "$ref": "https://schemas.wp.org/trunk/theme.json#/properties/title"
+    },
+    "description": {
+      "$ref": "https://schemas.wp.org/trunk/theme.json#/properties/description"
+    },
+    "settings": {
+      "$ref": "https://schemas.wp.org/trunk/theme.json#/properties/settings"
+    },
+    "styles": {
+      "$ref": "https://schemas.wp.org/trunk/theme.json#/properties/styles"
+    },
+    "customTemplates": {
+      "$ref": "https://schemas.wp.org/trunk/theme.json#/properties/customTemplates"
+    },
+    "templateParts": {
+      "$ref": "https://schemas.wp.org/trunk/theme.json#/properties/templateParts"
+    },
+    "patterns": {
+      "$ref": "https://schemas.wp.org/trunk/theme.json#/properties/patterns"
+    },
+    "kit": {
+      "type": "object",
+      "properties": {
+        "render": {
+          "enum": [
+            "next",
+            "wordpress"
+          ]
+        },
+        "rootFontSize": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 32
+        },
+        "language": {
+          "type": "string"
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "postTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "responsive": {
+          "type": "object",
+          "required": [
+            "breakpoints",
+            "media"
+          ],
+          "properties": {
+            "breakpoints": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "media": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "layoutIgnore": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "tailwind": {
+          "type": "object"
+        },
+        "editor": {
+          "type": "object"
+        },
+        "adminUi": {
+          "type": "object"
+        },
+        "jsxOnly": {
+          "type": "boolean"
+        },
+        "sectionStyles": {
+          "enum": [
+            "isolated",
+            "global"
+          ]
+        }
+      }
+    }
+  }
+}

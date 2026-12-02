@@ -29,6 +29,5 @@ export const controls = {
   List: [select('loading','Вывод', [['show-more','Показать ещё'],['pagination','Пагинация'],['all','Весь список']], 'show-more')],
   Records: [select('count','Записей', [['1','1'],['2','2']], '2')],
   RecordEdit: [toggle('editor','Режим редактора')],
-  PricingPlans: [toggle('enabled','Модуль booking подключён')],
 };
 export function initialOptions(name) { return Object.fromEntries((controls[name] ?? []).map(({key,fallback})=>[key,fallback])); }

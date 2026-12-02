@@ -33,7 +33,7 @@ The overview previews show the structure described by the adjacent JSX. They are
 
 Every component reference also has a live example next to its JSX and data. `previews/examples.jsx` builds both the mounted tree and serialized JSX; `previews/options.js` defines the controls. `preview.html` runs the actual source components with `ContentProvider` and `FieldScope`. `previews/runtime.css` supplies the SoinLAB host theme, isolated from the documentation shell. The `demo-*` classes belong to these examples, not the Kit API. Editor-only components are explicitly demonstrated in context rather than presented as a working WordPress editor.
 
-`module-info.js` identifies `Form` as part of the optional **forms** module and `PricingPlans` as part of **booking**. The docs show both enabled and unavailable states without changing a project's configuration. The form demo intercepts only its local `__preview/forms/` transport inside the iframe; success/error responses are simulated and nothing is submitted or persisted. Links are also intercepted inside examples. All fixtures are illustrative.
+`module-info.js` identifies `Form` as part of the optional **forms** module. The docs show both enabled and unavailable states without changing a project's configuration. The form demo intercepts only its local `__preview/forms/` transport inside the iframe; success/error responses are simulated and nothing is submitted or persisted. Links are also intercepted inside examples. All fixtures are illustrative.
 
 `public/previews/architecture.png` and `lamp.png` reuse the owner's approved SoinLAB concept assets (`work-imgArchitecture.png` and `work-imgCatalogueProduct.png`). They are unchanged and shared across examples.
 

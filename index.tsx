@@ -29,6 +29,7 @@ export { Accordion } from './components/accordion/index.js';
 export { collectFields } from './schema/index.js';
 export type { SectionMeta } from './schema/index.js';
 export { section } from './schema/index.js';
-export { PricingPlans } from './components/pricing-plans/index.js';
-export { ReviewsCarousel } from './components/reviews-carousel/index.js';
 export { Form } from './components/forms/index.js';
+
+export { Archive, ArchiveFilters, ArchiveSortControl, ArchiveSearch, ArchiveStatus, ArchiveResults, ArchiveReset, ArchivePagination, useArchive } from './components/archive/index.js';
+export type { ArchiveConfig, ArchiveDefinition, ArchiveFilter, ArchiveLabels } from './components/archive/index.js';

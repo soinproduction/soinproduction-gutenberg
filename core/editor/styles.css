@@ -936,6 +936,25 @@
 .site-description-add.is-right{right:0;left:auto}
 .site-description-add.is-top{top:auto;bottom:100%;padding:0 0 8px}
 .site-editor-button{position:relative;display:inline-flex}
+/* Button widths: proportional presets and a direct, keyboard-accessible slider. */
+.site-button-width-control{min-width:0;margin:16px 0;padding:0;border:0;font:400 12px/1.4 var(--sp-ui-font,system-ui,sans-serif);color:#1e1e1e}
+.site-button-width-control legend{float:none;margin-bottom:8px;padding:0;font-size:11px;font-weight:500;text-transform:uppercase}
+.site-button-width-presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.site-button-width-presets>button{display:flex;min-width:0;min-height:52px;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px 4px;border:1px solid #ddd;border-radius:2px;background:#fff;color:#50575e;font:inherit;cursor:pointer;transition:background-color .12s,border-color .12s,color .12s}
+.site-button-width-presets>button[aria-pressed="true"]{border-color:var(--wp-admin-theme-color,#3858e9);background:color-mix(in srgb,var(--wp-admin-theme-color,#3858e9) 7%,white);color:var(--wp-admin-theme-color,#3858e9)}
+.site-button-width-sample{display:flex;align-items:center;justify-content:flex-start;width:100%;height:14px}
+.site-button-width-sample>span{height:8px;min-width:2px;border-radius:1px;background:currentColor}
+.site-button-width-sample>svg{margin:auto}
+.site-button-width-range{display:flex;align-items:center;gap:12px;margin-top:12px}
+.site-button-width-range output{flex:none;width:36px;text-align:right;font-variant-numeric:tabular-nums}
+.site-button-width-range input{appearance:none;min-width:0;flex:1;width:100%;height:24px;margin:0;padding:0;border:0;background:transparent;cursor:pointer}
+.site-button-width-range input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--wp-admin-theme-color,#3858e9) var(--site-button-width-progress),#ddd var(--site-button-width-progress))}
+.site-button-width-range input::-moz-range-track{height:4px;border-radius:2px;background:#ddd}
+.site-button-width-range input::-moz-range-progress{height:4px;border-radius:2px;background:var(--wp-admin-theme-color,#3858e9)}
+.site-button-width-range input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-5px;border:2px solid #fff;border-radius:50%;background:var(--wp-admin-theme-color,#3858e9);box-shadow:0 0 0 1px var(--wp-admin-theme-color,#3858e9)}
+.site-button-width-range input::-moz-range-thumb{width:10px;height:10px;border:2px solid #fff;border-radius:50%;background:var(--wp-admin-theme-color,#3858e9);box-shadow:0 0 0 1px var(--wp-admin-theme-color,#3858e9)}
+.site-button-width-presets>button:focus-visible,.site-button-width-range input:focus-visible{outline:2px solid var(--wp-admin-theme-color,#3858e9);outline-offset:2px}
+@media(hover:hover) and (pointer:fine){.site-button-width-presets>button:hover{border-color:var(--wp-admin-theme-color,#3858e9);color:var(--wp-admin-theme-color,#3858e9)}}
 .site-button-styles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:232px;padding:8px}
 .site-button-style-tile{display:grid;justify-items:center;gap:6px;padding:10px 6px;background:none;border:1px solid transparent;border-radius:2px;font-size:12px;color:#1e1e1e;cursor:pointer}
 .site-button-style-tile:hover{background:#f0f0f0}
@@ -1053,46 +1072,56 @@
 
 
 /* Flow editor chrome: parent controls and column content controls have distinct anchors. */
-@layer base {
- :where(.editor-styles-wrapper .site-flow-drag){display:grid;grid-template-columns:repeat(var(--site-flow-columns,2),minmax(0,1fr));gap:var(--site-flow-gap,3.2rem)}
- @media(max-width:782px){:where(.editor-styles-wrapper .site-flow-drag){grid-template-columns:minmax(0,1fr)}}
- :where(.editor-styles-wrapper .site-flow-drag.has-grid){grid-template-columns:repeat(var(--site-flow-columns,12),minmax(0,1fr))}
-}
+
 .editor-styles-wrapper .site-flow-drag{position:relative;--site-flow-parent-color:#757575}
-.editor-styles-wrapper .site-flow-drag>.site-flow-column{position:relative;min-width:0;width:auto;margin:0;max-width:none}
+.editor-styles-wrapper .site-flow-drag>.site-flow-column,.editor-styles-wrapper .site-flow-drag>.site-sync-column-host>.site-flow-column{position:relative;min-width:0;width:auto;margin:0;max-width:none}
 .editor-styles-wrapper .site-flow-column.is-empty{min-height:64px}
-:where(.editor-styles-wrapper) .site-flow-drag.has-grid>.site-flow-column{grid-column:1 / -1}
+:where(.editor-styles-wrapper) .site-flow-drag.has-grid>.site-flow-column,:where(.editor-styles-wrapper) .site-flow-drag.has-grid>.site-sync-column-host>.site-flow-column{grid-column:1 / -1}
 .editor-styles-wrapper .site-flow-column.is-full-row{grid-column:1 / -1}
-.editor-styles-wrapper :is(.site-flow-column-frame,.site-flow-drag-frame){pointer-events:none;opacity:0;transition:opacity .18s;z-index:1}
-.editor-styles-wrapper .site-flow-column-frame{inset:-16px;width:calc(100% + 32px);height:calc(100% + 32px)}
+.editor-styles-wrapper :is(.site-flow-column-frame,.site-flow-drag-frame){pointer-events:none;opacity:0;z-index:1}
+.editor-styles-wrapper .site-flow-column-frame{inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px)}
 .editor-styles-wrapper .site-flow-drag-frame{inset:-40px -28px;width:calc(100% + 56px);height:calc(100% + 80px)}
-.editor-styles-wrapper .site-flow-drag-frame rect{stroke:var(--site-flow-parent-color);stroke-dasharray:8 6}
-.editor-styles-wrapper .site-flow-drag:is(:hover,:focus-within)>.site-flow-drag-frame,
-.editor-styles-wrapper .site-flow-drag:is(:hover,:focus-within)>.site-flow-column>.site-flow-column-frame{opacity:1}
-.editor-styles-wrapper .site-flow-drag:is(:hover,:focus-within)>.site-flow-drag-frame rect{animation:site-frame-crawl 1.4s linear infinite}
-.editor-styles-wrapper .site-flow-column>.site-flow-column-frame rect{stroke:color-mix(in srgb,var(--site-flow-color,var(--sp-ui-accent)) 45%,transparent)}
-.editor-styles-wrapper .site-flow-column:is(:hover,:focus-within)>.site-flow-column-frame rect{stroke:var(--site-flow-color,var(--sp-ui-accent));animation:site-frame-crawl 1.2s linear infinite}
-/* The column under the pointer rises above its neighbours and the Drag tools, so its controls never sit underneath. */
-.editor-styles-wrapper .site-flow-drag>.site-flow-column:is(:hover,:focus-within,.is-resizing){z-index:40}
-.editor-styles-wrapper :is(.site-flow-drag-tools,.site-flow-column-tools,.site-flow-column-grip){position:absolute;z-index:35;opacity:0;pointer-events:none;transition:opacity .15s}
-.editor-styles-wrapper .site-flow-drag-tools{right:-28px;top:-54px;display:flex;align-items:center;gap:6px}
+.editor-styles-wrapper :is(.site-flow-drag-frame,.site-flow-column-frame) rect{stroke-width:1;stroke-dasharray:4 4;stroke-linecap:butt;vector-effect:non-scaling-stroke;animation:none}
+.editor-styles-wrapper .site-flow-drag-frame rect{stroke:var(--site-flow-parent-color)}
+.editor-styles-wrapper .site-flow-drag:is(:hover,:focus-within,.is-resizing)>.site-flow-drag-frame{opacity:1}
+/* Each column exposes its own outline and drag edges; settings remain in InspectorControls. */
+.editor-styles-wrapper .site-flow-column:is(:hover,.is-resizing)>.site-flow-column-frame{opacity:1}
+.editor-styles-wrapper .site-flow-drag.is-resizing>.site-flow-column>.site-flow-column-frame,.editor-styles-wrapper .site-flow-drag.is-resizing>.site-sync-column-host>.site-flow-column>.site-sync-column-host>.site-flow-column-frame{opacity:1}
+.editor-styles-wrapper .site-flow-column>.site-flow-column-frame rect{stroke:color-mix(in srgb,var(--site-flow-color,var(--sp-ui-accent)) 55%,#fff)}
+.editor-styles-wrapper .site-flow-drag:is(:hover,:focus-within,.is-resizing)>.site-flow-drag-frame rect,.editor-styles-wrapper .site-flow-column:is(:hover,.is-resizing)>.site-flow-column-frame rect,.editor-styles-wrapper .site-flow-drag.is-resizing>.site-flow-column>.site-flow-column-frame rect,.editor-styles-wrapper .site-flow-drag.is-resizing>.site-sync-column-host>.site-flow-column>.site-sync-column-host>.site-flow-column-frame rect{animation:site-flow-frame-crawl 1.2s linear infinite}
+/* One complete 4px dash + 4px gap makes the loop seamless. */
+@keyframes site-flow-frame-crawl{to{stroke-dashoffset:-8}}
+.editor-styles-wrapper .site-flow-drag>.site-flow-column:focus-within,.editor-styles-wrapper .site-flow-drag>.site-sync-column-host>.site-flow-column:focus-within{z-index:30}
+.editor-styles-wrapper .site-flow-drag>.site-flow-column:hover,.editor-styles-wrapper .site-flow-drag>.site-sync-column-host>.site-flow-column:hover{z-index:40}
+.editor-styles-wrapper .site-flow-drag>.site-flow-column.is-resizing,.editor-styles-wrapper .site-flow-drag>.site-sync-column-host>.site-flow-column.is-resizing{z-index:50}
+/* The grip centres match the SVG rect edge (6px outset minus the 1px rect inset). */
+.editor-styles-wrapper .site-flow-resize{position:absolute;top:50%;transform:translateY(-50%);width:18px;height:min(64px,100%);display:flex;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;z-index:6;opacity:0;pointer-events:none}
+.editor-styles-wrapper .site-flow-resize.is-start{left:-14px}
+.editor-styles-wrapper .site-flow-resize.is-end{right:-14px}
+.editor-styles-wrapper .site-flow-resize::before{content:"";width:4px;height:min(24px,100%);border:0;border-radius:2px;background:color-mix(in srgb,var(--site-flow-color,var(--sp-ui-accent)) 55%,#fff);box-shadow:none}
+.editor-styles-wrapper .site-flow-resize:is(:hover,.is-active)::before{width:5px;height:min(32px,100%)}
+.editor-styles-wrapper .site-flow-column:hover>.site-flow-resize,
+.editor-styles-wrapper .site-flow-resize.is-active{opacity:1;pointer-events:auto}
+.editor-styles-wrapper .site-flow-resize.is-active::after{content:attr(data-span);position:absolute;top:-24px;padding:2px 6px;border-radius:2px;background:#262626;color:#fff;font:500 11px/16px var(--sp-ui-font);white-space:nowrap}
+/* Grid tracks are editor-only guides; they never intercept content or resize input. */
+.editor-styles-wrapper .site-flow-guides{position:absolute;inset:0;padding:inherit;box-sizing:border-box;display:grid;grid-template-columns:inherit;column-gap:inherit;pointer-events:none;opacity:0;z-index:0}
+/* Mark both track edges so the gutter stays visibly separate from the column.
+   Centred strokes overlap at zero gap instead of becoming a double border. */
+.editor-styles-wrapper .site-flow-guides>span{position:relative;box-sizing:border-box;min-width:0;background:color-mix(in srgb,var(--sp-ui-accent,#3858e9) 3%,transparent)}
+.editor-styles-wrapper .site-flow-guides>span::before,.editor-styles-wrapper .site-flow-guides>span::after{content:"";position:absolute;inset-block:0;width:1px;background:repeating-linear-gradient(to bottom,color-mix(in srgb,var(--sp-ui-accent,#3858e9) 35%,transparent) 0 4px,transparent 4px 8px)}
+.editor-styles-wrapper .site-flow-guides>span::before{left:-.5px}
+.editor-styles-wrapper .site-flow-guides>span::after{right:-.5px}
+.editor-styles-wrapper .site-flow-drag:is(:hover,.is-resizing)>.site-flow-guides{opacity:1}
+.editor-styles-wrapper .site-flow-drag.is-resizing{user-select:none}
+.editor-styles-wrapper .site-flow-drag.is-resizing,.editor-styles-wrapper .site-flow-drag.is-resizing *{cursor:col-resize!important}
+@media(--site-down-ios){.editor-styles-wrapper .site-flow-resize{display:none}}
+.editor-styles-wrapper .site-flow-drag-tools{position:absolute;z-index:35;right:-28px;top:-54px;display:flex;align-items:center;gap:6px;opacity:0;pointer-events:none}
 .editor-styles-wrapper .site-flow-drag[data-toolbar-position$="left"]>.site-flow-drag-tools{left:-28px;right:auto}
 .editor-styles-wrapper .site-flow-drag[data-toolbar-position$="center"]>.site-flow-drag-tools{left:50%;right:auto;transform:translateX(-50%)}
 .editor-styles-wrapper .site-flow-drag[data-toolbar-position^="bottom"]>.site-flow-drag-tools{top:auto;bottom:-54px}
-.editor-styles-wrapper .site-flow-column-tools{right:-16px;top:-30px;display:flex;gap:2px}
-/* Top left of the column frame: the side edges belong to the grid resize handles. */
-.editor-styles-wrapper .site-flow-column-grip{left:-16px;top:-30px}
-.editor-styles-wrapper .site-flow-column-grip button{cursor:grab;touch-action:none}
-.editor-styles-wrapper .site-flow-column-grip button:active{cursor:grabbing}
-.editor-styles-wrapper .site-flow-drag:is(:hover,:focus-within)>.site-flow-drag-tools,
-.editor-styles-wrapper .site-flow-drag:is(:hover,:focus-within)>.site-flow-column>.site-flow-column-grip,
-.editor-styles-wrapper .site-flow-column:is(:hover,:focus-within)>.site-flow-column-tools,
-.editor-styles-wrapper .site-flow-column-tools:has([aria-expanded="true"]){opacity:1;pointer-events:auto}
-.editor-styles-wrapper :is(.site-flow-column-tools,.site-flow-drag-tools)::before{content:"";position:absolute;inset:100% 0 -24px;pointer-events:auto}
-.editor-styles-wrapper .site-flow-column-grip::before{content:"";position:absolute;inset:-8px -8px;z-index:-1}
-.site-flow-column-settings{width:220px;padding:16px;display:grid;gap:16px}
-.site-flow-column-settings .components-base-control{margin-bottom:0}
-.editor-styles-wrapper .site-flow-column>.block-list-appender{position:absolute;width:24px;height:24px;padding:0;margin:0;z-index:4;opacity:0;pointer-events:none;transition:opacity .15s}
+.editor-styles-wrapper .site-flow-drag:is(:hover,:focus-within)>.site-flow-drag-tools{opacity:1;pointer-events:auto}
+.editor-styles-wrapper .site-flow-drag-tools::before{content:"";position:absolute;inset:100% 0 -24px;pointer-events:auto}
+.editor-styles-wrapper .site-flow-column>.block-list-appender{position:absolute;width:24px;height:24px;padding:0;margin:0;z-index:4;opacity:0;pointer-events:none}
 .editor-styles-wrapper .site-flow-column>.block-list-appender::before,.editor-styles-wrapper .site-flow-column>.block-list-appender::after{display:none}
 .editor-styles-wrapper .site-flow-column[data-button-position$="left"]>.block-list-appender{left:4px;right:auto;transform:none}
 .editor-styles-wrapper .site-flow-column[data-button-position$="center"]>.block-list-appender{left:50%;right:auto;transform:translateX(-50%)}
@@ -1105,38 +1134,10 @@
 .editor-styles-wrapper .site-flow-column>.block-list-appender .block-editor-button-block-appender::after{content:none}
 .editor-styles-wrapper .site-flow-column>.block-list-appender .block-editor-button-block-appender:hover{background:var(--sp-ui-accent);color:#fff}
 .editor-styles-wrapper .site-flow-column>.block-list-appender .block-editor-inserter{display:flex;width:24px;height:24px}
-.editor-styles-wrapper :is(.site-flow-drag-tools,.site-flow-column-tools,.site-flow-column-grip,.block-list-appender) svg{pointer-events:none}
-.editor-styles-wrapper .site-flow-column[data-vertical-align]{display:flex;flex-direction:column;align-self:stretch}
-.editor-styles-wrapper .site-flow-column[data-vertical-align="center"]{justify-content:center}
-.editor-styles-wrapper .site-flow-column[data-vertical-align="bottom"]{justify-content:flex-end}
-.editor-styles-wrapper .site-flow-column[data-horizontal-align="left"]{--site-column-content-align:flex-start;align-items:flex-start;text-align:left}
-.editor-styles-wrapper .site-flow-column[data-horizontal-align="center"]{--site-column-content-align:center;align-items:center;text-align:center}
-.editor-styles-wrapper .site-flow-column[data-horizontal-align="right"]{--site-column-content-align:flex-end;align-items:flex-end;text-align:right}
-.editor-styles-wrapper .site-flow-column[data-horizontal-align="stretch"]{--site-column-content-align:flex-start;align-items:stretch}
-.editor-styles-wrapper .site-flow-column[data-drop-side]::after{content:"";position:absolute;inset:-16px auto -16px -22px;width:4px;background:var(--sp-ui-accent);pointer-events:none}
-.editor-styles-wrapper .site-flow-column[data-drop-side="after"]::after{left:auto;right:-22px}
-.editor-styles-wrapper .site-flow-drag{--site-flow-handle:min(12px,calc(var(--site-flow-gap,3.2rem) / 2))}
-.editor-styles-wrapper .site-flow-resize{position:absolute;top:0;bottom:0;width:var(--site-flow-handle);display:flex;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;z-index:6;opacity:0;transition:opacity .15s}
-/* Handles touch their column edge, so the pointer never crosses a gap that drops the hover; neighbours sit side by side in the gap. They stay grabbable while hidden. */
-.editor-styles-wrapper .site-flow-resize.is-start{left:calc(-1 * var(--site-flow-handle))}
-.editor-styles-wrapper .site-flow-resize.is-end{right:calc(-1 * var(--site-flow-handle))}
-.editor-styles-wrapper .site-flow-resize::before{content:"";width:6px;height:min(40px,100%);border:2px solid #fff;border-radius:4px;background:var(--site-flow-color,var(--sp-ui-accent));box-shadow:0 0 0 1px var(--sp-ui-border);transition:height .15s,width .15s}
-.editor-styles-wrapper .site-flow-resize:is(:hover,.is-active)::before{width:8px;height:min(64px,100%)}
-.editor-styles-wrapper .site-flow-resize.is-active::after{content:attr(data-span);position:absolute;top:50%;transform:translateY(calc(-50% - 48px));padding:2px 6px;border-radius:2px;background:var(--site-flow-color,#1e1e1e);color:#fff;font:500 11px/16px var(--sp-ui-font);white-space:nowrap}
-.editor-styles-wrapper .site-flow-drag:is(:hover,.is-resizing)>.site-flow-column>.site-flow-resize{opacity:.45}
-.editor-styles-wrapper .site-flow-drag>.site-flow-column:hover>.site-flow-resize,
-.editor-styles-wrapper .site-flow-drag>.site-flow-column>.site-flow-resize:hover,
-.editor-styles-wrapper .site-flow-drag.is-resizing>.site-flow-column>.site-flow-resize.is-active{opacity:1}
-.editor-styles-wrapper .site-flow-guides{position:absolute;inset:0;grid-column:1 / -1;display:grid;grid-template-columns:inherit;column-gap:inherit;pointer-events:none;opacity:0;transition:opacity .15s;z-index:0}
-.editor-styles-wrapper .site-flow-guides>span{background:color-mix(in srgb,var(--sp-ui-accent) 5%,transparent);border-inline:1px dashed color-mix(in srgb,var(--sp-ui-accent) 25%,transparent);transition:background .1s}
-.editor-styles-wrapper .site-flow-guides>span.is-covered{background:color-mix(in srgb,var(--site-flow-active,var(--sp-ui-accent)) 16%,transparent);border-color:color-mix(in srgb,var(--site-flow-active,var(--sp-ui-accent)) 45%,transparent)}
-.editor-styles-wrapper .site-flow-drag:hover>.site-flow-guides{opacity:.7}
-.editor-styles-wrapper .site-flow-drag:has(>.site-flow-column>.site-flow-resize:hover)>.site-flow-guides,
-.editor-styles-wrapper .site-flow-drag.is-resizing>.site-flow-guides{opacity:1}
-.editor-styles-wrapper .site-flow-drag.is-resizing{user-select:none}
-.editor-styles-wrapper .site-flow-drag.is-resizing,.editor-styles-wrapper .site-flow-drag.is-resizing *{cursor:col-resize!important}
-@media(--site-down-ios){.editor-styles-wrapper .site-flow-resize,.editor-styles-wrapper .site-flow-guides{display:none}}
-@media(prefers-reduced-motion:reduce){.editor-styles-wrapper :is(.site-flow-column-frame,.site-flow-drag-frame) rect{animation:none!important;transition:none}}
+.editor-styles-wrapper :is(.site-flow-drag-tools,.block-list-appender) svg{pointer-events:none}
+.editor-styles-wrapper .site-flow-column[data-drop-side]::after{content:"";position:absolute;inset:4px auto 4px 0;width:3px;background:var(--sp-ui-accent);pointer-events:none}
+.editor-styles-wrapper .site-flow-column[data-drop-side="after"]::after{left:auto;right:0}
+@media(prefers-reduced-motion:reduce){.editor-styles-wrapper :is(.site-flow-column-frame,.site-flow-drag-frame) rect{animation:none!important}}
 
 /* Breakpoint bar in the editor header: every site breakpoint at once, same compact buttons as the header. */
 .site-viewport-host{display:flex;align-items:center}
@@ -1146,12 +1147,6 @@
 .site-viewport-bar .components-button svg{fill:none}
 @media(max-width:781px){.site-viewport-host{display:none}}
 
-/* While the Drag is hovered, a column shows one device icon per breakpoint with its own placement; the one being edited is filled, a click shows that breakpoint. */
-.editor-styles-wrapper .site-flow-adaptive{position:absolute;top:-30px;left:14px;z-index:35;display:flex;gap:2px;opacity:0;pointer-events:none;transition:opacity .15s}
-.editor-styles-wrapper .site-flow-drag:is(:hover,:focus-within)>.site-flow-column>.site-flow-adaptive{opacity:1;pointer-events:auto}
-.editor-styles-wrapper .site-flow-adaptive>button{display:flex;align-items:center;justify-content:center;width:24px;height:24px;margin:0;padding:0;border:0;border-radius:2px;background:#fff;color:var(--site-flow-color,#1e1e1e);box-shadow:0 0 0 1px color-mix(in srgb,var(--site-flow-color,#1e1e1e) 45%,transparent);cursor:pointer}
-.editor-styles-wrapper .site-flow-adaptive>button svg{width:18px;height:18px;fill:none}
-.editor-styles-wrapper .site-flow-adaptive>button.is-current{background:var(--site-flow-color,#1e1e1e);color:#fff}
 /* Column layout in the sidebar: breakpoint tabs, a strip of grid tracks and exact numbers. */
 .site-flow-layout{display:grid;gap:8px;margin:4px 0 8px}
 .site-flow-layout-tabs{display:flex;gap:2px;padding:2px;border-radius:2px;background:#f0f0f0}
@@ -1171,15 +1166,13 @@
 .site-flow-layout-grid.is-auto span.is-on{background:repeating-linear-gradient(135deg,var(--site-flow-color) 0 3px,color-mix(in srgb,var(--site-flow-color) 40%,transparent) 3px 6px)}
 .site-flow-layout-numbers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
-/* Outside controls remain interactive across the outline's hover gap. */
-.editor-styles-wrapper :is(.site-flow-drag-tools,.site-flow-column-tools,.site-flow-adaptive),
-.editor-styles-wrapper .site-flow-column>.block-list-appender{visibility:hidden;pointer-events:auto;transition:opacity .12s .2s,visibility 0s .35s}
+/* Insertion controls and resize edges live on the canvas; settings remain in the sidebar. */
+.editor-styles-wrapper .site-flow-drag-tools,
+.editor-styles-wrapper .site-flow-column>.block-list-appender{visibility:hidden;pointer-events:auto}
 .editor-styles-wrapper .site-flow-drag:is(:hover,:focus-within)>.site-flow-drag-tools,
-.editor-styles-wrapper .site-flow-drag:is(:hover,:focus-within)>.site-flow-column>:is(.site-flow-column-tools,.site-flow-adaptive),
 .editor-styles-wrapper .site-flow-column:is(:hover,:focus-within,.is-empty)>.block-list-appender,
-.editor-styles-wrapper :is(.site-flow-drag-tools,.site-flow-column-tools,.site-flow-adaptive):is(:hover,:focus-within),
-.editor-styles-wrapper :is(.site-flow-drag-tools,.site-flow-column-tools,.block-list-appender):has([aria-expanded="true"]){visibility:visible;opacity:1;pointer-events:auto;transition-delay:0s}
-.editor-styles-wrapper .site-flow-adaptive::before{content:"";position:absolute;left:0;right:0;top:100%;height:24px;pointer-events:auto}
+.editor-styles-wrapper .site-flow-drag-tools:is(:hover,:focus-within),
+.editor-styles-wrapper :is(.site-flow-drag-tools,.block-list-appender):has([aria-expanded="true"]){visibility:visible;opacity:1;pointer-events:auto}
 .editor-styles-wrapper .site-flow-column>.block-list-appender::before{content:"";display:block;position:absolute;left:-8px;right:-8px;top:-24px;bottom:-8px;pointer-events:auto;background:transparent;z-index:-1}
 .editor-styles-wrapper .site-flow-column[data-button-position^="top"]>.block-list-appender::before{top:-8px;bottom:-24px}
 
@@ -1199,7 +1192,6 @@
 .editor-styles-wrapper [data-disclosure-content] > .site-record-edit .components-button svg {width:14px;height:14px;flex:none;}
 
 /* Flex action groups fill their editor wrapper; inherit column alignment inside them too. */
-.editor-styles-wrapper .site-flow-column :is(.site-actions,.wp-block-buttons){justify-content:var(--site-column-content-align,flex-start)}
 
 .editor-styles-wrapper .site-description-row.is-style-studio-accent-line{display:flex;align-items:baseline;gap:1.6rem}
 .editor-styles-wrapper .site-description-row.is-style-studio-accent-line::before{flex:0 0 4.8rem;margin-right:0;align-self:baseline;transform:translateY(-.35em)}
@@ -1238,3 +1230,27 @@
 :has(> .site-inspector-group) { display: flex; flex-direction: column; }
 .site-inspector-group { min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .site-item-heading-toggle svg { transition: none; } }
+
+/* Synchronized areas have one native source list and stable portal hosts. */
+.site-sync-source,.site-sync-source>.block-editor-inner-blocks,.site-sync-source>.block-editor-block-list__layout,.site-sync-source>.block-editor-inner-blocks>.block-editor-block-list__layout{display:contents!important}
+.site-flow-drag.is-sync-hover .site-flow-guides{opacity:1}
+
+.site-field-color{border:0;padding:0;margin:0 0 20px;min-width:0}.site-field-color>legend{padding:0;margin-bottom:12px}
+
+.site-setting-label{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+.site-field-color>legend{width:100%}
+.site-setting-reset.components-button.components-button{height:auto;min-height:0;padding:0;color:#757575;font-size:11px;line-height:1.5;text-decoration:underline;text-underline-offset:2px;background:none;box-shadow:none}
+.site-setting-reset.components-button.components-button:hover:not(:disabled){color:var(--wp-admin-theme-color,#3858e9)}
+.site-setting-reset.components-button.components-button:disabled{color:#949494;opacity:1}
+.site-setting-reset.components-button.components-button:focus-visible{outline:2px solid var(--wp-admin-theme-color,#3858e9);outline-offset:3px;box-shadow:none}
+.site-inline-icon-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.site-inline-icon-heading strong{font-size:12px}
+.editor-styles-wrapper img.site-inline-icon{cursor:pointer;pointer-events:auto}
+.editor-styles-wrapper img.site-inline-icon[data-rich-text-format-boundary]{outline:1px solid var(--wp-admin-theme-color,#3858e9);outline-offset:3px}
+
+.site-setting-reset.components-button.components-button:focus:not(:focus-visible){outline:none;box-shadow:none}
+
+.site-inline-icon-popover{color:var(--sp-ui-ink,#1e1e1e);background:var(--sp-ui-surface,#fff);font:normal 13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:normal;text-transform:none;text-align:left;width:300px;max-width:calc(100vw - 48px);max-height:min(600px,calc(100vh - 120px));overflow-y:auto;overscroll-behavior:contain;padding:2px}
+.site-inline-icon-popover .site-inline-icon-heading{margin-bottom:12px}
+
+.site-inline-icon-popover .site-icon-library{max-height:160px}

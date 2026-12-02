@@ -37,3 +37,9 @@ add_action('init', function() { if (is_admin()) install(); }, 20);
 
 require_once __DIR__.'/php/history.php';
 require_once __DIR__.'/php/lifecycle.php';
+
+add_filter('site_public_data', function (array $data): array {
+    $data['tariffs'] = tariff_records();
+    $data['bookingModalId'] = (int) get_option('site_booking_modal_id');
+    return $data;
+});

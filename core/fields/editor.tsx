@@ -1,3 +1,6 @@
+import {updateAppearance} from './appearance.js';
+import { ButtonWidthControl } from '../editor/button-width.js';
+import { buttonWidth, buttonWidthStyle } from '../ui/button-width.js';
 import { orderedFields } from './order.js';
 import { InspectorOrderContext, OrderedInspectorControls } from '../editor/inspector.js';
 import { updateHeadingSettings } from '../../components/heading/model.js';
@@ -128,7 +131,7 @@ function MediaPicker({ value, setValue, label = 'Image' }: any) {
     </div>
   );
 }
-function LinkControls({ value = {}, setValue, site = {}, textLabel = 'Button text' }: any) {
+function LinkControls({ value = {}, setValue, site = {}, textLabel = 'Button text', button = true }: any) {
   const { TextControl, ComboboxControl } = wp.components;
   const modalId = Number(value.modalId) || 0;
   const pages = editorEnvironment().linkRecords?.(site) ?? [];
@@ -180,6 +183,9 @@ function LinkControls({ value = {}, setValue, site = {}, textLabel = 'Button tex
           onChange={(url: string) => setValue({ ...value, url, modalId: 0, linkId: 0 })}
         />
       )}
+      {button && <ButtonWidthControl value={value.width} onChange={width=>{
+        const next={...value};if(width===undefined)delete next.width;else next.width=width;setValue(next);
+      }} />}
       {editorEnvironment().actionExtras?.({ value, setValue, site })}
       <ButtonIconSettings value={value} onChange={setValue} />
     </>
@@ -200,6 +206,11 @@ function FieldControls({ schema, value, onChange, site }: any) {
           setValue={(next) => onChange({ ...value, [field.name]: next })}
           site={site}
         />
+        {(Boolean(field.controlOptions?.textAppearanceDefaults)||Boolean(field.controlOptions?.iconAppearance))&&<FieldEditor controls name={field.name}
+          field={{name:field.name,type:'custom',control:field.type==='icon'?'icon-appearance':'text-appearance',label:labelOf(field)}}
+          value={field.type==='icon'?value.__iconColors?.[field.name]??'':value.__textStyles?.[field.name]??{}}
+          setValue={next=>onChange(updateAppearance(value,field.type==='icon'?'__iconColors':'__textStyles',field.name,next))}
+          options={{defaults:field.controlOptions?.textAppearanceDefaults}} site={site}/>}
         {Boolean(field.controlOptions?.headingDefaults) && <FieldEditor
           controls
           name={field.name}
@@ -434,13 +445,14 @@ function FieldEditorView(props: Props) {
               <span
                 key={index}
                 className="site-editor-button"
+                style={buttonWidthStyle(button.width)}
                 onClick={(event: any) => {
                   if (event.target.closest('.site-button-tools')) return;
                   setFocusRequest({ index });
                   wp.data.dispatch('core/edit-post')?.openGeneralSidebar?.('edit-post/block');
                 }}
               >
-                <span className={props.options?.buttonClassName?.(button, index) ?? 'wp-block-button__link'}>
+                <span style={buttonWidth(button.width) ? {width:'100%'} : undefined} className={props.options?.buttonClassName?.(button, index) ?? 'wp-block-button__link'}>
                 <ButtonLabel
                   attributes={{
                     metadata: {
@@ -453,7 +465,7 @@ function FieldEditorView(props: Props) {
                     tagName="span"
                     value={button.text ?? ''}
                     placeholder="Button text…"
-                    allowedFormats={[]}
+                    allowedFormats={['site/inline-icon', 'core/text-color']}
                     onChange={(text: string) =>
                       setValue(
                         value.map((old: any, i: number) => (i === index ? { ...old, text } : old))
@@ -500,11 +512,12 @@ function FieldEditorView(props: Props) {
         tagName={controls ? 'div' : props.inline ? 'span' : props.as ?? field.tag ?? 'div'}
         className={props.className ?? (props.inline ? 'site-inline-text' : undefined)}
         value={value}
+        style={props.style}
         placeholder={field.placeholder ?? label + '…'}
         allowedFormats={[
           'core/bold',
           'core/italic',
-          'core/strikethrough',
+          'core/strikethrough', 'site/inline-icon', 'core/text-color',
           ...(recordLink ? [recordLinkFormat] : ['core/link']),
           'site/accent',
         ]}
@@ -634,7 +647,7 @@ function FieldEditorView(props: Props) {
   if (field.type === 'link' && field.controlOptions?.appearance === 'link') {
     const link=value?.icon===undefined && typeof field.controlOptions.icon==='string'
       ? {...(value??{}),icon:field.controlOptions.icon} : value??{};
-    const settings=<LinkControls value={link} setValue={setValue} site={site} textLabel="Link text" />;
+    const settings=<LinkControls value={link} setValue={setValue} site={site} button={false} textLabel="Link text" />;
     return controls ? settings : <>
       {!props.options?.itemPanel && inspector(settings)}
       <InlineLinkEditor value={link} setValue={setValue} className={props.className} label={label} />
@@ -706,7 +719,7 @@ function FieldEditorView(props: Props) {
       className={props.className}
       value={value}
       placeholder={field.placeholder ?? label + '…'}
-      allowedFormats={recordLink ? [recordLinkFormat] : []}
+      allowedFormats={['site/inline-icon', 'core/text-color', ...(recordLink ? [recordLinkFormat] : [])]}
       onChange={setValue}
     />
   );

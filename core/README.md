@@ -80,4 +80,4 @@ inserting uploaded XML into the page. No font generation or endpoint is built in
 
 `responsive/breakpoints.ts` is portable and accepts host-owned values through `createBreakpoints(values)`. It imports no theme config. `up`, `down`, and `between` emit inclusive lower/exclusive upper CSS range queries. The universal media renderer reads `--site-media-mobile` and `--site-media-desktop` from host CSS (or the editor canvas). A host must provide these boundaries to enable responsive media variants; without them the desktop fallback is used.
 
-The current theme supplies config/breakpoints.json, CSS generation and the JS/PHP adapters outside core. A future npm package can ship the generic helper and PostCSS generator; each consuming project owns its values. The generator accepts explicit `configPath` and `outputPath` options.
+The current theme supplies theme.json → kit.responsive, CSS generation and the JS/PHP adapters outside core. A future npm package can ship the generic helper and PostCSS generator; each consuming project owns its values. The generator accepts explicit `configPath` and `outputPath` options.

@@ -65,8 +65,8 @@ return ['id'=>'${slug}','group'=>'custom','name'=>'${name}','title'=>'${title}',
 `,
   };
 
-  const registry = path.join(root, 'src/blocks/registry.ts'),
-    editor = path.join(root, 'src/blocks/editor-registry.ts'),
+  const registry = path.join(root, 'kit/generated/registry.ts'),
+    editor = path.join(root, 'kit/generated/editor-registry.ts'),
     css = path.join(root, 'app/globals.css');
   const original = new Map(
     [registry, editor, css].map((f) => [f, fs.existsSync(f)?fs.readFileSync(f, 'utf8'):null])

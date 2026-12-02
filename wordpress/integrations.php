@@ -2,18 +2,13 @@
 namespace SiteTheme;
 defined('ABSPATH') || exit;
 
-function kit_config(): array {
-	static $config;
-	if ($config !== null) return $config;
-	$file = function_exists('get_theme_file_path') ? get_theme_file_path('frontend/kit.config.json') : dirname(__DIR__, 2) . '/kit.config.json';
-	return $config = is_readable($file) ? (json_decode((string)file_get_contents($file), true) ?: []) : [];
-}
+require_once __DIR__ . '/theme-config.php';
 
 add_filter('sp_admin_ui_assets_url', fn() => get_theme_file_uri('build/admin-ui'));
 add_filter('sp_admin_ui_screen', function ($enabled, $screen) {
 	$extra = kit_config()['adminUi'] ?? [];
 	$screens = array_merge(['media_page_sp-icons', 'media_page_sp-uploads-webp-convert', 'toplevel_page_site-settings', 'settings_page_site-archives'], $extra['screens'] ?? []);
-	$types = array_merge([SITE_PART_POST_TYPE, 'service', 'tariff', 'faq', 'review', 'site_modal', 'site_form', 'site_entry'], $extra['postTypes'] ?? []);
+	$types = array_merge(editor_post_types(), $extra['postTypes'] ?? []);
 	return $enabled || in_array($screen->id, $screens, true)
 		|| ($screen->base === 'post' && in_array($screen->post_type, ['page', 'post'], true))
 		|| in_array($screen->post_type, $types, true);
@@ -54,7 +49,14 @@ if (function_exists('\\FormEngine\\boot')) {
 	}
 	if (!function_exists(__NAMESPACE__ . '\\form_records')) {
 		function form_records() {
-			return array_map(fn($post) => ['id' => $post->ID, 'title' => $post->post_title, 'data' => form_definition($post)], array_values(array_filter(published('site_form'), fn($post) => !$post->post_password)));
+			return array_map(fn($post) => ['id' => $post->ID, 'title' => $post->post_title, 'data' => form_definition($post)], array_values(array_filter(published(\FormEngine\config('post_type')), fn($post) => !$post->post_password)));
 		}
 	}
+}
+
+if (function_exists('\\FormEngine\\boot')) {
+    add_filter('site_public_data', function (array $data): array {
+        $data['forms'] = form_records();
+        return $data;
+    });
 }

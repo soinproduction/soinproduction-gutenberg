@@ -21,7 +21,7 @@ add_filter('request', function ($query) use (&$seo_head_url) {
 
 // Internal records are configuration/content sources, never independent search results.
 add_filter('rank_math/sitemap/exclude_post_type', function ($exclude, $type) {
-    return $exclude || in_array($type, ['site_part', 'site_form', 'site_entry', 'site_modal', 'faq', 'review', 'tariff'], true);
+    return $exclude || !is_post_type_viewable($type);
 }, 10, 2);
 
 /** Rank Math's domain helper rejects single-label local hosts. Keep strict same-origin validation. */
@@ -74,8 +74,7 @@ add_filter('rank_math/sitemap/urlimages', function ($images, $post_id) {
 /** Builder diagnostics and error templates are editable documents, not indexable site pages. */
 function seo_internal_document($post) {
     $post = get_post($post);
-    return $post && (get_post_meta($post->ID, '_site_field_playground', true)
-        || has_block('site/field-playground', $post) || has_block('site/not-found', $post));
+    return $post && (bool) apply_filters('site_seo_internal_document', false, $post);
 }
 add_filter('rank_math/frontend/robots', function ($robots) {
     if (is_singular() && seo_internal_document(get_queried_object_id())) $robots['index'] = 'noindex';

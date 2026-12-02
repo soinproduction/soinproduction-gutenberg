@@ -21,3 +21,14 @@
 .site-checkbox:focus-visible,.site-radio:focus-visible { outline:.2rem solid var(--color-flame,#f47b35); outline-offset:.3rem; }
 .site-checkbox:disabled,.site-radio:disabled,.site-text-input:disabled { opacity:.5; cursor:not-allowed; }
 .site-textarea { resize:vertical; min-height:12rem; }
+
+.site-multiselect-menu { width:var(--radix-popover-trigger-width); max-width:calc(100vw - 2.4rem); max-height:min(32rem,var(--radix-popover-content-available-height)); overflow-y:auto; }
+.site-multiselect-option { justify-content:flex-start; gap:1rem; }
+.site-multiselect-option:focus-within { background:color-mix(in srgb,var(--color-flame,#f47b35) 12%,transparent); }
+.site-multiselect-option .site-checkbox { flex-shrink:0; margin:0; }
+.site-multiselect-option > span { min-width:0; }
+.site-multiselect-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+
+.site-select-chevron { transition:transform 180ms ease-out; }
+.site-select-trigger[data-state='open'] .site-select-chevron { transform:rotate(180deg); }
+@media (prefers-reduced-motion:reduce) { .site-select-chevron { transition:none; } }

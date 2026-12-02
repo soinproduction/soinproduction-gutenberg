@@ -1,0 +1,462 @@
+{
+  "$schema": "./frontend/kit/schema/theme.json",
+  "version": 3,
+  "settings": {
+    "appearanceTools": true,
+    "layout": {
+      "contentSize": "100%",
+      "wideSize": "100%"
+    },
+    "spacing": {
+      "blockGap": false,
+      "padding": false,
+      "margin": false,
+      "units": [
+        "rem"
+      ],
+      "spacingSizes": [
+        {
+          "slug": "20",
+          "name": "XS",
+          "size": "clamp(0.6rem, 0.68359375vw, 0.8rem)"
+        },
+        {
+          "slug": "30",
+          "name": "Small",
+          "size": "clamp(1.2rem, 1.3671875vw, 1.6rem)"
+        },
+        {
+          "slug": "40",
+          "name": "Medium",
+          "size": "clamp(1.8rem, 2.05078125vw, 2.4rem)"
+        },
+        {
+          "slug": "50",
+          "name": "Large",
+          "size": "clamp(2.4rem, 2.734375vw, 3.2rem)"
+        },
+        {
+          "slug": "60",
+          "name": "XL",
+          "size": "clamp(3.6rem, 4.1015625vw, 4.8rem)"
+        },
+        {
+          "slug": "70",
+          "name": "2XL",
+          "size": "clamp(4.8rem, 5.46875vw, 6.4rem)"
+        },
+        {
+          "slug": "80",
+          "name": "3XL",
+          "size": "clamp(7.2rem, 8.203125vw, 9.6rem)"
+        }
+      ]
+    },
+    "color": {
+      "custom": false,
+      "defaultPalette": false,
+      "palette": [
+        {
+          "slug": "white",
+          "color": "#ffffff",
+          "name": "White"
+        },
+        {
+          "slug": "ink",
+          "color": "#111111",
+          "name": "Ink"
+        },
+        {
+          "slug": "flame",
+          "color": "#3858e9",
+          "name": "Accent"
+        }
+      ]
+    },
+    "typography": {
+      "fontFamilies": [
+        {
+          "slug": "manrope",
+          "name": "Manrope",
+          "fontFamily": "\"Manrope\", system-ui, sans-serif",
+          "fontFace": [
+            {
+              "fontFamily": "Manrope",
+              "fontStyle": "normal",
+              "fontWeight": "200 800",
+              "fontDisplay": "swap",
+              "src": [
+                "file:./build/assets/fonts/Manrope-Variable.woff2"
+              ]
+            }
+          ]
+        },
+        {
+          "slug": "unbounded",
+          "name": "Unbounded",
+          "fontFamily": "\"Unbounded\", system-ui, sans-serif",
+          "fontFace": [
+            {
+              "fontFamily": "Unbounded",
+              "fontStyle": "normal",
+              "fontWeight": "200 900",
+              "fontDisplay": "swap",
+              "src": [
+                "file:./build/assets/fonts/Unbounded-Variable.woff2"
+              ]
+            }
+          ]
+        }
+      ],
+      "fontSizes": [
+        {
+          "slug": "sm",
+          "name": "Small",
+          "size": "clamp(1.26rem, 1.298828125vw, 1.4rem)"
+        },
+        {
+          "slug": "lg",
+          "name": "Medium",
+          "size": "clamp(1.62rem, 1.669921875vw, 1.8rem)"
+        },
+        {
+          "slug": "content-large",
+          "name": "Large",
+          "size": "clamp(2.072rem, 2.37890625vw, 2.8rem)"
+        },
+        {
+          "slug": "content-x-large",
+          "name": "Extra large",
+          "size": "clamp(2.96rem, 3.3984375vw, 4rem)"
+        },
+        {
+          "slug": "xs",
+          "name": "Xs",
+          "size": "clamp(1.08rem, 1.11328125vw, 1.2rem)"
+        },
+        {
+          "slug": "base",
+          "name": "Base",
+          "size": "1.7rem"
+        },
+        {
+          "slug": "xl",
+          "name": "Xl",
+          "size": "clamp(1.8rem, 1.85546875vw, 2rem)"
+        },
+        {
+          "slug": "2xl",
+          "name": "2Xl",
+          "size": "clamp(2.16rem, 2.2265625vw, 2.4rem)"
+        },
+        {
+          "slug": "3xl",
+          "name": "3Xl",
+          "size": "clamp(2.22rem, 2.548828125vw, 3rem)"
+        },
+        {
+          "slug": "4xl",
+          "name": "4Xl",
+          "size": "clamp(2.664rem, 3.05859375vw, 3.6rem)"
+        },
+        {
+          "slug": "5xl",
+          "name": "5Xl",
+          "size": "clamp(3.552rem, 4.078125vw, 4.8rem)"
+        },
+        {
+          "slug": "6xl",
+          "name": "6Xl",
+          "size": "clamp(4.44rem, 5.09765625vw, 6rem)"
+        },
+        {
+          "slug": "7xl",
+          "name": "7Xl",
+          "size": "clamp(5.328rem, 6.1171875vw, 7.2rem)"
+        },
+        {
+          "slug": "8xl",
+          "name": "8Xl",
+          "size": "clamp(7.104rem, 8.15625vw, 9.6rem)"
+        },
+        {
+          "slug": "9xl",
+          "name": "9Xl",
+          "size": "clamp(9.472rem, 10.875vw, 12.8rem)"
+        },
+        {
+          "slug": "micro",
+          "name": "Micro",
+          "size": "clamp(0.864rem, 0.890625vw, 0.96rem)"
+        },
+        {
+          "slug": "caption",
+          "name": "Caption",
+          "size": "clamp(0.936rem, 0.96484375vw, 1.04rem)"
+        },
+        {
+          "slug": "eyebrow",
+          "name": "Eyebrow",
+          "size": "1.3rem"
+        },
+        {
+          "slug": "section-title",
+          "name": "Section Title",
+          "size": "clamp(3rem, 3.6vw, 4.4rem)"
+        },
+        {
+          "slug": "compact-title",
+          "name": "Compact Title",
+          "size": "clamp(3rem, 3.22265625vw, 3.6rem)"
+        },
+        {
+          "slug": "feature-title",
+          "name": "Feature Title",
+          "size": "clamp(3.2rem, 4.39453125vw, 5.8rem)"
+        },
+        {
+          "slug": "section-number",
+          "name": "Section Number",
+          "size": "clamp(11.2rem, 13.28125vw, 16rem)"
+        },
+        {
+          "slug": "footer-display",
+          "name": "Footer Display",
+          "size": "clamp(5.2rem, 9.1796875vw, 13.6rem)"
+        },
+        {
+          "slug": "hero-title",
+          "name": "Hero Title",
+          "size": "clamp(3.4rem, 4.3vw, 5.4rem)"
+        },
+        {
+          "slug": "lead",
+          "name": "Lead",
+          "size": "clamp(1.7rem, 1.6vw, 2rem)"
+        },
+        {
+          "slug": "statistic",
+          "name": "Statistic",
+          "size": "clamp(4.2rem, 4.8vw, 6.4rem)"
+        },
+        {
+          "slug": "statistic-label",
+          "name": "Statistic Label",
+          "size": "1.25rem"
+        },
+        {
+          "slug": "statistic-label-small",
+          "name": "Statistic Label Small",
+          "size": "1.15rem"
+        }
+      ]
+    },
+    "blocks": {
+      "core/button": {
+        "color": {
+          "background": false,
+          "text": false,
+          "custom": false
+        },
+        "typography": {
+          "fontFamilies": [],
+          "fontSizes": [],
+          "customFontSize": false,
+          "lineHeight": false,
+          "letterSpacing": false
+        },
+        "border": {
+          "radius": false
+        }
+      }
+    },
+    "custom": {
+      "color": {
+        "card": "#ffffff",
+        "card-foreground": "#171717",
+        "primary": "#171717",
+        "primary-foreground": "#ffffff",
+        "secondary": "#f5f5f5",
+        "secondary-foreground": "#171717",
+        "muted": "#f5f5f5",
+        "muted-foreground": "#666666",
+        "accent": "#3858e9",
+        "accent-foreground": "#ffffff",
+        "destructive": "oklch(0.577 0.245 27.325)",
+        "border": "#e5e5e5",
+        "input": "#d4d4d4",
+        "ring": "#3858e9",
+        "flame-foreground": "#ffffff",
+        "background": "#ffffff",
+        "foreground": "#171717",
+        "subtle-foreground": "#757575"
+      },
+      "effects": {
+        "shadow-button": "none",
+        "shadow-soft": "none",
+        "shadow-lift": "none",
+        "gradient-text": "linear-gradient(currentColor,currentColor)",
+        "gradient-divider": "linear-gradient(90deg, #3858e9, #e5e5e5)"
+      },
+      "radius": {
+        "default": "2rem",
+        "sm": "0.6rem",
+        "md": "1.2rem",
+        "lg": "1.6rem",
+        "xl": "2rem"
+      },
+      "layout": {
+        "spacing-step": "0.4rem",
+        "container": "118rem"
+      },
+      "spacing": {
+        "gutter": "2.4rem",
+        "content-edge": "max(var(--wp--custom--spacing--gutter), calc((100% - var(--wp--custom--layout--container)) / 2 + var(--wp--custom--spacing--gutter)))",
+        "section-number-offset": "clamp(5.6rem, 6.640625vw, 8rem)",
+        "section": "clamp(8rem, 9.375vw, 11.2rem)",
+        "section-compact": "clamp(4.8rem, 6.25vw, 8rem)",
+        "section-standard": "clamp(6.4rem, 7.8125vw, 9.6rem)",
+        "section-large": "clamp(11.2rem, 13.28125vw, 16rem)",
+        "section-cta": "clamp(11.2rem, 12.5vw, 14.4rem)",
+        "section-stack": "clamp(3rem, 3.90625vw, 5rem)",
+        "section-columns": "clamp(4rem, 5.859375vw, 8rem)",
+        "hero-top": "clamp(3.6rem, 5vw, 7rem)",
+        "hero-bottom": "clamp(5rem, 6vw, 8rem)"
+      },
+      "button": {
+        "padding-block": "1.6rem",
+        "padding-inline": "3rem",
+        "gap": "1rem",
+        "group-gap": "1.4rem",
+        "radius": ".4rem",
+        "border-width": "0.1rem",
+        "primary-bg": "#171717",
+        "primary-color": "#ffffff",
+        "hover-bg": "#333333",
+        "hover-color": "#ffffff",
+        "accent-bg": "var(--wp--preset--color--flame)",
+        "accent-color": "var(--wp--custom--color--flame-foreground)",
+        "accent-hover-opacity": "0.9",
+        "outline-bg": "transparent",
+        "outline-color": "#171717",
+        "outline-border": "#a3a3a3",
+        "outline-hover-bg": "#f5f5f5",
+        "outline-hover-color": "#171717",
+        "outline-hover-border": "var(--wp--custom--button--outline-border)",
+        "light-bg": "transparent",
+        "light-color": "var(--wp--preset--color--white)",
+        "light-border": "var(--wp--custom--button--outline-border)",
+        "light-hover-bg": "var(--wp--custom--button--outline-hover-bg)",
+        "light-hover-color": "var(--wp--preset--color--white)",
+        "text-color": "var(--wp--custom--color--foreground)",
+        "text-hover-color": "var(--wp--preset--color--flame)",
+        "header-padding": "1.2rem",
+        "header-padding-wide": "2rem",
+        "action-min-height": "4.4rem",
+        "duration": "0.3s",
+        "hover-offset": "0rem",
+        "line-height": "1.5",
+        "font-size": "1.6rem",
+        "font-weight": "600",
+        "letter-spacing": "0",
+        "text-font-size": "1.5rem",
+        "text-letter-spacing": "0",
+        "header-font-size": "var(--wp--preset--font-size--micro)",
+        "header-font-size-wide": "var(--wp--preset--font-size--eyebrow)"
+      },
+      "tracking": {
+        "eyebrow": "0.14em",
+        "display": "-0.02em",
+        "statistic": "-0.04em",
+        "statistic-label": "0.13em",
+        "statistic-label-small": "0.08em"
+      },
+      "heading": {
+        "font-family": "var(--wp--preset--font-family--unbounded)",
+        "h1-line-height": "var(--wp--custom--leading--hero-title)",
+        "h2-line-height": "var(--wp--custom--leading--section-title)",
+        "h3-line-height": "1.2",
+        "h4-line-height": "1.25",
+        "h5-line-height": "1.3",
+        "h6-line-height": "1.4",
+        "font-weight": "600",
+        "letter-spacing": "var(--wp--custom--tracking--display)",
+        "h1-font-size": "var(--wp--preset--font-size--hero-title)",
+        "h2-font-size": "var(--wp--preset--font-size--section-title)",
+        "h3-font-size": "var(--wp--preset--font-size--3xl)",
+        "h4-font-size": "var(--wp--preset--font-size--2xl)",
+        "h5-font-size": "var(--wp--preset--font-size--xl)",
+        "h6-font-size": "var(--wp--preset--font-size--base)"
+      },
+      "leading": {
+        "section-title": "1.2",
+        "body": "1.6",
+        "compact-title": "1.2",
+        "hero-title": "1.12",
+        "statistic": "0.95",
+        "relaxed": "1.6"
+      }
+    }
+  },
+  "styles": {
+    "spacing": {
+      "blockGap": "0",
+      "padding": {
+        "top": "0",
+        "right": "0",
+        "bottom": "0",
+        "left": "0"
+      }
+    },
+    "typography": {
+      "fontFamily": "var:preset|font-family|manrope"
+    }
+  },
+  "kit": {
+    "render": "next",
+    "language": "en",
+    "rootFontSize": 10,
+    "modules": [],
+    "postTypes": [],
+    "editor": {
+      "stylesheet": "app/globals.css"
+    },
+    "sectionStyles": "isolated",
+    "jsxOnly": true,
+    "adminUi": {
+      "locale": "en_US"
+    },
+    "responsive": {
+      "breakpoints": {
+        "ios": 480,
+        "mobile": 576,
+        "small-tablet": 767,
+        "tablet": 1024,
+        "laptop": 1240,
+        "desktop": 1440,
+        "full-hd": 1920
+      },
+      "layoutIgnore": [
+        "full-hd"
+      ],
+      "media": {
+        "mobile": "mobile",
+        "desktop": "tablet",
+        "columns": "small-tablet"
+      },
+      "tokens": {
+        "small-tablet": {
+          "leading": {
+            "section-title": "1"
+          }
+        }
+      }
+    },
+    "tailwind": {
+      "fonts": {
+        "sans": "manrope",
+        "display": "unbounded"
+      }
+    }
+  }
+}

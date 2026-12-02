@@ -5,6 +5,8 @@ import { isValidElement } from 'react';
 import type { ReactElement } from 'react';
 import type { ReactNode } from 'react';
 import { Slider } from '../components/slider/index.js';
+import {DragSyncProvider} from '../components/drag/sync.js';
+import {syncDragFields} from '../components/drag/sync-model.js';
 import { Accordion } from '../components/accordion/index.js';
 
 /** Reads the fields straight from the markup, so a section has no separate schema. */
@@ -33,13 +35,16 @@ export type SectionMeta = { slug: string; title: string; icon?: string; preview?
 
 /** The view must stay plain markup: move hooks into your own child component. */
 export function section(meta: SectionMeta, View: () => ReactElement) {
+  const schema=syncDragFields(collectFields(View()));
+  const synchronized=schema.some(field=>field.controlOptions?.sync);
+  const Component=synchronized?()=> <DragSyncProvider><View/></DragSyncProvider>:View;
   return {
     name: `site/${meta.slug}`,
     title: meta.title,
     icon: meta.icon ?? 'layout',
     kind: 'section' as const,
     preview: meta.preview ? `sections/${meta.slug}.${typeof meta.preview === 'string' ? meta.preview.replace(/^preview\./, '') : 'webp'}` : undefined,
-    schema: collectFields(View()),
-    Component: View,
+    schema,
+    Component,
   };
 }

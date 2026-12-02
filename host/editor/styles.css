@@ -1,0 +1,3 @@
+.site-canvas-part { position: relative; pointer-events: none; }
+.site-page-canvas .site-canvas-part:empty { display: none; }
+.site-preview-message { padding: 1rem; color: var(--sp-ui-muted); }

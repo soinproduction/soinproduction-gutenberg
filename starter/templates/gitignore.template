@@ -1,0 +1,27 @@
+# Dependencies and generated output
+node_modules/
+.next/
+/build/
+/frontend/build/
+/frontend/kit/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local configuration
+.env
+.env.*
+!.env.example
+*.log
+
+# Workstation files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Generated isolated section assets
+/frontend/public/kit/sections/
+
+# Generated project connections and theme configuration (npm run connect)
+/frontend/config/*.generated.json

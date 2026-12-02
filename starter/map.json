@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "ownership": {
+    "KIT": "Runtime, CMS validation/fetching, registries, editor, rendering, SEO, routing, build tools, starter exporter and generic checks",
+    "project": "Authored sections/components/styles, theme tokens/metadata, language, configuration, business PHP and optional extension entrypoints",
+    "framework": "Thin Next app/proxy and WordPress entry files",
+    "generated": "kit/, node_modules/, build/, .next/; never edit"
+  },
+  "extensions": {
+    "editor": "theme.json \u2192 kit editor.extensions or editor.entry",
+    "editorStyles": "editor.styles",
+    "contentRenderer": "adapters.contentRenderer",
+    "fieldEditor": "adapters.editorAdapter",
+    "shell": "adapters.shell",
+    "PHP": "inc/** and WordPress filters"
+  },
+  "export": "soinproduction-kit export /absolute/new-directory",
+  "baseline": "kit.lock.json",
+  "noCopiedRuntime": [
+    "frontend/src/blocks/*registry*",
+    "frontend/src/lib/cms*",
+    "frontend/src/site",
+    "frontend/scripts",
+    "boilerplate/templates"
+  ],
+  "themeConfiguration": {
+    "source": "theme.json",
+    "design": "settings + styles (WordPress presets and semantic tokens)",
+    "infrastructure": "kit (render, language, rootFontSize, responsive, modules, editor, adapters)",
+    "generated": "Tailwind initial theme, CSS variables, local Next font loaders and registries; never edit"
+  }
+}

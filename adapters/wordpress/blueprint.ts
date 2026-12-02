@@ -4,7 +4,7 @@ const marker = (name: string) => Object.assign((_props: any) => null, {kitName: 
 export const Section = marker('Section'), Text = marker('Text'), Heading = marker('Heading'),
     Paragraphs = marker('Paragraphs'), Image = marker('Image'), Icon = marker('Icon'),
     Background = marker('Background'), Buttons = marker('Buttons'), SocialLinks = marker('SocialLinks'), Button = marker('Button'), Link = marker('Link'), List = marker('List'),
-    PricingPlans = marker('PricingPlans'), ReviewsCarousel = marker('ReviewsCarousel'), Form = marker('Form'), Records = marker('Records'), Categories = marker('Categories'), RecordEdit = marker('RecordEdit'), RecordImage = marker('RecordImage'),
+    Form = marker('Form'), Records = marker('Records'), Categories = marker('Categories'), RecordEdit = marker('RecordEdit'), RecordImage = marker('RecordImage'),
     RecordDate = marker('RecordDate'), RecordTitle = marker('RecordTitle'), RecordExcerpt = marker('RecordExcerpt'), RecordLink = marker('RecordLink'),
     RecordIndex = marker('RecordIndex'), Drag = marker('Drag'), Cols = marker('Cols'), Toggle = marker('Toggle'),
     Choice = marker('Choice'), Show = marker('Show'), Area = marker('Area'), Gallery = marker('Gallery'),
@@ -23,6 +23,10 @@ function describe(node: ReactNode): any[] {
         // Stateful project components mount through the existing browser island.
         // Preserve declarative children as the PHP fallback, without serializing callback props.
         if (!type) return [{type: 'ClientComponent', props: {}, children: describe((child.props as any).children)}];
+        // A record render function needs the live collection and runs in the browser island.
+        if (type === 'Drag' && props.sync) return [{type:'ClientComponent',props:{},children:[]}];
+        if (type === 'Records' && typeof (sourceProps as any).children === 'function')
+            return [{type: 'ClientComponent', props: {}, children: []}];
         if (type === 'Categories' && props.tab !== undefined) props.tab = describe(props.tab);
         for (const [key, value] of Object.entries(props)) if (typeof value === 'function') throw new Error(`WordPress compiler: callback ${key} cannot be serialized`);
         return [{type, props, children: describe((sourceProps as any).children)}];
@@ -36,3 +40,10 @@ export function section(meta: any, View: () => ReactNode) {
     const isStatic = (nodes:any[]):boolean => nodes.every(node => (staticTypes.has(node.type) || /^[a-z]/.test(node.type)) && isStatic(node.children ?? []));
     return {name: 'site/' + meta.slug, title: meta.title, template, static: isStatic(template)};
 }
+
+// Archive state is evaluated by the existing WordPress browser island, never during extraction.
+export const Archive = marker('ClientComponent'), ArchiveFilters = marker('ClientComponent'),
+    ArchiveSortControl = marker('ClientComponent'), ArchiveSearch = marker('ClientComponent'),
+    ArchiveStatus = marker('ClientComponent'), ArchiveResults = marker('ClientComponent'),
+    ArchiveReset = marker('ClientComponent'), ArchivePagination = marker('ClientComponent');
+export const useArchive = (): any => { throw new Error('Archive state is only available inside its runtime provider.'); };

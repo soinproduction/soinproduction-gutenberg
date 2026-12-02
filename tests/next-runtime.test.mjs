@@ -1,3 +1,4 @@
+import {writeTheme, mergeTheme, themePath} from './theme-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -33,7 +34,7 @@ test('a server only clears its own runtime address',()=>{
 });
 test('runtime file can be configured but cannot escape the project',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'kit-runtime-config-'));
- try{fs.writeFileSync(path.join(root,'kit.config.json'),JSON.stringify({runtime:{file:'.runtime/next.json'}}));writeRuntime(root,{origin:'http://127.0.0.1:48123',port:48123});assert.ok(fs.existsSync(path.join(root,'.runtime/next.json')));clearRuntime(root);fs.writeFileSync(path.join(root,'kit.config.json'),JSON.stringify({runtime:{file:'../outside.json'}}));assert.throws(()=>writeRuntime(root,{}),/inside the project/);}finally{fs.rmSync(root,{recursive:true,force:true});}
+ try{writeTheme(path.join(root,'theme.json'), JSON.stringify({runtime:{file:'.runtime/next.json'}}), 'kit');writeRuntime(root,{origin:'http://127.0.0.1:48123',port:48123});assert.ok(fs.existsSync(path.join(root,'.runtime/next.json')));clearRuntime(root);writeTheme(path.join(root,'theme.json'), JSON.stringify({runtime:{file:'../outside.json'}}), 'kit');assert.throws(()=>writeRuntime(root,{}),/inside the project/);}finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 test('PHP consumes the runtime and preserves public origins',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'kit-runtime-php-'));

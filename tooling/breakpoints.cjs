@@ -1,7 +1,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 function load(file){
- const config=JSON.parse(fs.readFileSync(file,'utf8'));
+ const config=JSON.parse(fs.readFileSync(file,'utf8')).kit?.responsive ?? {};
  for(const key of ['breakpoints']){
   const entries=Object.entries(config[key]??{});let previous=0;
   if(!entries.length)throw new Error(`Missing ${key}`);
@@ -26,17 +26,18 @@ function css(config){
 function grid(config){
  const base=config.media.columns;if(!base)return '';
  const names=Object.keys(config.breakpoints).filter(name=>!(config.layoutIgnore??[]).includes(name));
- const rule=(name,query)=>`@media ${query} { .site-flow-drag.has-grid>.site-flow-column.site-col-at-${name} { grid-column: var(--site-col-${name}-start) / span var(--site-col-${name}-span); } }`;
- return [rule('default',`(width >= ${rem(config.breakpoints[base])})`),
+ const rule=(name,query)=>`@media ${query} { .site-flow-drag.has-grid>.site-flow-column.site-col-at-${name}, .site-flow-drag.has-grid>.site-sync-column-host>.site-flow-column.site-col-at-${name} { grid-column: var(--site-col-${name}-start) / span var(--site-col-${name}-span); } }`;
+ return ['.site-flow-drag>.site-sync-column-host>.site-flow-column{min-width:0}.site-flow-drag.has-grid>.site-sync-column-host>.site-flow-column.is-full-row{grid-column:1/-1}',rule('default',`(width >= ${rem(config.breakpoints[base])})`),
   ...names.map((name,index)=>{const next=names[index+1];const query=index===0?(next?`(width < ${rem(config.breakpoints[next])})`:'(width >= 0rem)'):`(width >= ${rem(config.breakpoints[name])})`+(next?` and (width < ${rem(config.breakpoints[next])})`:'');return rule(name,query)+`\n@media ${query} { .site-flow-column[data-vertical-align].site-align-v-${name}, .editor-styles-wrapper .site-flow-column[data-vertical-align].site-align-v-${name} { justify-content: var(--site-align-${name}-vertical); } .site-flow-column[data-horizontal-align].site-align-h-${name}, .editor-styles-wrapper .site-flow-column[data-horizontal-align].site-align-h-${name} { --site-column-content-align: var(--site-align-${name}-horizontal); align-items: var(--site-align-${name}-horizontal); text-align: var(--site-align-${name}-text); } }`;}),
-  `/* Narrower than the columns breakpoint, a Drag grid uses its mobileGrid tracks. */\n@media (width < ${rem(config.breakpoints[base])}) { .site-flow-drag.has-grid { grid-template-columns: repeat(var(--site-flow-mobile-columns, var(--site-flow-columns)), minmax(0, 1fr)); } }`].join('\n');
+  `/* Narrower than the columns breakpoint, a Drag grid uses its mobileGrid tracks. */\n@media (width < ${rem(config.breakpoints[base])}) { .site-flow-drag:not(.has-grid) { grid-template-columns:minmax(0,1fr); } .site-flow-drag.has-grid { grid-template-columns: repeat(var(--site-flow-mobile-columns, var(--site-flow-columns)), minmax(0, 1fr)); } }`].join('\n');
 }
 module.exports=(options={})=>{
  let config;
  return {postcssPlugin:'site-breakpoints',Once(root,{result}){
-  const file=options.configPath??path.resolve(process.cwd(),'config/breakpoints.json');config=load(file);
-  const output=options.outputPath??path.resolve(process.cwd(),'src/site/styles/breakpoints.css');
-  const content='/* Generated from config/breakpoints.json. Do not edit. */\n'+css(config)+'\n';
+  const file=options.configPath??require('./theme-config.cjs').themeFile();config=load(file);
+  const output=options.outputPath??path.resolve(process.cwd(),'kit/generated/breakpoints.css');
+  const content='/* Generated from theme.json: kit.responsive. Do not edit. */\n'+css(config)+'\n';
+  fs.mkdirSync(path.dirname(output),{recursive:true});
   if(!fs.existsSync(output)||fs.readFileSync(output,'utf8')!==content)fs.writeFileSync(output,content);
   result.messages.push({type:'dependency',plugin:'site-breakpoints',file});
  },AtRule:{'custom-media'(rule){if(rule.params.startsWith('--site-'))rule.remove();},media(rule){

@@ -1,0 +1,2 @@
+/* Shared form layout and hidden anti-spam field on every rendering surface. */
+@import "../../modules/forms/frontend/styles.css" layer(base);

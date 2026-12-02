@@ -3,15 +3,11 @@
 	namespace SiteTheme;
 	defined( 'ABSPATH' ) || exit;
 	require_once dirname(__DIR__, 2) . '/adapters/wordpress/renderer.php';
-	if ( file_exists( get_theme_file_path( 'inc/rendering/layouts.php' ) ) ) require_once get_theme_file_path( 'inc/rendering/layouts.php' );
 
 	require_once __DIR__ . '/performance.php';
 	require_once __DIR__ . '/section-styles.php';
 	function render_mode(): string {
-		$file   = ( function_exists( 'get_theme_file_path' ) ? get_theme_file_path( 'render.config.json' ) : dirname( __DIR__, 3 ) . '/render.config.json' );
-		$config = is_readable( $file ) ? json_decode( file_get_contents( $file ), true ) : [];
-
-		return ( $config['mode'] ?? 'next' ) === 'wordpress' ? 'wordpress' : 'next';
+		return (kit_config()['render'] ?? 'next') === 'wordpress' ? 'wordpress' : 'next';
 	}
 
 	function wordpress_site(): array {
@@ -53,7 +49,8 @@
 		$html                                  = Rendering\nodes( $definition['template'], [
 			'data'   => $normalized['attrs']['data'] ?? [],
 			'blocks' => $normalized['innerBlocks'] ?? [],
-			'site'   => $site
+			'site'   => $site,
+            'record' => current_record_context(),
 		] );
 		$GLOBALS['site_wordpress_instances'][] = [ 'id' => $id, 'block' => $normalized, 'static' => !empty($definition['static']) ];
 
@@ -88,6 +85,7 @@
 		}
 		echo '<script type="application/json" id="site-wordpress-data">' . wp_json_encode( [
 				'site'      => wordpress_browser_site(),
+                'record'    => current_record_context(),
 				'instances' => $GLOBALS['site_wordpress_instances'] ?? []
 			], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '</script>';
 	}, 5 );

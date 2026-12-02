@@ -1,3 +1,4 @@
+import themeConfig from './theme-config.cjs';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
@@ -40,8 +41,7 @@ export async function nextRuntime({args=[],env=process.env,mode='dev',findPort=a
  return {args:[...withoutPort(args),'--port',String(port)],env:childEnv,port,origin};
 }
 export function runtimeFile(root){
- const configFile=path.join(root,'kit.config.json');
- const config=fs.existsSync(configFile)?JSON.parse(fs.readFileSync(configFile,'utf8')):{};
+ const config=themeConfig.kitConfig(root);
  const value=config.runtime?.file??'build/next-server.json';
  if(typeof value!=='string')throw new Error('runtime.file must be a project-relative path');
  const file=path.resolve(root,value);

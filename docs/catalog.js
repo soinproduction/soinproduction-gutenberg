@@ -41,9 +41,16 @@ const entries = [
 ['Коллекции','RecordDate','Собственного поля нет','Дата записи из publishedAt или date.'],
 ['Коллекции','RecordIndex','Собственного поля нет','Номер записи в текущем списке.'],
 ['Коллекции','RecordEdit','Собственного поля нет','Ссылка на редактирование связанной записи в Gutenberg.'],
-['Дополнительные модули','PricingPlans','custom · tariff-selection','Виджет модуля booking. Выбор и порядок тарифов для бронирования; доступен после подключения модуля.'],
-['Коллекции','ReviewsCarousel','custom · review-selection','Выбор отзывов для карусели.'],
 ];
+
+entries.push(['Коллекции', 'Archive', 'custom · archive-builder', 'Настраиваемый архив публичной коллекции: нативная боковая панель, условные поля и выбор подгрузки как у List.']);
+entries.push(['Коллекции', 'ArchiveFilters', 'Собственного поля нет', 'Разрешённые посетителю фильтры с настроенным видом и порядком.']);
+entries.push(['Коллекции', 'ArchiveSortControl', 'Собственного поля нет', 'Сортировка архива; скрыта при ручном порядке.']);
+entries.push(['Коллекции', 'ArchiveSearch', 'Собственного поля нет', 'Поиск по разрешённым полям, если включён редактором.']);
+entries.push(['Коллекции', 'ArchiveStatus', 'Собственного поля нет', 'Доступное сообщение о количестве результатов и текущей странице.']);
+entries.push(['Коллекции', 'ArchiveResults', 'Собственного поля нет', 'Передаёт текущие записи в Records; плавно перестраивает карточки после фильтрации. motion={false} отключает анимацию.']);
+entries.push(['Коллекции', 'ArchiveReset', 'Собственного поля нет', 'Сбрасывает фильтры и поиск текущего архива.']);
+entries.push(['Коллекции', 'ArchivePagination', 'Собственного поля нет', 'Страницы, загрузка ещё или автоподгрузка согласно настройке.']);
 const examples = {
   Link: '<Link name="action" label="Ссылка" icon="custom:project:arrow" order={40} />',
   Categories: '<Categories name="directions" taxonomy="service_direction" mode="tabs" manual tab={<RecordTitle as="span" />}>\n  <List name="cards"><article><Heading name="title" /><Text name="text" /></article></List>\n</Categories>',
@@ -58,8 +65,6 @@ const examples = {
   "Gallery": "<Gallery name=\"gallery\" className=\"mt-preset-30\" />",
   "Icon": "<Icon name=\"icon\" className=\"mt-preset-30\" />",
   "Form": "<Form name=\"form\" className=\"mt-preset-30\" />",
-  "PricingPlans": "<PricingPlans name=\"pricingPlans\" className=\"mt-preset-30\" />",
-  "ReviewsCarousel": "<ReviewsCarousel name=\"reviewsCarousel\" className=\"mt-preset-30\" />",
   "Section": "<Section className=\"py-section\" adminClassName=\"outline\" frontClassName=\"motion-stagger\">\n  <Heading name=\"title\" />\n</Section>",
   "Drag": "<Drag name=\"content\" allow={['core/paragraph']}>\n  <Heading name=\"title\" />\n  <Buttons name=\"actions\" initial={false} />\n</Drag>",
   "Cols": "<Drag name=\"content\" grid={12}>\n  <Cols name=\"main\" span={8} adminClassName=\"outline\">\n    <Heading name=\"title\" />\n  </Cols>\n</Drag>",
@@ -89,6 +94,15 @@ const examples = {
   "RecordDate": "<RecordDate className=\"text-sm\" />",
   "RecordIndex": "<RecordIndex className=\"text-sm\" />"
 };
+
+examples.Archive = "<Archive name=\"archive\" type=\"post\" filters={[{name:'category',field:'category',label:'Теми',ui:'buttons'}]} defaults={{perPage:6,loading:'pagination'}}>\\n  <ArchiveFilters /><ArchiveSortControl /><ArchiveSearch /><ArchiveStatus />\\n  <ArchiveResults name=\"articles\"><Records name=\"articles\" type=\"post\"><article><RecordLink><RecordTitle /></RecordLink></article></Records></ArchiveResults>\\n  <ArchivePagination />\\n</Archive>";
+examples.ArchiveFilters = "<ArchiveFilters />";
+examples.ArchiveSortControl = "<ArchiveSortControl />";
+examples.ArchiveSearch = "<ArchiveSearch />";
+examples.ArchiveStatus = "<ArchiveStatus />";
+examples.ArchiveResults = "<ArchiveResults name=\"articles\"><Records name=\"articles\" type=\"post\"><RecordTitle /></Records></ArchiveResults>";
+examples.ArchiveReset = "<ArchiveReset />";
+examples.ArchivePagination = "<ArchivePagination />";
 const children = {
   Drag: ['Cols'],
   Accordion: ['AccordionItem'],

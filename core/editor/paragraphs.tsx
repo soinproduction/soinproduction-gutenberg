@@ -95,7 +95,7 @@ export function ParagraphEditor({
           tagName="p"
           value={html}
           placeholder="Write description…"
-          allowedFormats={['core/bold', 'core/italic', 'core/strikethrough', 'site/accent']}
+          allowedFormats={['core/bold', 'core/italic', 'core/strikethrough', 'site/inline-icon', 'core/text-color', 'site/accent']}
           onChange={(text: string) => onChange(value.map((v, i) => (i === index ? (typeof v==='string'?text:{...v,text}) : v)))}
           __unstableOnSplitAtEnd={() => add(index)}
           onRemove={() => {

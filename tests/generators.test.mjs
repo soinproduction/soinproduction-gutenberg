@@ -1,3 +1,4 @@
+import {writeTheme, mergeTheme, themePath} from './theme-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {execFileSync} from 'node:child_process';
@@ -5,9 +6,9 @@ test('public CLI generates every module type in a project without theme-specific
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'kit-generators-'));
  const cli=path.resolve('tooling/cli.mjs');
  try{
- fs.mkdirSync(path.join(root,'config'));fs.writeFileSync(path.join(root,'config/breakpoints.json'),JSON.stringify({layoutIgnore:[],breakpoints:{mobile:576,tablet:1024},media:{mobile:'mobile',desktop:'tablet',columns:'tablet'}}));
+ fs.mkdirSync(path.join(root,'config'));writeTheme(path.join(root,'theme.json'), JSON.stringify({layoutIgnore:[],breakpoints:{mobile:576,tablet:1024},media:{mobile:'mobile',desktop:'tablet',columns:'tablet'}}), 'responsive');
  fs.writeFileSync(path.join(root,'package.json'),'{}');
- fs.writeFileSync(path.join(root,'kit.config.json'),JSON.stringify({modules:[]}));
+ writeTheme(path.join(root,'theme.json'), JSON.stringify({modules:[]}), 'kit');
  fs.writeFileSync(path.join(root,'tsconfig.json'),JSON.stringify({compilerOptions:{baseUrl:'.',paths:{'@kit':['kit/index.tsx'],'@kit/*':['kit/*']}}}));
  fs.symlinkSync(path.resolve('node_modules'),path.join(root,'node_modules'),'dir');
  const run=(...args)=>execFileSync(process.execPath,[cli,...args,'--project',root],{encoding:'utf8'});
@@ -22,9 +23,9 @@ test('public CLI generates every module type in a project without theme-specific
  assert.deepEqual(fs.readdirSync(folder).sort(),['preview.webp','section.json','section.tsx','styles.css']);
  const meta=JSON.parse(fs.readFileSync(path.join(folder,'section.json')));assert.equal(meta.slug,slug);assert.equal(meta.preview,true);
  const image=fs.readFileSync(path.join(folder,'preview.webp'));assert.equal(image.toString('ascii',0,4),'RIFF');assert.equal(image.toString('ascii',8,12),'WEBP');
- assert.match(fs.readFileSync(path.join(folder,'section.tsx'),'utf8'),/<Section className="mx-auto max-w-7xl px-gutter py-section-standard"/);
+ assert.match(fs.readFileSync(path.join(folder,'section.tsx'),'utf8'),/<Section motion className="mx-auto max-w-7xl px-gutter py-section-standard"/);
  assert.doesNotMatch(fs.readFileSync(path.join(folder,'section.tsx'),'utf8'),/<(?:Drag|Cols|div)\b/);
- assert.match(fs.readFileSync(path.join(root,'src/sections/index.generated.ts'),'utf8'),new RegExp('section-'+slug+'/section'));
+ assert.match(fs.readFileSync(path.join(root,'kit/generated/sections.ts'),'utf8'),new RegExp('section-'+slug+'/section'));
  assert.throws(()=>run('create','section',slug,'--no-build'));
  assert.throws(()=>run('create','component',slug,'--schema','--no-build'));
  run('create','component',slug,'--no-build');
@@ -46,7 +47,7 @@ test('CPT CLI connects a collection to WordPress, the card registry and Records'
   try {
     fs.mkdirSync(path.join(theme, 'inc'), {recursive: true});
     fs.mkdirSync(root);
-    fs.writeFileSync(path.join(root, 'kit.config.json'), '{}');
+    writeTheme(path.join(root, 'theme.json'), '{}', 'kit');
     fs.writeFileSync(path.join(theme, 'inc/bootstrap.php'), "<?php\nrequire_once __DIR__ . '/existing.php';\n");
     fs.writeFileSync(path.join(theme, 'inc/existing.php'), '<?php');
     const run = (...args) => execFileSync(process.execPath, [cli, ...args, '--project', theme], {encoding: 'utf8'});
@@ -56,9 +57,9 @@ test('CPT CLI connects a collection to WordPress, the card registry and Records'
     for (const file of ['schema.ts', 'editor.tsx', 'component.tsx', 'register.php']) {
       assert.ok(fs.existsSync(path.join(card, file)));
     }
-    assert.match(fs.readFileSync(path.join(root, 'src/blocks/editor-registry.ts'), 'utf8'), /study-card\/editor/);
+    assert.match(fs.readFileSync(path.join(root, 'kit/generated/editor-registry.ts'), 'utf8'), /study-card\/editor/);
     assert.match(fs.readFileSync(path.join(root, 'kit/generated/blocks.php'), 'utf8'), /study-card\/register.php/);
-    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, 'kit.config.json'), 'utf8')).postTypes, ['case_study']);
+    assert.deepEqual(JSON.parse(fs.readFileSync(themePath(path.join(root, 'theme.json')), 'utf8')).kit.postTypes, ['case_study']);
 
     // Exercise the real PHP loader and export using a fixture record, without a WordPress database.
     const fixture = path.join(theme, 'fixture.php');
@@ -68,9 +69,11 @@ define('ABSPATH', __DIR__);
 function add_action($hook, $callback, $priority = 10) { if ($priority === 9) $callback(); }
 function add_filter($hook, $callback) { if ($hook === 'site_public_data') $GLOBALS['export'] = $callback; }
 function register_post_type($type, $args) { $GLOBALS['registration'] = [$type, $args]; }
-function published($type) { return [(object)['ID'=>42,'post_content'=>'card','post_title'=>'Test card','post_name'=>'test-card','post_password'=>'']]; }
+function published($type) { return [(object)['ID'=>42,'post_content'=>'card','post_title'=>'Test card','post_name'=>'test-card','post_password'=>'','post_type'=>'case_study','post_excerpt'=>'']]; }
 function blocks($content) { return [['name'=>'site/study-card','attrs'=>['data'=>['description'=>'Saved text','image'=>['url'=>'/card.jpg','alt'=>'Cover']]]]]; }
 function is_post_type_viewable($type) { return false; }
+function get_post_meta(...$args) { return []; }
+function get_object_taxonomies(...$args) { return []; }
 require ${JSON.stringify(path.resolve('wordpress/post-types/collections.php'))};
 require __DIR__ . '/inc/bootstrap.php';
 echo json_encode([$GLOBALS['registration'], ($GLOBALS['export'])([])]);
@@ -106,8 +109,8 @@ echo json_encode([$GLOBALS['registration'], ($GLOBALS['export'])([])]);
 test('creation commands given a theme path write only into its frontend workspace',()=>{
  const theme=fs.mkdtempSync(path.join(os.tmpdir(),'kit-create-root-')),root=path.join(theme,'frontend'),cli=path.resolve('tooling/cli.mjs');
  try{
- fs.mkdirSync(path.join(root,'config'),{recursive:true});fs.writeFileSync(path.join(root,'config/breakpoints.json'),JSON.stringify({layoutIgnore:[],breakpoints:{mobile:576,tablet:1024},media:{mobile:'mobile',desktop:'tablet',columns:'tablet'}}));
- fs.writeFileSync(path.join(root,'package.json'),'{}');fs.writeFileSync(path.join(root,'kit.config.json'),JSON.stringify({modules:[]}));fs.writeFileSync(path.join(root,'tsconfig.json'),JSON.stringify({compilerOptions:{baseUrl:'.',paths:{'@kit':['kit/index.tsx'],'@kit/*':['kit/*']}}}));
+ fs.mkdirSync(path.join(root,'config'),{recursive:true});writeTheme(path.join(root,'theme.json'), JSON.stringify({layoutIgnore:[],breakpoints:{mobile:576,tablet:1024},media:{mobile:'mobile',desktop:'tablet',columns:'tablet'}}), 'responsive');
+ fs.writeFileSync(path.join(root,'package.json'),'{}');writeTheme(path.join(root,'theme.json'), JSON.stringify({modules:[]}), 'kit');fs.writeFileSync(path.join(root,'tsconfig.json'),JSON.stringify({compilerOptions:{baseUrl:'.',paths:{'@kit':['kit/index.tsx'],'@kit/*':['kit/*']}}}));
  fs.symlinkSync(path.resolve('node_modules'),path.join(root,'node_modules'),'dir');
  for(const [kind,name] of [['section','example'],['component','card'],['layout','frame']])execFileSync(process.execPath,[cli,'create',kind,name,'--no-build','--project',theme],{cwd:theme,stdio:'pipe'});
  assert.ok(fs.existsSync(path.join(root,'src/sections/section-example/section.tsx')));
@@ -123,7 +126,7 @@ test('component aliases create only reusable JSX without preparing Kit or mutati
  const theme=fs.mkdtempSync(path.join(os.tmpdir(),'kit-jsx-component-')),root=path.join(theme,'frontend');
  const cli=path.resolve('tooling/cli.mjs');
  try {
-  fs.mkdirSync(root);fs.writeFileSync(path.join(root,'kit.config.json'),'{}');
+  fs.mkdirSync(root);writeTheme(path.join(root,'theme.json'), '{}', 'kit');
   const legacy=path.join(root,'src/blocks/elements/kept/schema.ts');
   fs.mkdirSync(path.dirname(legacy),{recursive:true});fs.writeFileSync(legacy,'// existing authored schema');
   const registry=path.join(root,'src/blocks/registry.ts');fs.writeFileSync(registry,'// existing generated registry');

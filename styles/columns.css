@@ -1,0 +1,14 @@
+/* Shared column geometry and alignment for React, PHP and the editor canvas. */
+@layer base {
+  :where(.site-flow-drag) { display: grid; grid-template-columns: repeat(var(--site-flow-columns, 2), minmax(0, 1fr)); gap: var(--site-flow-gap, 3.2rem); }
+  .site-flow-drag.has-grid > .site-flow-column,
+  .site-flow-drag.has-grid > .site-sync-column-host > .site-flow-column { grid-column: 1 / -1; min-width: 0; }
+  .site-flow-column[data-vertical-align]{display:flex;flex-direction:column;align-self:stretch}
+  .site-flow-column[data-vertical-align="center"]{justify-content:center}
+  .site-flow-column[data-vertical-align="bottom"]{justify-content:flex-end}
+  .site-flow-column[data-horizontal-align="left"]{--site-column-content-align:flex-start;align-items:flex-start;text-align:left}
+  .site-flow-column[data-horizontal-align="center"]{--site-column-content-align:center;align-items:center;text-align:center}
+  .site-flow-column[data-horizontal-align="right"]{--site-column-content-align:flex-end;align-items:flex-end;text-align:right}
+  .site-flow-column[data-horizontal-align="stretch"]{--site-column-content-align:flex-start;align-items:stretch}
+  .site-flow-column :is(.site-actions,.wp-block-buttons){justify-content:var(--site-column-content-align,flex-start)}
+}

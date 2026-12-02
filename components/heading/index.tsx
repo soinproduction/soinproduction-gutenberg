@@ -1,4 +1,5 @@
 'use client';
+import { appearanceColor, updateAppearance } from '../../core/fields/appearance.js';
 import { Field, useField, useFieldScope } from '../../core/fields/render.js';
 import { kit, type Props } from '../../shared/index.js';
 import { resolveHeading, updateHeadingSettings, type HeadingDefaults } from './model.js';
@@ -11,7 +12,9 @@ export function HeadingView({ name, label, level = 2, tag, textStyle, className 
   const stored = scope.value.__headings?.[name];
   const defaults = resolveHeading(undefined, { level, tag, textStyle });
   const heading = resolveHeading(stored, { level, tag, textStyle });
+  const appearance = scope.value.__textStyles?.[name] ?? {};
   return <>
+    {field.edit && field.edit({ name, field: { name, order: field.field.order, type: 'custom', control: 'text-appearance', label: label ?? field.field.label ?? 'Heading' }, value: appearance, setValue: next => scope.onChange?.(updateAppearance(scope.value, '__textStyles', name, next)), site: scope.site })}
     {field.edit && field.edit({
       name,
       field: { name, order: field.field.order, type: 'custom', control: 'heading-settings', label: label ?? field.field.label ?? 'Heading' },
@@ -20,13 +23,13 @@ export function HeadingView({ name, label, level = 2, tag, textStyle, className 
       site: scope.site,
       options: { defaults },
     })}
-    <Field name={name} as={heading.tag} className={[heading.textStyle, className].filter(Boolean).join(' ') || undefined} />
+    <Field name={name} style={{ color: appearanceColor(appearance.color) }} as={heading.tag} className={[heading.textStyle, className].filter(Boolean).join(' ') || undefined} />
   </>;
 }
 
 /** `level` remains compatible; `tag` and `textStyle` set independent editor defaults. */
 export const Heading = kit<HeadingProps>(
   'heading',
-  ({ label, level = 2, tag, textStyle }) => ({ type: 'richText', tag: resolveHeading(undefined, { level, tag }).tag, label: label ?? 'Heading', controlOptions: { headingDefaults: resolveHeading(undefined, { level, tag, textStyle }) } }),
+  ({ label, level = 2, tag, textStyle }) => ({ type: 'richText', tag: resolveHeading(undefined, { level, tag }).tag, label: label ?? 'Heading', controlOptions: { textAppearanceDefaults: {}, headingDefaults: resolveHeading(undefined, { level, tag, textStyle }) } }),
   (props) => <HeadingView {...props} />
 );

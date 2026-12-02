@@ -1,6 +1,7 @@
 <?php
 namespace SiteTheme;
 defined('ABSPATH') || exit;
+require_once __DIR__ . '/record-context.php';
 
 function media_values( $value ) {
 		if ( is_string( $value ) ) {
@@ -47,7 +48,7 @@ function media_values( $value ) {
 			unset( $value );
 		}
 
-		return video_posters( \SpMedia\hydrate($data) );
+		return hydrate_record_links(video_posters( \SpMedia\hydrate($data) ));
 	}
 
 	function blocks( $content ) {
@@ -66,8 +67,7 @@ function media_values( $value ) {
 					$attrs['linkTarget'] = $processor->get_attribute( 'target' );
 					$attrs['rel']        = $processor->get_attribute( 'rel' );
 				}
-                $target = get_post((int)($attrs['metadata']['siteLinkId'] ?? 0));
-                if ($target && $target->post_status === 'publish' && is_post_type_viewable($target->post_type)) $attrs['url'] = public_path(get_permalink($target));
+                if (!empty($attrs['metadata']['siteLinkId'])) $attrs['url'] = public_record_url((int) $attrs['metadata']['siteLinkId']);
 				if ( preg_match( '#<(?:a|button)\b[^>]*>(.*?)</(?:a|button)>#is', $b['innerHTML'], $match ) ) {
 					$attrs['text'] = wp_kses( $match[1], [
 						'strong' => [],
@@ -90,7 +90,6 @@ function media_values( $value ) {
 	}
 
 	function document( $post ) {
-		$record = get_post_meta( $post->ID, 'site_record', true ) ?: [];
 
 		return [
 			'id'          => $post->ID,
@@ -101,11 +100,7 @@ function media_values( $value ) {
 			'title'       => $post->post_title,
 			'description' => wp_strip_all_tags( $post->post_excerpt ),
 			'date'        => get_the_date( 'c', $post ),
-			'record'      => array_merge( $record, [
-				'slug'    => $post->post_name,
-				'title'   => $post->post_title,
-				'excerpt' => $post->post_excerpt
-			] ),
+			'record'      => record_context($post),
 			'blocks'      => $post->post_type==='site_modal'?modal_blocks($post->post_content):blocks( $post->post_content )
 		];
 	}
@@ -122,7 +117,7 @@ function media_values( $value ) {
 
 	function cards( $type ) {
 		return array_map( function ( $p ) use ( $type ) {
-			$r     = get_post_meta( $p->ID, 'site_record', true ) ?: [];
+			$r     = record_context($p);
 			$image = get_the_post_thumbnail_url( $p, 'large' ) ?: ( $r['image'] ?? '' );
 
 			return array_merge( $r, [
@@ -138,5 +133,5 @@ function media_values( $value ) {
 				'image'   => $image,
 				'n'       => $r['n'] ?? sprintf( '%02d', $p->menu_order + 1 )
 			] );
-		}, array_values( array_filter( published( $type ), fn( $p ) => !$p->post_password && ($type !== 'post' || str_contains($p->post_content, '<!-- wp:site/')) ) ) );
+		}, array_values( array_filter( published( $type ), fn( $p ) => !$p->post_password ) ) );
 	}

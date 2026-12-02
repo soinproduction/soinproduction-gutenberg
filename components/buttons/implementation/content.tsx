@@ -6,6 +6,7 @@ import { ButtonLabel } from '../../../core/icons/button.js';
 import { BookingButton, BookingPlanContext } from './booking.js';
 import { ModalContext } from '../../../modules/modals/context.js';
 import { modalFromUrl, modalUrl } from '../../../modules/modals/links.js';
+import { buttonWidthStyle } from '../../../core/ui/button-width.js';
 import { useContext } from 'react';
 
 import { buttonClasses } from '../../../core/ui/button-appearance.js';
@@ -33,13 +34,7 @@ export function ContentButton({
   const plan = isBooking
     ? new URL(a.url, 'http://local').searchParams.get('plan') ?? 'hour'
     : 'hour';
-  const widthStyle =
-    !fixedLayout && a.width
-      ? {
-          width: a.width + '%',
-          flexBasis: a.width + '%',
-        }
-      : undefined;
+  const widthStyle = !fixedLayout && !unstyled ? buttonWidthStyle(a.width) : undefined;
   const match = modalFromUrl(a.url, context.site.modals ?? []);
   const modalId =
     Number(a.metadata?.siteModalId) ||

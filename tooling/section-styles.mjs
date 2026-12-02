@@ -1,3 +1,4 @@
+import themeConfig from './theme-config.cjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -9,8 +10,7 @@ import remDimensions from './rem-css.cjs';
 const hash=value=>createHash('sha256').update(value).digest('hex').slice(0,12);
 const write=(file,value)=>{fs.mkdirSync(path.dirname(file),{recursive:true});if(!fs.existsSync(file)||fs.readFileSync(file,'utf8')!==value)fs.writeFileSync(file,value);};
 export const isolatedSections=root=>{
- const file=path.join(root,'kit.config.json');
- return fs.existsSync(file)&&JSON.parse(fs.readFileSync(file,'utf8')).sectionStyles==='isolated';
+ return themeConfig.kitConfig(root).sectionStyles==='isolated';
 };
 const inKeyframes=rule=>{for(let parent=rule.parent;parent;parent=parent.parent)if(parent.type==='atrule'&&/keyframes$/.test(parent.name))return true;return false;};
 
@@ -47,12 +47,12 @@ function sourceTree(file,project,seen=new Set()){
 export function syncSectionStyles(project,folders){
  const directory=path.join(project,'src/sections'),manifest={version:1,sections:{}},themes=[];
  if(!isolatedSections(project)){
-  write(path.join(directory,'styles.manifest.generated.json'),JSON.stringify(manifest,null,2)+'\n');
+  write(path.join(project,'kit/generated/section-styles.json'),JSON.stringify(manifest,null,2)+'\n');
   return null;
  }
  const output=path.join(project,'public/kit/sections'),themeOwners=new Map();
  fs.mkdirSync(output,{recursive:true});
- fs.mkdirSync(path.join(project,'src/site/styles'),{recursive:true});
+ fs.mkdirSync(path.join(project,'kit/generated'),{recursive:true});
  for(const folder of folders){
   const file=path.join(directory,folder,'styles.css');if(!fs.existsSync(file))continue;
   const metadata=path.join(directory,folder,'section.json');
@@ -91,7 +91,7 @@ export function syncSectionStyles(project,folders){
    if(theme.nodes.length)themes.push(theme.toString());
    rule.replaceWith(...(rule.nodes??[]).filter(node=>node.type==='atrule'));
   });
-  const compiled=postcss([breakpoints({configPath:path.join(project,'config/breakpoints.json'),outputPath:path.join(project,'src/site/styles/breakpoints.css')}),remDimensions()]).process(tree,{from:file}).css;
+  const compiled=postcss([breakpoints({configPath:themeConfig.themeFile(project),outputPath:path.join(project,'kit/generated/breakpoints.css')}),remDimensions()]).process(tree,{from:file}).css;
   const scoped=isolateSectionCss(compiled,name);
   scoped.walkComments(comment=>comment.remove());
   if(!scoped.nodes.length)continue;
@@ -99,19 +99,19 @@ export function syncSectionStyles(project,folders){
   write(path.join(output,filename),css+'\n');
   manifest.sections[name]={href:'/kit/sections/'+filename,file:filename,assets:[...assets]};
  }
- write(path.join(directory,'styles.manifest.generated.json'),JSON.stringify(manifest,null,2)+'\n');
+ write(path.join(project,'kit/generated/section-styles.json'),JSON.stringify(manifest,null,2)+'\n');
  return '/* Generated section animation tokens; presentation loads per rendered section. */\n'+themes.join('\n')+'\n';
 }
 
 export function sectionEditorCss(project,output){
  if(!isolatedSections(project))return '';
- const manifest=JSON.parse(fs.readFileSync(path.join(project,'src/sections/styles.manifest.generated.json'),'utf8'));
+ const manifest=JSON.parse(fs.readFileSync(path.join(project,'kit/generated/section-styles.json'),'utf8'));
  publishSectionStyles(project,output);
  return Object.values(manifest.sections).map(asset=>fs.readFileSync(path.join(project,'public/kit/sections',asset.file),'utf8').replaceAll('url("./assets/','url("./sections/assets/')).join('\n');
 }
 export function publishSectionStyles(project,output){
  if(!isolatedSections(project))return;
- const manifest=JSON.parse(fs.readFileSync(path.join(project,'src/sections/styles.manifest.generated.json'),'utf8'));
+ const manifest=JSON.parse(fs.readFileSync(path.join(project,'kit/generated/section-styles.json'),'utf8'));
  fs.mkdirSync(path.join(output,'sections'),{recursive:true});
  for(const asset of Object.values(manifest.sections))for(const file of [asset.file,...asset.assets]){
   const target=path.join(output,'sections',file);fs.mkdirSync(path.dirname(target),{recursive:true});

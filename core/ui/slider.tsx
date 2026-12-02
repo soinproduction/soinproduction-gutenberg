@@ -13,8 +13,8 @@ export function mountSlider(root: HTMLElement) {
  const collection=child?.classList.contains('site-loaded-list')?child.firstElementChild:child;
  const track=collection?.classList.contains('site-slider-items')?collection as HTMLElement:slot;
  const scope=root.closest('section')??root.parentElement??root;
- const controls=Array.from(scope.querySelectorAll<HTMLButtonElement>('[data-slider-button]')).filter(button=>button.dataset.sliderFor===root.dataset.slider);
- const paginations=Array.from(scope.querySelectorAll<HTMLElement>('[data-slider-pagination]')).filter(element=>element.dataset.sliderFor===root.dataset.slider);
+ let controls:HTMLButtonElement[]=[],paginations:HTMLElement[]=[];
+ const handlers=new Map<HTMLButtonElement,()=>void>();
  const until=parseFloat(root.ownerDocument.defaultView!.getComputedStyle(root).getPropertyValue('--site-slider-until'));
  const api=EmblaCarousel(viewport,{...(until?{breakpoints:{[`(min-width: ${until}px)`]:{active:false}}}:{}),container:track,slides:Array.from(track.children) as HTMLElement[],align:'start',loop:root.dataset.sliderLoop==='true',slidesToScroll:1,watchDrag:(_api,event)=>{
   const target=event.target as Element|null;
@@ -26,10 +26,6 @@ export function mountSlider(root: HTMLElement) {
   if(event.key==='ArrowRight'){event.preventDefault();api.scrollNext();}
  };
  viewport.addEventListener('keydown',keyboard);
- const handlers=controls.map(button=>{
-  const click=()=>button.dataset.sliderButton==='previous'?api.scrollPrev():api.scrollNext();
-  button.addEventListener('click',click);return ()=>button.removeEventListener('click',click);
- });
  const sync=()=>{
   for(const button of controls)button.disabled=button.dataset.sliderButton==='previous'?!api.canScrollPrev():!api.canScrollNext();
   Array.from(track.children).forEach((slide,index)=>{slide.setAttribute('role','group');slide.setAttribute('aria-roledescription','slide');slide.setAttribute('aria-label',`${index+1} / ${track.children.length}`);});
@@ -46,11 +42,21 @@ export function mountSlider(root: HTMLElement) {
    Array.from(pagination.children).forEach((button,index)=>button.setAttribute('aria-current',index===api.selectedScrollSnap()?'true':'false'));
   }
  };
- api.on('select',sync);api.on('reInit',sync);sync();
+ const bindControls=()=>{
+  const next=Array.from(scope.querySelectorAll<HTMLButtonElement>('[data-slider-button]')).filter(button=>button.dataset.sliderFor===root.dataset.slider);
+  const pages=Array.from(scope.querySelectorAll<HTMLElement>('[data-slider-pagination]')).filter(element=>element.dataset.sliderFor===root.dataset.slider);
+  if(next.length===controls.length&&next.every((node,index)=>node===controls[index])&&pages.length===paginations.length&&pages.every((node,index)=>node===paginations[index]))return;
+  for(const [button,remove]of handlers)if(!next.includes(button)){remove();handlers.delete(button);}
+  for(const button of next)if(!handlers.has(button)){const click=()=>button.dataset.sliderButton==='previous'?api.scrollPrev():api.scrollNext();button.addEventListener('click',click);handlers.set(button,()=>button.removeEventListener('click',click));}
+  controls=next;paginations=pages;sync();
+ };
+ api.on('select',sync);api.on('reInit',sync);bindControls();sync();
+ // Portal hosts may mount or move controls independently of the slide track.
+ const controlsObserver=new MutationObserver(bindControls);controlsObserver.observe(scope,{childList:true,subtree:true});
  const observer=new MutationObserver(()=>api.reInit({slides:Array.from(track.children) as HTMLElement[]}));
  observer.observe(track,{childList:true});
  root.dataset.sliderReady='true';
- return ()=>{observer.disconnect();viewport.removeEventListener('keydown',keyboard);handlers.forEach(remove=>remove());api.destroy();delete root.dataset.sliderReady;paginations.forEach(element=>element.replaceChildren());};
+ return ()=>{observer.disconnect();controlsObserver.disconnect();viewport.removeEventListener('keydown',keyboard);handlers.forEach(remove=>remove());handlers.clear();api.destroy();delete root.dataset.sliderReady;paginations.forEach(element=>element.replaceChildren());};
 }
 export function SliderViewport({name,children,className,trackClassName,loop=false,label='Slider',editor=false,activeBelow}:{name:string;children:ReactNode;className?:string;trackClassName?:string;loop?:boolean;label?:string;editor?:boolean;activeBelow?:string}) {
  const ref=useRef<HTMLDivElement>(null);

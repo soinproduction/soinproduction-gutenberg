@@ -1,0 +1,42 @@
+/* Независимые от HTML-тега стили заголовков. Значения заданы в theme.json. */
+@utility heading-type {
+  font-family: var(--wp--custom--heading--font-family);
+  font-weight: var(--wp--custom--heading--font-weight);
+  letter-spacing: var(--wp--custom--heading--letter-spacing);
+}
+
+@utility h1 {
+  @apply heading-type;
+  font-size: var(--wp--custom--heading--h1-font-size);
+  line-height: var(--wp--custom--heading--h1-line-height);
+}
+
+@utility h2 {
+  @apply heading-type;
+  font-size: var(--wp--custom--heading--h2-font-size);
+  line-height: var(--wp--custom--heading--h2-line-height);
+}
+
+@utility h3 {
+  @apply heading-type;
+  font-size: var(--wp--custom--heading--h3-font-size);
+  line-height: var(--wp--custom--heading--h3-line-height);
+}
+
+@utility h4 {
+  @apply heading-type;
+  font-size: var(--wp--custom--heading--h4-font-size);
+  line-height: var(--wp--custom--heading--h4-line-height);
+}
+
+@utility h5 {
+  @apply heading-type;
+  font-size: var(--wp--custom--heading--h5-font-size);
+  line-height: var(--wp--custom--heading--h5-line-height);
+}
+
+@utility h6 {
+  @apply heading-type;
+  font-size: var(--wp--custom--heading--h6-font-size);
+  line-height: var(--wp--custom--heading--h6-line-height);
+}

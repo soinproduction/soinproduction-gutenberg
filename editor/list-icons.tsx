@@ -1,3 +1,4 @@
+import { Palette } from '../core/editor/appearance.js';
 import { useEffect } from 'react';
 import { IconPicker } from '../core/editor/icons.js';
 import { iconMask } from '../core/icons/library.js';
@@ -8,7 +9,7 @@ type ListOptions = { settings?: boolean; compact?: boolean };
 
 function ListSettings({ props, compact }: any) {
   const { InspectorControls, useSettings } = wp.blockEditor;
-  const { PanelBody, BaseControl, ColorPalette, Button, ButtonGroup } = wp.components;
+  const { PanelBody, BaseControl, Button, ButtonGroup } = wp.components;
   const [colors = []] = useSettings('color.palette');
   useEffect(() => {
     if (!compact) return;
@@ -41,10 +42,7 @@ function ListSettings({ props, compact }: any) {
         </ButtonGroup>
       </BaseControl>}
       {[[false, 'Text color', textColor], [true, 'Icon color', iconColor]].map(([icon, label, value]) =>
-        <BaseControl key={String(label)} label={label} id={`${props.clientId}-${icon ? 'icon' : 'text'}-color`}>
-          <ColorPalette colors={colors} value={value} onChange={(color: string | undefined) => setColor(color, Boolean(icon))}
-            disableCustomColors clearable aria-label={label} />
-        </BaseControl>)}
+        <Palette key={String(label)} label={label} value={value} onChange={(slug: string) => setColor(colors.find((color: any) => color.slug === slug)?.color, Boolean(icon))} />)}
     </PanelBody>
   </InspectorControls>;
 }

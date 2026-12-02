@@ -73,7 +73,7 @@ export function IconPicker({ value, onChange, allowImage = true, allowNone = tru
         {options.map(tile)}
       </div>
       {!options.length && <p className="site-icon-empty">No icons found.</p>}
-      <div className="site-icon-picker-alternatives">
+      {(allowImage || allowNone) && <div className="site-icon-picker-alternatives">
         {[
           { value: 'image', label: 'Media Library' },
           ...(allowNone ? [{ value: 'none', label: 'No icon' }] : []),
@@ -83,8 +83,8 @@ export function IconPicker({ value, onChange, allowImage = true, allowNone = tru
               ['image', 'none'].includes(option.value) && (allowImage || option.value !== 'image')
           )
           .map(tile)}
-        <span>{allowImage ? 'Media Library / no icon' : 'No icon'}</span>
-      </div>
+        <span>{allowImage ? (allowNone ? 'Media Library / no icon' : 'Media Library') : 'No icon'}</span>
+      </div>}
     </fieldset>
   );
 }

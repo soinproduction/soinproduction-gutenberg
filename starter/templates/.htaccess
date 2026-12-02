@@ -1,0 +1,7 @@
+# Protect theme sources independently of the WordPress root configuration.
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule (^|/)(\.git|\.hg|\.svn|\.idea|\.vscode)(/|$) - [F,L,NC]
+RewriteRule (^|/)\.env([./]|$) - [F,L,NC]
+RewriteRule ^(frontend|boilerplate|reference|docs|backups|deploy)(/|$) - [F,L,NC]
+</IfModule>

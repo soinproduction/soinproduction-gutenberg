@@ -6,7 +6,7 @@ Node is required locally for building only. Deploy the theme PHP, its existing e
 
 ## Migration
 
-Set `mode` to `next` or `wordpress` in the theme-root `render.config.json`. This is the sole renderer setting shared by PHP and the build scripts; there is no admin control or database option. `npm run dev` watches editor sources and starts Next in next mode, or rebuilds browser/PHP assets in wordpress mode. `npm run build` produces the selected target plus the editor. Restart dev after changing mode. In WordPress mode open the WordPress URL, not the Next port.
+Set `mode` to `next` or `wordpress` in the theme-root `theme.json → kit.render`. This is the sole renderer setting shared by PHP and the build scripts; there is no admin control or database option. `npm run dev` watches editor sources and starts Next in next mode, or rebuilds browser/PHP assets in wordpress mode. `npm run build` produces the selected target plus the editor. Restart dev after changing mode. In WordPress mode open the WordPress URL, not the Next port.
 
 Legacy sections and the project header/footer still need migration: the PHP shell renders saved header/footer data through the legacy layout bridge, while new sections use the generated blueprint. Other legacy sections still require migration.
 

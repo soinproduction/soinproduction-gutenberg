@@ -13,6 +13,7 @@ function write(file, content) {
 /** Every section-* folder with a section.tsx is connected; the file is rewritten only on change. */
 export function syncSections(root = process.cwd()) {
   const directory = path.join(root, 'src/sections');
+  const generated=path.join(root,'kit/generated');fs.mkdirSync(generated,{recursive:true});
   fs.mkdirSync(directory, {recursive:true});
   const folders = fs
     .readdirSync(directory, { withFileTypes: true })
@@ -22,7 +23,7 @@ export function syncSections(root = process.cwd()) {
     .sort();
   const source = [
     '// Generated from the section-* folders by tools/sync-sections.mjs. Do not edit.',
-    ...folders.map((folder) => `import ${identifier(folder)} from './${folder}/section';`),
+    ...folders.map((folder) => `import ${identifier(folder)} from '../../src/sections/${folder}/section';`),
     '',
     `export const sections: ReturnType<typeof import('@kit/schema').section>[] = [${folders.map(identifier).join(', ')}];`,
     '',
@@ -31,11 +32,11 @@ export function syncSections(root = process.cwd()) {
     '/* Generated from the section-* folders by tools/sync-sections.mjs. Do not edit. */',
     ...folders
       .filter((folder) => fs.existsSync(path.join(directory, folder, 'styles.css')))
-      .map((folder) => `@import "./${folder}/styles.css";`),
+      .map((folder) => `@import "../../src/sections/${folder}/styles.css";`),
     '',
   ].join('\n');
-  write(path.join(directory, 'index.generated.ts'), source);
-  write(path.join(directory, 'styles.generated.css'), syncSectionStyles(root,folders) ?? styles);
+  write(path.join(generated, 'sections.ts'), source);
+  write(path.join(generated, 'sections.css'), syncSectionStyles(root,folders) ?? styles);
   syncBlocks(root);
   return folders;
 }

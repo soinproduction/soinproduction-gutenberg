@@ -1,4 +1,11 @@
 {
   "id": "icon",
-  "dependencies": []
+  "dependencies": [],
+  "controls": [
+    {
+      "name": "icon-appearance",
+      "file": "editor.tsx",
+      "export": "IconAppearanceControl"
+    }
+  ]
 }

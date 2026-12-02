@@ -1,3 +1,5 @@
+import themeConfig from './theme-config.cjs';
+import breakpoints from './breakpoints.cjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -45,17 +47,20 @@ export function discoverComponents(root,entries,{directory=kitRoot}={}) {
 
 /** Components own the connection metadata; the project never maintains a component registry. */
 export function syncKit(root=process.cwd(),{directory=kitRoot}={}) {
- const config=JSON.parse(fs.readFileSync(path.join(root,'config/breakpoints.json'),'utf8'));
- const responsive=`export const BREAKPOINTS=${JSON.stringify(config.breakpoints)} as const;\nexport const COLUMN_BREAKPOINT=${JSON.stringify(config.media.columns)};\nexport const LAYOUT_BREAKPOINTS:readonly string[]=${JSON.stringify(Object.keys(config.breakpoints).filter(name=>!config.layoutIgnore.includes(name)))};\n`;
+ const config=breakpoints.load(themeConfig.themeFile(root));
+ const responsive=`export const BREAKPOINTS=${JSON.stringify(config.breakpoints)} as const;\nexport const COLUMN_BREAKPOINT=${JSON.stringify(config.media.columns)};\nexport const LAYOUT_BREAKPOINTS:readonly string[]=${JSON.stringify(Object.keys(config.breakpoints).filter(name=>!(config.layoutIgnore??[]).includes(name)))};\n`;
  write(path.join(directory,'generated/responsive.ts'),responsive);
  const entries=files(path.join(root,'src')).filter(file=>/\.[jt]sx?$/.test(file)&&!/(?:registry|generated)\./.test(path.basename(file)));
  const components=discoverComponents(root,entries,{directory});
  const generated=path.join(directory,'generated');
+ const controlNames=new Set();
  const editorImports=[],editorEntries=[],php=new Set(),styles=new Set(),assets=[];
- const moduleIds=new Set(JSON.parse(fs.readFileSync(path.join(root,'kit.config.json'),'utf8')).modules??[]);
+ const moduleIds=new Set(themeConfig.kitConfig(root).modules??[]);
  for(const item of components){
   const folder=path.join(directory,'components',item.id);
   for(const control of item.controls??[]){
+   if(controlNames.has(control.name))continue;
+   controlNames.add(control.name);
    const name=`control${editorEntries.length}`;
    editorImports.push(`import { ${control.export} as ${name} } from '${relative(generated,path.join(folder,control.file)).replace(/\.tsx?$/,'')}';`);
    editorEntries.push(`${JSON.stringify(control.name)}: ${name}`);

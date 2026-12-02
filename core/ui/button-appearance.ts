@@ -12,7 +12,7 @@ export function buttonClasses(className?: string) {
 }
 
 
-export type ButtonAppearance = { text?: string; style?: string; icon?: string; iconPosition?: 'before' | 'after' };
+export type ButtonAppearance = { width?: number; text?: string; style?: string; icon?: string; iconPosition?: 'before' | 'after' };
 
 export const buttonStyleOptions = [
   { value: '', label: 'Section default' },

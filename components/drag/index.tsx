@@ -1,4 +1,5 @@
 'use client';
+import {SyncedColumn,SyncArea,SyncColumnOwner} from './sync.js';
 import type { CSSProperties } from 'react';
 import { FlowDragEditor } from './editor.js';
 import { flowColumnLayout } from './layout.js';
@@ -14,7 +15,7 @@ import { EditorAction } from '../../core/ui/editor-action.js';
 import { NativeAreaContent } from '../../core/content/areas/render.js';
 import { ContentContext } from '../../core/content/context.js';
 import { resolveMedia as mediaValues } from '../../core/media/values.js';
-import { Children } from 'react';
+import { Children, Fragment } from 'react';
 import { createElement } from 'react';
 import { isValidElement } from 'react';
 import { useCallback } from 'react';
@@ -91,7 +92,7 @@ export function DragEditor({ elements, allow = [], className, buttonPosition = '
   return <div {...props} />;
 }
 
-export function DragView({ name, maxCol: _maxCol, grid: _grid, mobileGrid: _mobileGrid, gap: _gap, allow, buttonPosition, buttonText, children: _children, ...classes }: Classes & AddButton & { name: string; label?: string; maxCol?: number | string; grid?: number; mobileGrid?: number; gap?: number | string; toolbarPosition?: AddButton['buttonPosition']; allow?: string[]; children: ReactNode }) {
+export function DragView({ name, maxCol: _maxCol, grid: _grid, mobileGrid: _mobileGrid, gap: _gap, sync: _sync, allow, buttonPosition, buttonText, children: _children, ...classes }: Classes & AddButton & { name: string; label?: string; maxCol?: number | string; grid?: number; mobileGrid?: number; gap?: number | string; sync?: boolean|string; toolbarPosition?: AddButton['buttonPosition']; allow?: string[]; children: ReactNode }) {
   const className = useClasses(classes);
   const scope = useField(name);
   const { innerBlocks = [] } = useContext(ContentContext);
@@ -113,29 +114,36 @@ export function DragView({ name, maxCol: _maxCol, grid: _grid, mobileGrid: _mobi
         );
       });
   const grid = Number(scope.field.controlOptions?.grid) || 0, maxCol = Number(scope.field.controlOptions?.maxCol) || 2;
-  if (scope.field.controlOptions?.flow) return <div className={['site-flow-drag',grid?'has-grid':'',className].filter(Boolean).join(' ')} style={{'--site-flow-columns':grid||maxCol,'--site-flow-mobile-columns':grid?scope.field.controlOptions?.mobileGrid:undefined,'--site-flow-gap':scope.field.controlOptions?.gap} as CSSProperties}>
-    {innerBlocks.filter(block=>block.name.endsWith('-column')).map((block,index)=>{
-      const palettes:any[]=Array.isArray(scope.field.controlOptions?.palettes)?scope.field.controlOptions.palettes:[];
-      // The first palette is the block default, so saved content may omit it.
+  if (scope.field.controlOptions?.flow) {
+    const options=scope.field.controlOptions, synchronized=Boolean(options.sync),areas=options.syncAreas as {name:string}[]??[];
+    const content=innerBlocks.filter(block=>block.name.endsWith('-column')).map((block,index)=>{
+      const palettes:any[]=Array.isArray(options.palettes)?options.palettes:[];
       const palette=palettes.find(item=>item.name===(block.attrs.palette??palettes[0]?.name));
-      const layout=flowColumnLayout(grid,block.attrs as any,palette,maxCol,COLUMN_BREAKPOINT,[...LAYOUT_BREAKPOINTS],Number(scope.field.controlOptions?.mobileGrid)||grid);
-      return <div key={index} data-vertical-align={block.attrs.verticalAlign??'top'} data-horizontal-align={block.attrs.horizontalAlign??'stretch'} style={layout.style as CSSProperties} className={['site-flow-column',block.attrs.fullRow?'is-full-row':'',...layout.classes,viewClasses(palette ?? {}, false)].filter(Boolean).join(' ')}>{renderBlocks(block.innerBlocks??[])}</div>;
-    })}
-  </div>;
+      const layout=flowColumnLayout(grid,block.attrs as any,palette,maxCol,COLUMN_BREAKPOINT,[...LAYOUT_BREAKPOINTS],Number(options.mobileGrid)||grid);
+      const column=<div data-vertical-align={block.attrs.verticalAlign??'top'} data-horizontal-align={block.attrs.horizontalAlign??'stretch'} style={layout.style as CSSProperties} className={['site-flow-column',block.attrs.fullRow?'is-full-row':'',...layout.classes,viewClasses(palette ?? {}, false)].filter(Boolean).join(' ')}>{renderBlocks(block.innerBlocks??[])}</div>;
+      if(!synchronized)return <Fragment key={index}>{column}</Fragment>;
+      const initialArea=areas.some(area=>area.name===block.attrs.syncArea)?String(block.attrs.syncArea):palette?.syncArea??areas[0]?.name;
+      return <SyncColumnOwner key={String(block.attrs.syncId??index)} group={String(options.sync)} id={String(block.attrs.syncId??index)} area={name} initialArea={initialArea}>
+        <SyncedColumn group={String(options.sync)} column={block.attrs} palette={palette} areas={areas} index={index}>{column}</SyncedColumn>
+      </SyncColumnOwner>;
+    });
+    const props={className:['site-flow-drag',grid?'has-grid':'',className].filter(Boolean).join(' '),style:{'--site-flow-columns':grid||maxCol,'--site-flow-mobile-columns':grid?options.mobileGrid:undefined,'--site-flow-gap':options.gap} as CSSProperties};
+    return synchronized?<SyncArea {...props} group={String(options.sync)} name={name}>{content}</SyncArea>:<div {...props}>{content}</div>;
+  }
   const content=renderBlocks(innerBlocks);
   return className ? <div className={className}>{content}</div> : content;
 }
 
 /**
  * Each child becomes a real Gutenberg block inside the section: toolbar, drag, inserter and List View are native.
- * `allow` adds native blocks to the inserter; blocks already saved stay on the site. Without a class it adds no markup on the site. A section can have one Drag.
+ * `allow` adds native blocks to the inserter; blocks already saved stay on the site. Without a class it adds no markup on the site. Multiple areas share one block pool when they declare the same sync value.
  */
 export const Drag = Object.assign(DragView, {
   kind: 'drag',
-  field: ({ label, children, maxCol, grid, mobileGrid, gap, toolbarPosition, buttonPosition, allow, className }: any) => ({
+  field: ({ label, children, maxCol, grid, mobileGrid, gap, sync, toolbarPosition, buttonPosition, allow, className }: any) => ({
     type: 'custom' as const,
     label: label ?? 'Elements',
     control: 'kit-drag',
-    ...(() => { const definition = dragDefinition(children); return { elements: definition.elements, controlOptions: { toolbarPosition: toolbarPosition ?? buttonPosition ?? 'top right', dragTemplate: definition.template, palettes: definition.palettes, flow: Boolean(maxCol || grid) || definition.palettes.length > 0, grid: Math.min(24, Math.max(0, Math.floor(Number(grid) || 0))), mobileGrid: grid ? flowMobileGrid(Math.min(24, Math.floor(Number(grid))), mobileGrid) : 0, gap: flowGap(gap), maxCol: Math.max(1, Math.floor(Number(maxCol) || 2)), allow: allow ?? [], className } }; })(),
+    ...(() => { const definition = dragDefinition(children); return { elements: definition.elements, controlOptions: { sync, toolbarPosition: toolbarPosition ?? buttonPosition ?? 'top right', dragTemplate: definition.template, palettes: definition.palettes, flow: Boolean(maxCol || grid) || definition.palettes.length > 0, grid: Math.min(24, Math.max(0, Math.floor(Number(grid) || 0))), mobileGrid: grid ? flowMobileGrid(Math.min(24, Math.floor(Number(grid))), mobileGrid) : 0, gap: flowGap(gap), maxCol: Math.max(1, Math.floor(Number(maxCol) || 2)), allow: allow ?? [], className } }; })(),
   }),
 });

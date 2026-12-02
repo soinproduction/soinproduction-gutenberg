@@ -2,8 +2,17 @@
 namespace SiteTheme;
 defined('ABSPATH') || exit;
 
+/** Only host documents and explicitly connected project types use the Kit editor. */
+function editor_post_types(): array {
+    return array_values(array_unique(array_merge(
+        ['page', 'post', SITE_PART_POST_TYPE, 'site_modal'],
+        kit_config()['postTypes'] ?? [],
+        apply_filters('site_editor_post_types', [])
+    )));
+}
+
 add_action('init', function () {
-		foreach ( array_unique( array_merge( [ 'page', 'post', 'service', 'tariff' ], kit_config()['postTypes'] ?? [], apply_filters( 'site_editor_post_types', [] ) ) ) as $type ) {
+		foreach (editor_post_types() as $type) {
 			register_post_meta( $type, 'site_record', [
 				'single'        => true,
 				'type'          => 'object',
@@ -52,17 +61,11 @@ add_action('init', function () {
 			] ) . ';', 'before' );
 	} );
 	add_filter( 'allowed_block_types_all', function ( $allowed, $context ) {
-		if ( empty( $context->post ) || ! in_array( $context->post->post_type, [
-				'page',
-				'post',
-				'service',
-				SITE_PART_POST_TYPE, 'tariff', 'faq', 'review', ...( kit_config()['postTypes'] ?? [] ), ...apply_filters( 'site_editor_post_types', [] )
-			], true ) ) {
+		if ( empty( $context->post ) || ! in_array( $context->post->post_type, editor_post_types(), true ) ) {
 			return $allowed;
 		}
 
 		return array_merge( array_column(component_modules(), 'name'), array_map(fn($section)=>$section['name'].'-element',section_modules()), [
-			'site/booking-form','site/about-eyebrow','site/gallery-column','site/contacts-area','site/contact-details','site/contact-map',
 			'core/buttons',
 			'core/button','core/heading','core/paragraph','core/image','core/group','core/columns','core/column','core/list','core/list-item','core/quote','core/separator','core/spacer'
 		] );

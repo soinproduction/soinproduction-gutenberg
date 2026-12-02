@@ -28,9 +28,9 @@ export function Select({options, value, defaultValue = '', onValueChange, placeh
     <SelectPrimitive.Trigger ref={setTrigger} id={id} aria-label={props['aria-label']} aria-describedby={props['aria-describedby']}
       className={cn('site-select-trigger', className)} data-density={density}>
       <SelectPrimitive.Value placeholder={placeholder ?? options.find(o => o.value === '')?.label} />
-      <SelectPrimitive.Icon asChild><ChevronDown aria-hidden="true" /></SelectPrimitive.Icon>
+      <SelectPrimitive.Icon asChild><ChevronDown className="site-select-chevron" aria-hidden="true" /></SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
-    <SelectPrimitive.Portal container={trigger?.ownerDocument.querySelector<HTMLElement>('.editor-styles-wrapper') ?? trigger?.ownerDocument.body}>
+    <SelectPrimitive.Portal container={(density === 'site' ? trigger?.ownerDocument.querySelector<HTMLElement>('.editor-styles-wrapper') : null) ?? trigger?.ownerDocument.body}>
       <SelectPrimitive.Content className="site-select-menu" data-density={density} position="popper" sideOffset={6} collisionPadding={12}>
         <SelectPrimitive.ScrollUpButton className="site-select-scroll"><ChevronDown className="site-select-up" /></SelectPrimitive.ScrollUpButton>
         <SelectPrimitive.Viewport>

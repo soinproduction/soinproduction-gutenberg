@@ -16,6 +16,7 @@ const breakpoints = (Object.entries(BREAKPOINTS) as [string, number][]).filter((
 export const editorBreakpoints = breakpoints.map(([name]) => name);
 let selected: string | null = null;
 let canvasWidth = 0;
+let defaultLayout = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach(listener => listener());
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
@@ -23,6 +24,19 @@ const subscribe = (listener: () => void) => { listeners.add(listener); return ()
 /** The breakpoint chosen in the header, or null when the canvas fits the window. */
 export function useViewport() {
   return useSyncExternalStore(subscribe, () => selected, () => null);
+}
+
+/** Explicit base-layout editing is separate from the responsive fit-window preview. */
+export function useDefaultLayout() {
+  return useSyncExternalStore(subscribe, () => defaultLayout, () => false);
+}
+export function setDefaultLayout() {
+  preserveViewportAnchor();
+  selected = null;
+  defaultLayout = true;
+  if (wp.data.select('core/editor').getDeviceType() !== 'Desktop') wp.data.dispatch('core/editor').setDeviceType('Desktop');
+  syncCanvas();
+  emit();
 }
 
 /** Width of the editor canvas document, which is what the site's media queries see. */
@@ -70,7 +84,7 @@ function canvasBox() {
 }
 function syncCanvas() {
   let style = document.getElementById('site-viewport-zoom');
-  const width = selected ? BREAKPOINTS[selected as keyof typeof BREAKPOINTS] : 0;
+  const width = defaultLayout ? breakpoints.at(-1)?.[1] ?? 0 : selected ? BREAKPOINTS[selected as keyof typeof BREAKPOINTS] : 0;
   const container = canvasBox()?.parentElement;
   if (!width || !container) return style?.remove();
   const view = getComputedStyle(container);
@@ -146,6 +160,7 @@ export function setViewport(name: string | null) {
   if (name && !(name in BREAKPOINTS)) return;
   preserveViewportAnchor();
   selected = name;
+  defaultLayout = false;
   // Gutenberg's own device preview would size the canvas again.
   if (name && wp.data.select('core/editor').getDeviceType() !== 'Desktop') wp.data.dispatch('core/editor').setDeviceType('Desktop');
   syncCanvas();
@@ -154,6 +169,7 @@ export function setViewport(name: string | null) {
 
 function ViewportBar() {
   const current = useViewport();
+  const baseLayout = useDefaultLayout();
   const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => {
     const attach = () => {
@@ -194,8 +210,9 @@ function ViewportBar() {
     if (container) resize.observe(container);
     // A device picked in Gutenberg's own menu replaces the breakpoint.
     const unsubscribe = wp.data.subscribe(() => {
-      if (selected && wp.data.select('core/editor').getDeviceType() !== 'Desktop') {
+      if ((selected || defaultLayout) && wp.data.select('core/editor').getDeviceType() !== 'Desktop') {
         selected = null;
+        defaultLayout = false;
         syncCanvas();
         emit();
       }
@@ -206,6 +223,7 @@ function ViewportBar() {
   const { Button } = wp.components;
   return createPortal(
     <div className="site-viewport-bar" role="group" aria-label="Site breakpoints">
+      <Button size="compact" icon={<BreakpointIcon value={1360} />} label="Fit window" showTooltip isPressed={!current && !baseLayout} onClick={() => setViewport(null)} />
       {breakpoints.map(([name, width]) => (
         <Button key={name} size="compact" icon={<BreakpointIcon value={width} />} label={`${breakpointLabel(name)} · ${breakpointRange(name)}${current === name ? ' · click again to fit the window' : ''}`} showTooltip isPressed={current === name} onClick={() => setViewport(current === name ? null : name)} />
       ))}

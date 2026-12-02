@@ -1,4 +1,5 @@
 'use client';
+import { ResetButton } from '../../core/editor/reset.js';
 import { OrderedInspectorControls } from '../../core/editor/inspector.js';
 import { ChevronDown } from 'lucide-react';
 import { useId, useState, type KeyboardEvent} from 'react';
@@ -41,8 +42,7 @@ function HeadingSettings({ field, value = {}, setValue, options = {}, controls =
       const valid = key === 'tag' ? isHeadingTag : isHeadingStyle;
       const selected = valid(value[key]) ? value[key] : fallback;
       return <fieldset className="site-heading-setting" key={key}>
-        <legend><span>{label}</span><Button variant="link" disabled={!valid(value[key])}
-          aria-label={`Reset ${label.toLowerCase()} to section default`} onClick={() => select(key, '')}>Reset</Button></legend>
+        <legend><span>{label}</span><ResetButton disabled={!valid(value[key])} label={`Reset ${label.toLowerCase()} to section default`} onClick={() => select(key, '')} /></legend>
         <div className={key === 'tag' ? 'site-heading-options is-tag' : 'site-heading-options'} role="radiogroup" aria-label={label} onKeyDown={event => navigate(event,key)}>
           {choices.map((tag,index) => <Button key={tag} type="button" role="radio" aria-checked={selected === tag}
             tabIndex={selected === tag || (!valid(selected) && index === 0) ? 0 : -1}
@@ -58,3 +58,5 @@ function HeadingSettings({ field, value = {}, setValue, options = {}, controls =
     <div id={id} className="site-item-heading-content" hidden={!open}>{fields}</div>
   </div> : <OrderedInspectorControls><PanelBody title={field.label ?? 'Heading'} initialOpen>{fields}</PanelBody></OrderedInspectorControls>;
 }
+
+export { TextAppearanceControl } from '../../core/editor/appearance.js';

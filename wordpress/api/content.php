@@ -2,18 +2,12 @@
 namespace SiteTheme;
 defined('ABSPATH') || exit;
 
-add_action( 'rest_api_init', function () {
-		register_rest_route( 'site/v1', '/site', [
-			'methods'             => 'GET',
-			'permission_callback' => '__return_true',
-			'callback'            => function () {
+/** Public data never includes the authenticated editor catalogue. */
+function public_site_data(): array {
 				$parts = [];
 				foreach ( published( SITE_PART_POST_TYPE ) as $p ) {
 					$parts[ $p->post_name ] = blocks( $p->post_content );
 				}
-				$settings = studio_options();
-                $tariffs = function_exists(__NAMESPACE__ . '\\Booking\\tariff_records') ? Booking\tariff_records() : [];
-                $settings['plans']=array_map(function($tariff){$plan=$tariff['data'];foreach(['name','note','unit'] as $key)if(isset($plan[$key]))$plan[$key]=wp_strip_all_tags($plan[$key]);$plan['features']=array_map('wp_strip_all_tags',$plan['features']??[]);return $plan;},$tariffs);
 
 				return [
 					'meta' => [
@@ -30,23 +24,31 @@ add_action( 'rest_api_init', function () {
 					'header'   => $parts['header'] ?? [],
 					'footer'   => $parts['footer'] ?? [],
                     'cookies' => $parts['cookies'] ?? [],
-                    'notFound' => ($error_page=get_page_by_path('not-found',OBJECT,'page')) && $error_page->post_status==='publish' ? blocks($error_page->post_content) : [],
-					'settings' => $settings,
                     'archives' => array_map(fn($page)=>['id'=>$page->ID,'url'=>public_path(get_permalink($page))], archive_pages()),
 					'media'    => get_option( 'site_media_map', [] ),
-                    'icons' => \SpIcons\catalogue(),
-					'services' => cards( 'service' ),
-                    'faqs' => collection_records('faq'),
-                    'reviews' => collection_records('review'),
-                    'forms' => function_exists(__NAMESPACE__ . '\\form_records') ? form_records() : [],
-                    'modals' => array_map(__NAMESPACE__ . '\\modal_record',array_values(array_filter(published('site_modal'),fn($p)=>!$p->post_password))),
-                    'bookingModalId' => (int)get_option('site_booking_modal_id'),
+                    'modals' => array_map(fn($post) => ['id' => (int) $post->ID, 'title' => $post->post_title, 'slug' => rawurldecode($post->post_name)], array_values(array_filter(published('site_modal'), fn($post) => !$post->post_password))),
                     'pages' => array_map(fn($p) => ['id'=>$p->ID,'title'=>$p->post_title,'to'=>$p->ID === (int)get_option('page_on_front') ? '/' : public_path(get_permalink($p))], published('page')),
-					'tariffs' => $tariffs,
-					'posts'    => cards( 'post' ),
 					...apply_filters( 'site_public_data', [] )
 				];
-			}
+}
+
+function editor_site_data(): \WP_REST_Response {
+    $response = new \WP_REST_Response(array_merge(public_site_data(), apply_filters('site_editor_data', [])));
+    $response->header('Cache-Control', 'private, no-store');
+    return $response;
+}
+
+
+add_action( 'rest_api_init', function () {
+    register_rest_route('site/v1', '/editor/site', [
+        'methods' => 'GET',
+        'permission_callback' => fn() => current_user_can('edit_posts'),
+        'callback' => __NAMESPACE__ . '\\editor_site_data',
+    ]);
+		register_rest_route( 'site/v1', '/site', [
+			'methods'             => 'GET',
+			'permission_callback' => '__return_true',
+			'callback'            => __NAMESPACE__ . '\\public_site_data'
 		] );
 		register_rest_route( 'site/v1', '/page', [
 			'methods'             => 'GET',

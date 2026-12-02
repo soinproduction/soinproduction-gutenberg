@@ -1,4 +1,5 @@
 'use client';
+import { buttonWidthStyle } from '../ui/button-width.js';
 import { viewClasses, type ViewClasses } from './view-classes.js';
 import { FieldContext, useFieldScope } from './context.js';
 import { addClasses, addStyle, type AddButtonPosition } from '../editor/add-position.js';
@@ -35,6 +36,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type ComponentType,
   type ElementType,
   type ReactNode,
@@ -63,6 +65,7 @@ export type FieldProps = {
   value?: any;
   localized?: boolean | string;
   imageProps?: React.ImgHTMLAttributes<HTMLImageElement>;
+  style?: CSSProperties;
   options?: any;
   as?: ElementType;
   className?: string;
@@ -168,7 +171,7 @@ export function actionUrl(value: any, site: any) {
     ? modal
       ? modalHref(modal)
       : ''
-    : safeUrl(value?.linkId ? recordUrl(site, value.linkId) : value?.url);
+    : safeUrl(value?.linkId ? recordUrl(site, value.linkId) || value?.url : value?.url);
 }
 export function Action({ value, site = {}, className = '' }: any) {
   const url = actionUrl(value, site);
@@ -176,6 +179,7 @@ export function Action({ value, site = {}, className = '' }: any) {
   return (
     <a
       href={url}
+      style={buttonWidthStyle(value.width)}
       className={'wp-block-button__link ' + className}
       data-modal-plan={value.plan || undefined}
     >
@@ -258,7 +262,7 @@ export function renderField(
     case 'icon':
       return value ? (
         <span className={className}>
-          <Icon icon={{ type: value }} />
+          <Icon icon={{ type: value }} color={props.options?.color} />
         </span>
       ) : null;
     case 'wysiwyg':
@@ -278,7 +282,7 @@ export function renderField(
         </div>
       );
     case 'link':
-      return <Action value={value} site={site} className={className} />;
+      return <Action value={props.options?.buttonInner ? {...value,width:100} : value} site={site} className={className} />;
     case 'toggle':
       return value
         ? createElement(Tag, { className }, props.children ?? field.label ?? field.name)
@@ -289,7 +293,7 @@ export function renderField(
       return props.inline ? (
         <>{richNodes(props.value ?? value)}</>
       ) : (
-        createElement(Tag, { className }, richNodes(value))
+        createElement(Tag, { className, style: props.style }, richNodes(value))
       );
     default: {
       const text = props.localized
@@ -386,7 +390,8 @@ export function Repeater({ name, children, className, renderRow, addText, button
   );
   return !scope.edit && loading ? <LoadedCollection pageKey={`list-${root.value.sectionId||id}-${name}`} total={rows.length} perPage={perPage} loading={loading} loadMoreButton={loadMoreButton}>{window=>render(window.offset,window.limit)}</LoadedCollection> : render(offset,limit);
 }
-export function Relationship({ name, children, className, options, perPage, loading, loadMoreButton }: FieldProps & { loadMoreButton?: ButtonAppearance; perPage?: number; loading?: ListLoading }) {
+export type RecordTemplate = ReactNode | ((record: Record<string, any>) => ReactNode);
+export function Relationship({ name, children, className, options, perPage, loading, loadMoreButton }: Omit<FieldProps, 'children'> & { children?: RecordTemplate; loadMoreButton?: ButtonAppearance; perPage?: number; loading?: ListLoading }) {
   const scope = useField(name);
   const library=relationshipRecords(scope.field,scope.site);
   const source=scope.field.controlOptions??{};
@@ -399,16 +404,13 @@ export function Relationship({ name, children, className, options, perPage, load
   };
   const id=useId().replace(/[^a-zA-Z0-9_-]/g,'');
   const root=useFieldScope();
+  const template = (record: Record<string, any>) => typeof children === 'function' ? children(record) : children;
   const render=(offset=0,limit=records.length) => (
     <div {...options?.containerProps} ref={options?.rootRef} style={scope.edit && options?.addStyle ? {...options?.containerProps?.style, position:'relative'} : options?.containerProps?.style} className={className ?? 'grid gap-6 for-small-tablet:grid-cols-3'}>
-      {records.slice(offset,offset+limit).map((record, visibleIndex) => (
-        <RecordContext.Provider
-          key={record.id}
-          value={{ ...record, index:offset+visibleIndex, update: (patch: any, transform?: (data: any) => any) => update(record, patch, transform) }}
-        >
-          {children}
-        </RecordContext.Provider>
-      ))}
+      {records.slice(offset,offset+limit).map((record, visibleIndex) => {
+        const current = { ...record, index:offset+visibleIndex, update: (patch: any, transform?: (data: any) => any) => update(record, patch, transform) };
+        return <RecordContext.Provider key={record.id} value={current}>{template(current)}</RecordContext.Provider>;
+      })}
       {scope.edit &&
         scope.edit({
           name,
@@ -421,7 +423,7 @@ export function Relationship({ name, children, className, options, perPage, load
             // An empty copy of the record's markup gives the add tile the exact card size.
             shape: options?.shape ?? (
               <RecordContext.Provider value={{ index: records.length, title: '', excerpt: '' }}>
-                {children}
+                {template({ index: records.length, title: '', excerpt: '' })}
               </RecordContext.Provider>
             ),
           },

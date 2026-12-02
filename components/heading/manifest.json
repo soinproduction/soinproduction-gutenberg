@@ -6,6 +6,11 @@
       "name": "heading-settings",
       "file": "editor.tsx",
       "export": "HeadingSettingsControl"
+    },
+    {
+      "name": "text-appearance",
+      "file": "editor.tsx",
+      "export": "TextAppearanceControl"
     }
   ]
 }

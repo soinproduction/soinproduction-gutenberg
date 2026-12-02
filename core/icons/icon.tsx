@@ -2,7 +2,7 @@
 import { useSite } from '../content/context.js';
 import { iconMask } from './library.js';
 import { LibraryImage } from '../media/image.js';
-import { lineColor } from '../utils/color.js';
+import { appearanceColor } from '../fields/appearance.js';
 export function Icon({
   icon = { type: 'spark' },
   color,
@@ -20,7 +20,7 @@ export function Icon({
     <span
       aria-hidden="true"
       className="site-marquee-icon flex shrink-0 items-center justify-center text-flame"
-      style={lineColor(color) ? { color: lineColor(color) } : undefined}
+      style={appearanceColor(color) ? { color: appearanceColor(color) } : undefined}
     >
       {mask ? (
         <span

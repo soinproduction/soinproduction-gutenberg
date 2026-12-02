@@ -8,3 +8,7 @@
 .site-select-menu[data-density='admin'] .site-select-option { min-height:2.25rem; gap:.75rem; padding:.5rem .625rem; border-radius:.25rem; }
 .site-select-menu[data-density='admin'] .site-select-option[data-highlighted] { background:var(--sp-ui-accent-soft,#eef2ff); }
 .site-select-menu[data-density='admin'] .site-select-option[data-state='checked'] { color:var(--sp-ui-accent,#3858e9); }
+
+.site-multiselect-menu[data-density='admin'] { max-height:min(22rem,var(--radix-popover-content-available-height)); }
+.site-multiselect-menu[data-density='admin'] .site-multiselect-option:focus-within { background:var(--sp-ui-accent-soft,#eef2ff); }
+.site-multiselect-menu[data-density='admin'] .site-checkbox { width:1rem; height:1rem; min-width:1rem; }
