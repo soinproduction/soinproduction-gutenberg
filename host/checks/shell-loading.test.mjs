@@ -23,7 +23,7 @@ test('an empty modal catalogue renders complete content without an asynchronous 
   const module={exports:{}};new Function('module','exports','require',result.outputFiles[0].text)(module,module.exports,require);
   const {createElement}=require('react'),{renderToStaticMarkup}=require('react-dom/server');
   const html=renderToStaticMarkup(createElement(module.exports.SiteShell,{site:{meta:{title:'Example'},header:[],footer:[],media:{},pages:[],modals:[]}},createElement('h1',null,'Authored page')));
-  assert.match(html,/<main><h1>Authored page<\/h1><\/main>/);
+  assert.match(html,/<main id="main-content" tabindex="-1"><h1>Authored page<\/h1><\/main>/);
   assert.doesNotMatch(html,/Switched to client rendering|Loading|role="dialog"/);
 });
 

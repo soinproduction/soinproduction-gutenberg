@@ -223,13 +223,14 @@ function node(array $node,array $context): string {
   return tag('summary',['class'=>$class],nodes($children,$context).($icon?tag('span',['data-disclosure-icon'=>true],$icon):''));
  case 'Section':if(!empty($p['when'])&&empty($data[$p['when']]))return '';return tag('section',['id'=>$data['sectionId']??null,'class'=>$class,'data-site-section'=>$p['data-site-section']??null,'data-section-motion'=>!empty($p['motion'])?'reveal':null],nodes($children,$context));
  case 'Text':
+  $ariaHidden=array_key_exists('aria-hidden',$p)&&in_array($p['aria-hidden'],[true,false,'true','false'],true)?(($p['aria-hidden']===true||$p['aria-hidden']==='true')?'true':'false'):null;
   $settings=$data['__textStyles'][$p['name']??'']??[];$color=appearance_color($settings['color']??null);$style=$color?'color:'.$color:null;
   $fontSize=$settings['fontSize']??null;if(!is_string($fontSize)||!preg_match('/^[a-z][a-z0-9-]*$/D',$fontSize))$fontSize=$p['fontSize']??null;if(is_string($fontSize)&&preg_match('/^[a-z][a-z0-9-]*$/D',$fontSize))$style=($style?$style.';':'').'font-size:var(--wp--preset--font-size--'.$fontSize.')';
   $decoration=in_array($settings['decoration']??null,['none','line'],true)?$settings['decoration']:($p['decoration']??'none');
-  $text=tag('p',['class'=>$decoration==='line'?'min-w-0':$class,'style'=>$style],inline_rich_text((string)($value??''),$site));
+  $text=tag('p',['class'=>$decoration==='line'?'min-w-0':$class,'style'=>$style,'aria-hidden'=>$decoration==='line'?null:$ariaHidden],inline_rich_text((string)($value??''),$site));
   if($decoration!=='line')return $text;
   $line=appearance_color($settings['decorationColor']??null)??appearance_color($p['decorationColor']??null);
-  return tag('div',['class'=>trim('site-text-decoration flex items-start gap-4 '.$class),'style'=>$style],tag('span',['aria-hidden'=>'true','class'=>'mt-[.8em] h-px w-12 shrink-0 bg-current','style'=>$line?'background-color:'.$line:null],'').$text);
+  return tag('div',['class'=>trim('site-text-decoration flex items-start gap-4 '.$class),'style'=>$style,'aria-hidden'=>$ariaHidden],tag('span',['aria-hidden'=>'true','class'=>'mt-[.8em] h-px w-12 shrink-0 bg-current','style'=>$line?'background-color:'.$line:null],'').$text);
  case 'Heading':
   $valid_tag=static fn($v)=>is_string($v)&&preg_match('/^(?:h[1-6]|p|span)$/D',$v);$valid_style=static fn($v)=>is_string($v)&&preg_match('/^h[1-6]$/D',$v);$settings=$data['__headings'][$p['name']??'']??[];
   $fallback=$valid_tag($p['tag']??null)?$p['tag']:($valid_style('h'.($p['level']??2))?'h'.($p['level']??2):'h2');

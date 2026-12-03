@@ -50,7 +50,7 @@ test('portable PHP Text keeps the same colors, default line and stored opt-out a
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'kit-text-appearance-'));
  try{
   fs.mkdirSync(path.join(temp,'adapters/wordpress'),{recursive:true});fs.mkdirSync(path.join(temp,'generated'));fs.copyFileSync('adapters/wordpress/renderer.php',path.join(temp,'adapters/wordpress/renderer.php'));fs.writeFileSync(path.join(temp,'generated/connections.php'),'<?php return [];');
-  const cases=[{props:{fontSize:'body',className:'body'},data:{description:'Preset'}},{props:{fontSize:'body',className:'custom'},data:{description:'Override',__textStyles:{description:{fontSize:'caption',color:'accent'}}}},{props:{fontSize:'body',className:'body'},data:{description:'Invalid',__textStyles:{description:{fontSize:'bad;display:none'}}}},{props:{className:'body'},data:{description:'Plain'}},{props:{decoration:'line',decorationColor:'accent',className:'body'},data:{description:'Offer'}},{props:{decoration:'line',className:'body'},data:{description:'Custom',__textStyles:{description:{color:'muted',decoration:'none'}}}},{props:{className:'body'},data:{description:'Both',__textStyles:{description:{color:'muted',decoration:'line',decorationColor:'accent'}}}}];
+  const cases=[{props:{'aria-hidden':true,className:'ornament'},data:{description:'Decoration'}},{props:{'aria-hidden':false,className:'content'},data:{description:'Content'}},{props:{'aria-hidden':'true',decoration:'line',className:'ornament'},data:{description:'Ornament'}},{props:{fontSize:'body',className:'body'},data:{description:'Preset'}},{props:{fontSize:'body',className:'custom'},data:{description:'Override',__textStyles:{description:{fontSize:'caption',color:'accent'}}}},{props:{fontSize:'body',className:'body'},data:{description:'Invalid',__textStyles:{description:{fontSize:'bad;display:none'}}}},{props:{className:'body'},data:{description:'Plain'}},{props:{decoration:'line',decorationColor:'accent',className:'body'},data:{description:'Offer'}},{props:{decoration:'line',className:'body'},data:{description:'Custom',__textStyles:{description:{color:'muted',decoration:'none'}}}},{props:{className:'body'},data:{description:'Both',__textStyles:{description:{color:'muted',decoration:'line',decorationColor:'accent'}}}}];
   fs.writeFileSync(path.join(temp,'cases.json'),JSON.stringify(cases));
   const php=`namespace SiteTheme\\Rendering;define('ABSPATH','/');function esc_attr($v){return htmlspecialchars((string)$v,ENT_QUOTES);}function wp_kses_post($v){return $v;}require 'adapters/wordpress/renderer.php';$cases=json_decode(file_get_contents('cases.json'),true);echo json_encode(array_map(fn($c)=>node(['type'=>'Text','props'=>array_merge(['name'=>'description'],$c['props'])],['data'=>$c['data'],'site'=>[]]),$cases));`;
   const output=JSON.parse(execFileSync('php',['-r',php],{cwd:temp,encoding:'utf8'}));cases.forEach((c,i)=>assert.equal(output[i],view(c.data,c.props)));
@@ -181,4 +181,12 @@ test('a fixed global Text scale selects the authored default and resets only an 
   choices=inspect({},'small');assert.deepEqual(choices.map(x=>x['aria-checked']),[true,false,false,false,false]);
   assert.deepEqual(initial,{color:'accent'});
  }finally{configureEditor({textSizes:undefined});globalThis.wp=old;}
+});
+
+
+test('decorative Text can be hidden from assistive technology without hiding editor settings or visible copy',()=>{
+ assert.equal(view({description:'01'},{'aria-hidden':true}),'<p aria-hidden="true">01</p>');
+ assert.match(view({description:'Content'},{'aria-hidden':false}),/aria-hidden="false"/);
+ assert.doesNotMatch(view({description:'Content'}),/aria-hidden/);
+ const html=view({description:'Ornament'},{decoration:'line','aria-hidden':true});assert.match(html,/^<div[^>]*aria-hidden="true"/);
 });

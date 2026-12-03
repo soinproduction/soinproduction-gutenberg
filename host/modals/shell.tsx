@@ -12,7 +12,7 @@ export function SiteShell({ site, record, children, initialModal, chrome = true 
 }) {
   const content = <>
     {chrome && <BlockList blocks={site.header} site={site} record={record} />}
-    <main>{children}</main>
+    <main id="main-content" tabIndex={-1}>{children}</main>
     {chrome && <BlockList blocks={site.footer} site={site} record={record} />}
   </>;
   return <ContentProvider site={site} record={record}>

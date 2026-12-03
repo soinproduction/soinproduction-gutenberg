@@ -1,0 +1,8 @@
+import test from'node:test';import assert from'node:assert/strict';import{buildSync}from'esbuild';import{createRequire}from'node:module';import{execFileSync}from'node:child_process';
+const require=createRequire(import.meta.url),m={exports:{}};const code=buildSync({stdin:{contents:"export {SiteShell} from './host/modals/shell';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'}).outputFiles[0].text;new Function('module','exports','require',code)(m,m.exports,require);const React=require('react'),render=require('react-dom/server').renderToStaticMarkup;
+test('both page shells provide one stable focusable main target before hydration',()=>{
+ const site={header:[],footer:[],modals:[]};
+ for(const chrome of[true,false]){const html=render(React.createElement(m.exports.SiteShell,{site,chrome},React.createElement('h1',null,'Content')));assert.equal((html.match(/id="main-content"/g)??[]).length,1);assert.match(html,/<main id="main-content" tabindex="-1"><h1>Content<\/h1><\/main>/);}
+ const php=`namespace SiteTheme\\Rendering {function layout_part(){return '';}}namespace SiteTheme {define('ABSPATH','/');function wordpress_site(){return [];}function language_attributes(){echo 'lang="en"';}function bloginfo(){echo 'UTF-8';}function wp_head(){}function wp_footer(){}function wp_body_open(){}function body_class(){}function have_posts(){return false;}function esc_html_e($value){echo $value;}require 'wordpress/template.php';}`;
+ const html=execFileSync('php',['-r',php],{encoding:'utf8'});assert.equal((html.match(/id="main-content"/g)??[]).length,1);assert.match(html,/<main id="main-content" tabindex="-1">/);
+});

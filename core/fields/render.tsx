@@ -59,6 +59,7 @@ export type Scope = {
   renderCustomField?: (props: any, scope: any) => ReactNode;
 };
 export type FieldProps = {
+  'aria-hidden'?: boolean | 'true' | 'false';
   name: string | (string | number)[];
   inline?: boolean;
   editor?: boolean;
@@ -293,7 +294,7 @@ export function renderField(
       return props.inline ? (
         <>{richNodes(props.value ?? value)}</>
       ) : (
-        createElement(Tag, { className, style: props.style }, richNodes(value))
+        createElement(Tag, { className, style: props.style, 'aria-hidden': props['aria-hidden'] }, richNodes(value))
       );
     default: {
       const text = props.localized
@@ -301,7 +302,7 @@ export function renderField(
             typeof props.localized === 'string' ? props.localized : undefined
           )
         : String(value ?? '');
-      return props.inline ? <>{text}</> : createElement(Tag, { className }, text);
+      return props.inline ? <>{text}</> : createElement(Tag, { className, 'aria-hidden': props['aria-hidden'] }, text);
     }
   }
 }

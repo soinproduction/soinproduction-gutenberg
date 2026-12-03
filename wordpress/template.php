@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 </head>
 <body <?php body_class(); ?>><?php wp_body_open(); ?>
     <div id="site-header-root"><?php echo Rendering\layout_part( 'header', wordpress_site() ); ?></div>
-    <main id="main-content">
+    <main id="main-content" tabindex="-1">
         <?php if ( have_posts() ):while ( have_posts() ):the_post();
             if ( ! is_singular() ) {
                 echo '<h2><a href="' . esc_url( get_permalink() ) . '">' . esc_html( get_the_title() ) . '</a></h2>';
