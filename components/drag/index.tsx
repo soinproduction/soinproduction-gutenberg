@@ -108,7 +108,7 @@ export function DragView({ name, maxCol: _maxCol, grid: _grid, mobileGrid: _mobi
         if (!element) return null;
         const value = mediaValues(block.attrs.data ?? {}, scope.site?.media);
         return (
-          <FieldScope key={index} schema={element.fields} value={value} site={scope.site} record={scope.record}>
+          <FieldScope key={index} schema={element.fields} value={value} site={scope.site} record={scope.record} Content={scope.Content}>
             {element.markup}
           </FieldScope>
         );
