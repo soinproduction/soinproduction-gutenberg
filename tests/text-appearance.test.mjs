@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {buildSync}from'esbuild';import{createRequire}from'node:module';import{execFileSync}from'node:child_process';import fs from'node:fs';import os from'node:os';import path from'node:path';
 const require=createRequire(import.meta.url),m={exports:{}};
-let fontSizeControls=[];const jsx=require('react/jsx-runtime');const capture=make=>(type,props,key)=>{if(props.label?.props?.children==='Text size'&&typeof props.onChange==='function')fontSizeControls.push(props);return make(type,props,key);};
+let fontSizeControls=[];const jsx=require('react/jsx-runtime');const capture=make=>(type,props,key)=>{if(props.role==='radiogroup'&&props['aria-label']==='Text size')fontSizeControls.push(props);return make(type,props,key);};
 const code=buildSync({stdin:{contents:"export {configureEditor} from './core/editor/environment';export {Text} from './components/text';export {Icon} from './components/icon';export * from './core/fields/appearance';export {FieldScope,renderField} from './core/fields/render';export {ContentProvider} from './core/content/context';export {Palette,TextAppearanceControl,IconAppearanceControl} from './core/editor/appearance';export {elementCatalog,elementVariations} from './host/editor/element-catalog';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'}).outputFiles[0].text;
 new Function('module','exports','require',code)(m,m.exports,id=>id==='react/jsx-runtime'?{...jsx,jsx:capture(jsx.jsx),jsxs:capture(jsx.jsxs)}:require(id));
 const{configureEditor,Text,Icon,FieldScope,ContentProvider,renderField,appearanceColor,updateAppearance,Palette,TextAppearanceControl,IconAppearanceControl,elementCatalog,elementVariations}=m.exports;
@@ -117,9 +117,10 @@ test('Text size inspector uses current theme presets and changes only its own ap
  try{
   const html=render(h(TextAppearanceControl,{field:{label:'Text'},value,setValue:v=>next=v,options:{fontSize:true}}));
   assert.match(html,/Text size/);assert.equal(fontSizeControls.length,1);
-  assert.deepEqual(fontSizeControls[0].options.map(x=>x.value),['','body','caption']);
-  assert.equal(fontSizeControls[0].options[1].label,'Body copy');
-  fontSizeControls[0].onChange('caption');assert.deepEqual(next,{...value,fontSize:'caption'});
+  const options=fontSizeControls[0].children.map(x=>x.props);
+  assert.deepEqual(options.map(x=>x['data-text-size']),['','body','caption']);
+  assert.equal(options[1].children,'Body copy');assert.equal(options[1]['aria-checked'],true);assert.equal(options[1].tabIndex,0);
+  options[2].onClick();assert.deepEqual(next,{...value,fontSize:'caption'});
   buttons.find(b=>b['aria-label']==='Reset text size to section default').onClick();
   assert.deepEqual(next,{...value,fontSize:undefined});assert.equal(value.fontSize,'body');
  }finally{globalThis.wp=old;}
@@ -133,8 +134,32 @@ test('projects can restrict Text sizes without removing theme typography tokens 
  configureEditor({textSizes:{caption:'Small','':'Default',large:'Large',missing:'Unavailable'}});
  try{
   render(h(TextAppearanceControl,{field:{label:'Text'},value,setValue:v=>next=v,options:{fontSize:true}}));
-  assert.deepEqual(fontSizeControls[0].options.filter(option=>!option.disabled),[{value:'caption',label:'Small'},{value:'',label:'Default'},{value:'large',label:'Large'}]);
-  assert.deepEqual(fontSizeControls[0].options.find(option=>option.disabled),{value:'body',label:'Current: Body',disabled:true});
-  fontSizeControls[0].onChange('');assert.deepEqual(next,{fontSize:undefined,color:'accent'});assert.equal(value.fontSize,'body');
+  const options=fontSizeControls[0].children.map(x=>x.props);
+  assert.deepEqual(options.filter(x=>!x.disabled).map(x=>[x['data-text-size'],x.children]),[['caption','Small'],['','Default'],['large','Large']]);
+  const legacy=options.find(x=>x.disabled);assert.equal(legacy.children,'Current: Body');assert.equal(legacy['aria-checked'],true);assert.equal(legacy.tabIndex,-1);
+  options.find(x=>x['data-text-size']==='').onClick();assert.deepEqual(next,{fontSize:undefined,color:'accent'});assert.equal(value.fontSize,'body');
+ }finally{configureEditor({textSizes:undefined});globalThis.wp=old;}
+});
+
+
+test('Text keeps size tiles and collapsed color together, with keyboard selection and independent resets',()=>{
+ const old=globalThis.wp,panels=[],buttons=[];fontSizeControls=[];let next,focused,prevented=0;
+ const value={color:'accent',decoration:'line'};
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[{slug:'small',name:'Small'},{slug:'large',name:'Large'}]]},components:{PanelBody:p=>{panels.push(p);return h('section',null,p.children);},Button:p=>{buttons.push(p);return h('button',{'data-text-size':p['data-text-size'],'aria-label':p['aria-label'],'aria-expanded':p['aria-expanded']},p.children);}}};
+ configureEditor({textSizes:{small:'Small','':'Default',large:'Large'}});
+ try{
+  const html=render(h(TextAppearanceControl,{field:{label:'Text'},value,setValue:v=>next=v,options:{fontSize:true}}));
+  assert.equal(panels.length,1);assert.equal(panels[0].title,'Text');
+  assert.ok(html.indexOf('site-text-size-setting')<html.indexOf('site-text-color-setting'));
+  assert.doesNotMatch(html,/site-field-appearance-panel|site-select|<select|<fieldset class="site-field-color/);
+  assert.equal(buttons.find(x=>x['aria-label']==='Text color settings')['aria-expanded'],false);
+  const group=fontSizeControls[0],options=group.children.map(x=>x.props);assert.deepEqual(options.map(x=>x.tabIndex),[-1,0,-1]);
+  const navigate=(key,current)=>group.onKeyDown({key,target:{closest:()=>({dataset:{textSize:current}})},preventDefault(){prevented++},currentTarget:{querySelectorAll:()=>options.map((_,i)=>({focus(){focused=i}}))}});
+  navigate('ArrowRight','');assert.deepEqual(next,{...value,fontSize:'large'});assert.equal(focused,2);
+  navigate('ArrowRight','large');assert.equal(next.fontSize,'small');assert.equal(focused,0);
+  navigate('End','small');assert.equal(next.fontSize,'large');navigate('Home','large');assert.equal(next.fontSize,'small');
+  assert.equal(prevented,4);navigate('Tab','small');assert.equal(prevented,4);
+  options[1].onClick();assert.deepEqual(next,{...value,fontSize:undefined});
+  const css=fs.readFileSync('admin-ui/editor.css','utf8');assert.match(css,/\.site-text-size-options>\.components-button\{[^}]*text-transform:uppercase/);assert.match(css,/\.site-text-color-setting>span\{[^}]*text-transform:uppercase/);
  }finally{configureEditor({textSizes:undefined});globalThis.wp=old;}
 });

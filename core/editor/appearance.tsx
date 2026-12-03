@@ -1,7 +1,6 @@
 import { editorEnvironment } from './environment.js';
-import { SelectControl } from '../../ui/select.js';
 import { textFontSize } from '../fields/appearance.js';
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { OrderedInspectorControls } from './inspector.js';
 import { EditorAction } from '../ui/editor-action.js';
 import { SettingLabel } from './reset.js';
@@ -51,17 +50,42 @@ function TextSizeControl({ field, value = {}, setValue }: any) {
   const choices: {value: string; label: string; disabled?: boolean}[] = allowed ? Object.entries(allowed).filter(([slug]) => slug === '' || presets.some(preset => preset.slug === slug)).map(([value, label]) => ({ value, label }))
     : [{ value: '', label: 'Section default' }, ...presets.map(preset => ({ value: preset.slug, label: preset.name ?? preset.slug }))];
   if (allowed && selected && !choices.some(choice => choice.value === selected)) choices.push({value: selected, label: 'Current: ' + (presets.find(preset => preset.slug === selected)?.name ?? selected), disabled: true});
-  const fields = <SelectControl label={<SettingLabel onReset={() => setValue({ ...value, fontSize: undefined })}
-    resetDisabled={!selected} resetLabel="Reset text size to section default">Text size</SettingLabel>}
-    value={selected} onChange={fontSize => setValue({ ...value, fontSize: fontSize || undefined })}
-    options={choices} />;
-  return <OrderedInspectorControls order={field.order}><wp.components.PanelBody title="Text" initialOpen>{fields}</wp.components.PanelBody></OrderedInspectorControls>;
+  const select = (fontSize: string) => setValue({ ...value, fontSize: fontSize || undefined });
+  const navigate = (event: KeyboardEvent<HTMLDivElement>) => {
+    const current = (event.target as HTMLElement).closest<HTMLElement>('[data-text-size]');
+    if (!current) return;
+    const enabled = choices.filter(choice => !choice.disabled);
+    if (!enabled.length) return;
+    const index = enabled.findIndex(choice => choice.value === current.dataset.textSize);
+    const target = event.key === 'Home' ? 0 : event.key === 'End' ? enabled.length - 1 :
+      ['ArrowRight', 'ArrowDown'].includes(event.key) ? (index + 1) % enabled.length :
+      ['ArrowLeft', 'ArrowUp'].includes(event.key) ? (index + enabled.length - 1) % enabled.length : null;
+    if (target === null) return;
+    event.preventDefault();
+    select(enabled[target].value);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-text-size]:not(:disabled)')[target]?.focus();
+  };
+  return <fieldset className="site-heading-setting site-text-size-setting">
+    <legend><SettingLabel onReset={() => select('')} resetDisabled={!selected}
+      resetLabel="Reset text size to section default">Text size</SettingLabel></legend>
+    <div className="site-heading-options site-text-size-options" role="radiogroup" aria-label="Text size" onKeyDown={navigate}>
+      {choices.map((choice, index) => <wp.components.Button key={choice.value} type="button" role="radio"
+        aria-checked={selected === choice.value} disabled={choice.disabled}
+        tabIndex={!choice.disabled && (selected === choice.value || (!choices.some(option => !option.disabled && option.value === selected) && index === 0)) ? 0 : -1}
+        data-text-size={choice.value} onClick={() => select(choice.value)}>{choice.label}</wp.components.Button>)}
+    </div>
+  </fieldset>;
 }
 export function TextAppearanceControl(props: any) {
   if (props.options?.itemPanel && !props.controls) return null;
   const { value = {}, setValue } = props;
-  const appearance = <AppearancePanel {...props}><AppearanceColorButton label={`${props.field.label ?? 'Text'} color settings`} value={value.color} onChange={(color: string) => setValue({ ...value, color })} /></AppearancePanel>;
-  return props.options?.fontSize && !props.controls ? <>{appearance}<TextSizeControl {...props} /></> : appearance;
+  const color = <AppearanceColorButton label={`${props.field.label ?? 'Text'} color settings`} value={value.color} onChange={(color: string) => setValue({ ...value, color })} />;
+  return props.options?.fontSize && !props.controls ? <OrderedInspectorControls order={props.field.order}>
+    <wp.components.PanelBody title="Text" initialOpen>
+      <TextSizeControl {...props} />
+      <div className="site-field-appearance site-text-color-setting"><span>Text color</span>{color}</div>
+    </wp.components.PanelBody>
+  </OrderedInspectorControls> : <AppearancePanel {...props}>{color}</AppearancePanel>;
 }
 export function IconAppearanceControl(props: any) {
   if (props.options?.itemPanel && !props.controls) return null;
