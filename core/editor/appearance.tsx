@@ -40,7 +40,7 @@ function AppearancePanel({ field, children, controls, options }: any) {
   const row = <div className="site-field-appearance"><span>{(field.label ?? 'Text') + ' color'}</span>{children}</div>;
   return controls ? row : <OrderedInspectorControls order={field.order}><div className="site-field-appearance-panel">{row}</div></OrderedInspectorControls>;
 }
-function TextSizeControl({ field, value = {}, setValue }: any) {
+function TextSizeControl({ value = {}, setValue }: any) {
   const [configured = []] = wp.blockEditor.useSettings('typography.fontSizes');
   const entries = (Array.isArray(configured) ? configured : Object.values(configured).flat()).filter((preset: any) => textFontSize(preset?.slug));
   const presets = [...new Map(entries.map((preset: any) => [preset.slug, preset])).values()] as any[];
