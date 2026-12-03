@@ -1,5 +1,6 @@
 @import 'tailwindcss' source(none);
 @import '../../core/media/universal/styles.css';
+@import '../../components/archive/styles.css';
 @import '../../modules/forms/frontend/styles.css';
 @source '../../components';
 @source '../../core/ui';
@@ -143,3 +144,5 @@ svg { width:24px; height:24px; flex:none; }
 .demo-category[aria-selected=true] { color: var(--accent-ink); border-color: currentColor; }
 .demo-progress { height: 3px; margin: 12px 0 0; background: var(--rule); }
 .demo-progress-fill { display: block; height: 100%; transform-origin: left; background: var(--accent); }
+
+.demo-render .site-archive-search>label{min-width:0;flex:1}.demo-render .site-archive-search input{width:100%;min-width:0;box-sizing:border-box}.demo-render .site-archive-sort{min-width:0}.demo-render .site-archive-sort button{max-width:100%;white-space:normal}

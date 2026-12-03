@@ -104,10 +104,21 @@ export function buildExample(name, o) {
       element=<Kit.Records name="projects" type="project" className="demo-stack">{target}</Kit.Records>;values={projects:name==='RecordIndex'?[101,102]:[101]};site={...siteFixtures};editor=name==='RecordEdit' && o.editor;
       note=name==='RecordEdit'?'Ссылка существует только в редакторе Gutenberg. Здесь показан её демо-контрол; сайт её не выводит.':`${name} читает текущую запись внутри Records.`;break;
     }
+    case 'Archive': case 'ArchiveFilters': case 'ArchiveSortControl': case 'ArchiveSearch':
+    case 'ArchiveStatus': case 'ArchiveResults': case 'ArchiveReset': case 'ArchivePagination':
+      element=<Kit.Archive name="catalog" type="project" collection="projects" className="demo-stack"
+        filters={[{name:'category',field:'category',label:'Направление',options:[{value:'Архитектура',label:'Архитектура'},{value:'Предметный дизайн',label:'Предметный дизайн'}]}]}
+        defaults={{perPage:1,loading:'pagination',search:true,showSort:true}}
+        labels={{all:'Все',sort:'Порядок',newest:'Сначала новые',oldest:'Сначала старые',title:'По названию А–Я',titleDesc:'По названию Я–А',search:'Поиск',results:'{total} проектов · страница {page} из {pages}',reset:'Сбросить',pages:'Страницы архива',page:'Страница',previous:'Назад',next:'Вперёд',empty:'Проекты не найдены'}}>
+        <Kit.ArchiveFilters /><Kit.ArchiveSortControl /><Kit.ArchiveSearch /><Kit.ArchiveStatus />
+        <Kit.ArchiveResults name="projects"><Kit.Records name="projects" type="project" className="demo-stack"><article className="demo-record"><Kit.RecordImage /><Kit.RecordTitle /><Kit.RecordExcerpt /></article></Kit.Records></Kit.ArchiveResults>
+        <Kit.ArchivePagination /><Kit.ArchiveReset />
+      </Kit.Archive>;
+      values={catalog:{}};site={projects:recordFixtures};note=`${name} работает в общем контексте Archive. Попробуйте фильтр, поиск или следующую страницу; используются только локальные демонстрационные записи.`;break;
     case 'Form':element=<Kit.Form name="contact" className="demo-form" />;values={contact:401};site={...siteFixtures,runtime:{formsEndpoint:new URL('./__preview/forms/',location.href).href}};note='Живая форма модуля forms. Локальный демо-ответ: данные не отправляются и не сохраняются.';break;
     default:throw new Error(`No live preview for ${name}`);
   }
-  const requiredSiteKeys = ['Button','Buttons','Link','Icon'].includes(name) ? ['icons'] : name==='Categories' ? ['taxonomies'] : name==='SocialLinks' ? ['settings'] : name.startsWith('Record') ? ['projects'] : name==='Form' ? ['forms','runtime'] : [];
+  const requiredSiteKeys = ['Button','Buttons','Link','Icon'].includes(name) ? ['icons'] : name==='Categories' ? ['taxonomies'] : name==='SocialLinks' ? ['settings'] : (name.startsWith('Record') || name.startsWith('Archive')) ? ['projects'] : name==='Form' ? ['forms','runtime'] : [];
   site=Object.fromEntries(requiredSiteKeys.filter(key=>site[key]).map(key=>[key,site[key]]));
   const schema=collectFields(element);
   return {element,values,site,innerBlocks,schema,note,editor,code:toJSX(element),module:componentModule[name],enabled:o.enabled!==false};
