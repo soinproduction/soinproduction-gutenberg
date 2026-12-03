@@ -224,6 +224,7 @@ function node(array $node,array $context): string {
  case 'Section':if(!empty($p['when'])&&empty($data[$p['when']]))return '';return tag('section',['id'=>$data['sectionId']??null,'class'=>$class,'data-site-section'=>$p['data-site-section']??null,'data-section-motion'=>!empty($p['motion'])?'reveal':null],nodes($children,$context));
  case 'Text':
   $settings=$data['__textStyles'][$p['name']??'']??[];$color=appearance_color($settings['color']??null);$style=$color?'color:'.$color:null;
+  $fontSize=$settings['fontSize']??null;if(!is_string($fontSize)||!preg_match('/^[a-z][a-z0-9-]*$/D',$fontSize))$fontSize=$p['fontSize']??null;if(is_string($fontSize)&&preg_match('/^[a-z][a-z0-9-]*$/D',$fontSize))$style=($style?$style.';':'').'font-size:var(--wp--preset--font-size--'.$fontSize.')';
   $decoration=in_array($settings['decoration']??null,['none','line'],true)?$settings['decoration']:($p['decoration']??'none');
   $text=tag('p',['class'=>$decoration==='line'?'min-w-0':$class,'style'=>$style],inline_rich_text((string)($value??''),$site));
   if($decoration!=='line')return $text;

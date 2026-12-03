@@ -1,7 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {buildSync}from'esbuild';import{createRequire}from'node:module';import{execFileSync}from'node:child_process';import fs from'node:fs';import os from'node:os';import path from'node:path';
 const require=createRequire(import.meta.url),m={exports:{}};
+let fontSizeControls=[];const jsx=require('react/jsx-runtime');const capture=make=>(type,props,key)=>{if(props.options?.[0]?.label==='Section default'&&typeof props.onChange==='function')fontSizeControls.push(props);return make(type,props,key);};
 const code=buildSync({stdin:{contents:"export {Text} from './components/text';export {Icon} from './components/icon';export * from './core/fields/appearance';export {FieldScope,renderField} from './core/fields/render';export {ContentProvider} from './core/content/context';export {Palette,TextAppearanceControl,IconAppearanceControl} from './core/editor/appearance';export {elementCatalog,elementVariations} from './host/editor/element-catalog';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'}).outputFiles[0].text;
-new Function('module','exports','require',code)(m,m.exports,require);
+new Function('module','exports','require',code)(m,m.exports,id=>id==='react/jsx-runtime'?{...jsx,jsx:capture(jsx.jsx),jsxs:capture(jsx.jsxs)}:require(id));
 const{Text,Icon,FieldScope,ContentProvider,renderField,appearanceColor,updateAppearance,Palette,TextAppearanceControl,IconAppearanceControl,elementCatalog,elementVariations}=m.exports;
 const{createElement:h}=require('react'),render=require('react-dom/server').renderToStaticMarkup;
 function view(data,props={},scope={}){return render(h(FieldScope,{schema:[{name:'description',...Text.field(props)}],value:data,site:{},...scope},h(Text,{name:'description',...props})));}
@@ -49,7 +50,7 @@ test('portable PHP Text keeps the same colors, default line and stored opt-out a
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'kit-text-appearance-'));
  try{
   fs.mkdirSync(path.join(temp,'adapters/wordpress'),{recursive:true});fs.mkdirSync(path.join(temp,'generated'));fs.copyFileSync('adapters/wordpress/renderer.php',path.join(temp,'adapters/wordpress/renderer.php'));fs.writeFileSync(path.join(temp,'generated/connections.php'),'<?php return [];');
-  const cases=[{props:{className:'body'},data:{description:'Plain'}},{props:{decoration:'line',decorationColor:'accent',className:'body'},data:{description:'Offer'}},{props:{decoration:'line',className:'body'},data:{description:'Custom',__textStyles:{description:{color:'muted',decoration:'none'}}}},{props:{className:'body'},data:{description:'Both',__textStyles:{description:{color:'muted',decoration:'line',decorationColor:'accent'}}}}];
+  const cases=[{props:{fontSize:'body',className:'body'},data:{description:'Preset'}},{props:{fontSize:'body',className:'custom'},data:{description:'Override',__textStyles:{description:{fontSize:'caption',color:'accent'}}}},{props:{fontSize:'body',className:'body'},data:{description:'Invalid',__textStyles:{description:{fontSize:'bad;display:none'}}}},{props:{className:'body'},data:{description:'Plain'}},{props:{decoration:'line',decorationColor:'accent',className:'body'},data:{description:'Offer'}},{props:{decoration:'line',className:'body'},data:{description:'Custom',__textStyles:{description:{color:'muted',decoration:'none'}}}},{props:{className:'body'},data:{description:'Both',__textStyles:{description:{color:'muted',decoration:'line',decorationColor:'accent'}}}}];
   fs.writeFileSync(path.join(temp,'cases.json'),JSON.stringify(cases));
   const php=`namespace SiteTheme\\Rendering;define('ABSPATH','/');function esc_attr($v){return htmlspecialchars((string)$v,ENT_QUOTES);}function wp_kses_post($v){return $v;}require 'adapters/wordpress/renderer.php';$cases=json_decode(file_get_contents('cases.json'),true);echo json_encode(array_map(fn($c)=>node(['type'=>'Text','props'=>array_merge(['name'=>'description'],$c['props'])],['data'=>$c['data'],'site'=>[]]),$cases));`;
   const output=JSON.parse(execFileSync('php',['-r',php],{cwd:temp,encoding:'utf8'}));cases.forEach((c,i)=>assert.equal(output[i],view(c.data,c.props)));
@@ -93,5 +94,33 @@ test('color palettes stay unmounted until the field-label action is opened',()=>
   assert.equal(palettes.length,0);assert.equal(toggles.length,1);assert.equal(toggles[0]['aria-label'],'Heading color settings');assert.equal(toggles[0]['aria-expanded'],false);assert.equal(toggles[0]['aria-pressed'],true);assert.equal(changed,false);assert.doesNotMatch(html,/<fieldset|>Reset</);
   toggles.length=0;render(h(TextAppearanceControl,{field:{label:'Description'},controls:true,options:{labelOnly:true},setValue:()=>{}}));
   assert.equal(toggles[0]['aria-pressed'],false);assert.equal(palettes.length,0);
+ }finally{globalThis.wp=old;}
+});
+
+
+test('Text size uses theme presets while default classes and saved rich text remain intact',()=>{
+ const data={description:'Keep <em>rich text</em>',other:42,__textStyles:{other:{color:'accent'}}};
+ const next=updateAppearance(data,'__textStyles','description',{fontSize:'caption',color:'muted',decoration:'line'});
+ assert.equal(next.description,data.description);assert.deepEqual(next.__textStyles.other,data.__textStyles.other);
+ assert.match(view(next,{className:'existing-body'}),/font-size:var\(--wp--preset--font-size--caption\)/);
+ const reset=updateAppearance(next,'__textStyles','description',{...next.__textStyles.description,fontSize:undefined});
+ assert.deepEqual(reset.__textStyles.description,{color:'muted',decoration:'line'});
+ assert.doesNotMatch(view(reset),/font-size:/);assert.match(view(data,{fontSize:'body'}),/font-size:var\(--wp--preset--font-size--body\)/);
+ for(const fontSize of ['14px','body;display:none','url(x)','var(--bad)','<style>'])assert.doesNotMatch(view({...data,__textStyles:{description:{fontSize}}}),/font-size:/);
+});
+
+
+test('Text size inspector uses current theme presets and changes only its own appearance setting',()=>{
+ const old=globalThis.wp,buttons=[];let next;fontSizeControls=[];
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[{default:[{slug:'body',name:'Default body'}],theme:[{slug:'body',name:'Body copy'},{slug:'caption',name:'Caption'},{slug:'bad;css',name:'Invalid'}]}]},components:{PanelBody:({children})=>children,Button:p=>{buttons.push(p);return h('button',null,p.children);}}};
+ const value={fontSize:'body',color:'accent',decoration:'line'};
+ try{
+  const html=render(h(TextAppearanceControl,{field:{label:'Text'},value,setValue:v=>next=v,options:{fontSize:true}}));
+  assert.match(html,/Text size/);assert.equal(fontSizeControls.length,1);
+  assert.deepEqual(fontSizeControls[0].options.map(x=>x.value),['','body','caption']);
+  assert.equal(fontSizeControls[0].options[1].label,'Body copy');
+  fontSizeControls[0].onChange('caption');assert.deepEqual(next,{...value,fontSize:'caption'});
+  buttons.find(b=>b['aria-label']==='Reset text size to section default').onClick();
+  assert.deepEqual(next,{...value,fontSize:undefined});assert.equal(value.fontSize,'body');
  }finally{globalThis.wp=old;}
 });

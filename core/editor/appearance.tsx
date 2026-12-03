@@ -1,3 +1,5 @@
+import { SelectControl } from '../../ui/select.js';
+import { textFontSize } from '../fields/appearance.js';
 import { useId, useRef, useState } from 'react';
 import { OrderedInspectorControls } from './inspector.js';
 import { EditorAction } from '../ui/editor-action.js';
@@ -38,10 +40,23 @@ function AppearancePanel({ field, children, controls, options }: any) {
   const row = <div className="site-field-appearance"><span>{(field.label ?? 'Text') + ' color'}</span>{children}</div>;
   return controls ? row : <OrderedInspectorControls order={field.order}><div className="site-field-appearance-panel">{row}</div></OrderedInspectorControls>;
 }
+function TextSizeControl({ field, value = {}, setValue }: any) {
+  const [configured = []] = wp.blockEditor.useSettings('typography.fontSizes');
+  const entries = (Array.isArray(configured) ? configured : Object.values(configured).flat()).filter((preset: any) => textFontSize(preset?.slug));
+  const presets = [...new Map(entries.map((preset: any) => [preset.slug, preset])).values()] as any[];
+  if (!presets.length) return null;
+  const selected = textFontSize(value.fontSize) ? value.fontSize : '';
+  const fields = <SelectControl label={<SettingLabel onReset={() => setValue({ ...value, fontSize: undefined })}
+    resetDisabled={!selected} resetLabel="Reset text size to section default">Text size</SettingLabel>}
+    value={selected} onChange={fontSize => setValue({ ...value, fontSize: fontSize || undefined })}
+    options={[{ value: '', label: 'Section default' }, ...presets.map((preset: any) => ({ value: preset.slug, label: preset.name ?? preset.slug }))]} />;
+  return <OrderedInspectorControls order={field.order}><wp.components.PanelBody title="Text" initialOpen>{fields}</wp.components.PanelBody></OrderedInspectorControls>;
+}
 export function TextAppearanceControl(props: any) {
   if (props.options?.itemPanel && !props.controls) return null;
   const { value = {}, setValue } = props;
-  return <AppearancePanel {...props}><AppearanceColorButton label={`${props.field.label ?? 'Text'} color settings`} value={value.color} onChange={(color: string) => setValue({ ...value, color })} /></AppearancePanel>;
+  const appearance = <AppearancePanel {...props}><AppearanceColorButton label={`${props.field.label ?? 'Text'} color settings`} value={value.color} onChange={(color: string) => setValue({ ...value, color })} /></AppearancePanel>;
+  return props.options?.fontSize && !props.controls ? <>{appearance}<TextSizeControl {...props} /></> : appearance;
 }
 export function IconAppearanceControl(props: any) {
   if (props.options?.itemPanel && !props.controls) return null;
