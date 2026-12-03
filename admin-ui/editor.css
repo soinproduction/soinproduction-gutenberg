@@ -812,3 +812,5 @@
 .site-text-size-options{grid-template-columns:repeat(3,minmax(0,1fr))}
 .site-text-size-options>.components-button{text-transform:uppercase;font-size:11px;padding:0 4px}
 .site-text-color-setting>span{font-size:11px;font-weight:500;text-transform:uppercase}
+
+.site-text-size-options>.components-button:disabled{grid-column:1/-1}

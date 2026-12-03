@@ -163,3 +163,22 @@ test('Text keeps size tiles and collapsed color together, with keyboard selectio
   const css=fs.readFileSync('admin-ui/editor.css','utf8');assert.match(css,/\.site-text-size-options>\.components-button\{[^}]*text-transform:uppercase/);assert.match(css,/\.site-text-color-setting>span\{[^}]*text-transform:uppercase/);
  }finally{configureEditor({textSizes:undefined});globalThis.wp=old;}
 });
+
+test('a fixed global Text scale selects the authored default and resets only an explicit override',()=>{
+ const old=globalThis.wp,buttons=[];let next;
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[{slug:'small',name:'Small'},{slug:'medium',name:'Medium'},{slug:'large',name:'Large'},{slug:'extra',name:'Extra'},{slug:'display',name:'Display'}]]},components:{PanelBody:p=>p.children,Button:p=>{buttons.push(p);return h('button',null,p.children);}}};
+ configureEditor({textSizes:{small:'14',medium:'18',large:'22',extra:'24',display:'28'}});
+ const inspect=(value,defaultSize)=>{buttons.length=0;fontSizeControls=[];render(h(TextAppearanceControl,{field:{label:'Text'},value,setValue:v=>next=v,options:{fontSize:true,defaults:{fontSize:defaultSize}}}));return fontSizeControls[0].children.map(x=>x.props);};
+ try{
+  const initial={color:'accent'};let choices=inspect(initial,'medium');
+  assert.deepEqual(choices.map(x=>x.children),['14','18','22','24','28']);assert.deepEqual(choices.map(x=>x['aria-checked']),[false,true,false,false,false]);
+  assert.equal(fontSizeControls[0].style.gridTemplateColumns,'repeat(5, minmax(0, 1fr))');
+  assert.equal(buttons.find(x=>x['aria-label']==='Reset text size to section default').disabled,true);
+  choices[0].onClick();assert.deepEqual(next,{...initial,fontSize:'small'});
+  choices=inspect(next,'medium');assert.deepEqual(choices.map(x=>x['aria-checked']),[true,false,false,false,false]);
+  const reset=buttons.find(x=>x['aria-label']==='Reset text size to section default');assert.equal(reset.disabled,false);reset.onClick();assert.deepEqual(next,{color:'accent',fontSize:undefined});
+  choices=inspect(next,'medium');assert.deepEqual(choices.map(x=>x['aria-checked']),[false,true,false,false,false]);
+  choices=inspect({},'small');assert.deepEqual(choices.map(x=>x['aria-checked']),[true,false,false,false,false]);
+  assert.deepEqual(initial,{color:'accent'});
+ }finally{configureEditor({textSizes:undefined});globalThis.wp=old;}
+});

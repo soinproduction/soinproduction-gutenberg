@@ -40,13 +40,15 @@ function AppearancePanel({ field, children, controls, options }: any) {
   const row = <div className="site-field-appearance"><span>{(field.label ?? 'Text') + ' color'}</span>{children}</div>;
   return controls ? row : <OrderedInspectorControls order={field.order}><div className="site-field-appearance-panel">{row}</div></OrderedInspectorControls>;
 }
-function TextSizeControl({ value = {}, setValue }: any) {
+function TextSizeControl({ value = {}, setValue, options = {} }: any) {
   const [configured = []] = wp.blockEditor.useSettings('typography.fontSizes');
   const entries = (Array.isArray(configured) ? configured : Object.values(configured).flat()).filter((preset: any) => textFontSize(preset?.slug));
   const presets = [...new Map(entries.map((preset: any) => [preset.slug, preset])).values()] as any[];
   if (!presets.length) return null;
-  const selected = textFontSize(value.fontSize) ? value.fontSize : '';
+  const override = textFontSize(value.fontSize) ? value.fontSize : '';
   const allowed = editorEnvironment().textSizes;
+  const fallback = textFontSize(options.defaults?.fontSize) ? options.defaults.fontSize : '';
+  const selected = override || (allowed && !Object.hasOwn(allowed, '') ? fallback : '');
   const choices: {value: string; label: string; disabled?: boolean}[] = allowed ? Object.entries(allowed).filter(([slug]) => slug === '' || presets.some(preset => preset.slug === slug)).map(([value, label]) => ({ value, label }))
     : [{ value: '', label: 'Section default' }, ...presets.map(preset => ({ value: preset.slug, label: preset.name ?? preset.slug }))];
   if (allowed && selected && !choices.some(choice => choice.value === selected)) choices.push({value: selected, label: 'Current: ' + (presets.find(preset => preset.slug === selected)?.name ?? selected), disabled: true});
@@ -66,9 +68,10 @@ function TextSizeControl({ value = {}, setValue }: any) {
     event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-text-size]:not(:disabled)')[target]?.focus();
   };
   return <fieldset className="site-heading-setting site-text-size-setting">
-    <legend><SettingLabel onReset={() => select('')} resetDisabled={!selected}
+    <legend><SettingLabel onReset={() => select('')} resetDisabled={!override}
       resetLabel="Reset text size to section default">Text size</SettingLabel></legend>
-    <div className="site-heading-options site-text-size-options" role="radiogroup" aria-label="Text size" onKeyDown={navigate}>
+    <div className="site-heading-options site-text-size-options" role="radiogroup" aria-label="Text size" onKeyDown={navigate}
+      style={{ gridTemplateColumns: `repeat(${Math.min(choices.length, 5)}, minmax(0, 1fr))` }}>
       {choices.map((choice, index) => <wp.components.Button key={choice.value} type="button" role="radio"
         aria-checked={selected === choice.value} disabled={choice.disabled}
         tabIndex={!choice.disabled && (selected === choice.value || (!choices.some(option => !option.disabled && option.value === selected) && index === 0)) ? 0 : -1}
