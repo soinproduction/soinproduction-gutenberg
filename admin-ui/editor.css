@@ -297,10 +297,9 @@
 /* Small contextual controls keep their own compact scale. */
 .sp-media-control {
   --sp-media-border: var(--sp-ui-border);
-  border-radius: var(--sp-ui-radius);
   color: var(--sp-ui-ink);
-  background: var(--sp-ui-surface);
-  box-shadow: var(--sp-ui-shadow);
+  background: transparent;
+  box-shadow: none;
 }
 .sp-media-control .sp-media-tabs {
   background: #f0f0f0;
@@ -614,7 +613,8 @@
   font: 500 11px/1.4 system-ui, sans-serif;
   color: #1e1e1e;
 }
-.site-field-rich-control > span {
+.site-field-rich-control > span,
+.site-field-control-heading > span {
   text-transform: uppercase;
 }
 .site-field-rich-control > .block-editor-rich-text__editable {

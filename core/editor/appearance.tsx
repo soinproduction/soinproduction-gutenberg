@@ -1,5 +1,6 @@
-import { useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { OrderedInspectorControls } from './inspector.js';
+import { EditorAction } from '../ui/editor-action.js';
 import { SettingLabel } from './reset.js';
 declare const wp: any;
 export function Palette({ label, value, onChange }: any) {
@@ -16,15 +17,33 @@ export function Palette({ label, value, onChange }: any) {
     <wp.components.ColorPalette colors={colors} value={selected} disableCustomColors clearable={false} onChange={(color: string | undefined) => onChange(colors.find((item: any) => item.color === color)?.slug ?? '')} />
   </fieldset>;
 }
-function AppearancePanel({ field, children, controls }: any) {
-  return controls ? <div className="site-field-appearance">{children}</div> : <OrderedInspectorControls order={field.order}><wp.components.PanelBody title={(field.label ?? 'Text') + ' appearance'} initialOpen>{children}</wp.components.PanelBody></OrderedInspectorControls>;
+/** A field-label disclosure; the palette participates in the inspector layout. */
+export function AppearanceColorButton({ label, paletteLabel = 'Text color', value, onChange }: any) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const trigger = useRef<HTMLDivElement>(null);
+  return <>
+    <div ref={trigger} className="site-appearance-toggle"><EditorAction action="style" label={label}
+      aria-expanded={open} aria-controls={id} aria-pressed={Boolean(value)} onClick={() => setOpen(current => !current)} /></div>
+    <div id={id} className="site-appearance-disclosure" hidden={!open} onKeyDown={event => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault(); event.stopPropagation(); setOpen(false);
+      trigger.current?.querySelector('button')?.focus({ preventScroll: true });
+    }}>{open && <Palette label={paletteLabel} value={value} onChange={onChange} />}</div>
+  </>;
+}
+
+function AppearancePanel({ field, children, controls, options }: any) {
+  if (options?.labelOnly) return children;
+  const row = <div className="site-field-appearance"><span>{(field.label ?? 'Text') + ' color'}</span>{children}</div>;
+  return controls ? row : <OrderedInspectorControls order={field.order}><div className="site-field-appearance-panel">{row}</div></OrderedInspectorControls>;
 }
 export function TextAppearanceControl(props: any) {
   if (props.options?.itemPanel && !props.controls) return null;
   const { value = {}, setValue } = props;
-  return <AppearancePanel {...props}><Palette label="Text color" value={value.color} onChange={(color: string) => setValue({ ...value, color })} /></AppearancePanel>;
+  return <AppearancePanel {...props}><AppearanceColorButton label={`${props.field.label ?? 'Text'} color settings`} value={value.color} onChange={(color: string) => setValue({ ...value, color })} /></AppearancePanel>;
 }
 export function IconAppearanceControl(props: any) {
   if (props.options?.itemPanel && !props.controls) return null;
-  return <AppearancePanel {...props}><Palette label="Icon color" value={props.value} onChange={props.setValue} /></AppearancePanel>;
+  return <AppearancePanel {...props}><AppearanceColorButton label={`${props.field.label ?? 'Icon'} color settings`} paletteLabel="Icon color" value={props.value} onChange={props.setValue} /></AppearancePanel>;
 }

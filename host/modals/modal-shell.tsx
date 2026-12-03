@@ -1,5 +1,6 @@
 'use client';
-import { ModalContext } from '../../modules/modals/context';
+import { ModalContext, ModalPresentationContext } from '../../modules/modals/context';
+import { BookingContext } from '../../components/buttons/implementation/booking';
 import { modalFromUrl, modalUrl } from '../../modules/modals/links';
 import { parseModal } from '../cms/contract.js';
 import type { CmsSite, CmsModal } from '../cms/contract.js';
@@ -17,6 +18,7 @@ export default function ModalShell({
 }) {
   const [open, setOpen] = useState(Boolean(initialModal));
   const [modalId, setModalId] = useState<number | undefined>(initialModal);
+  const [selectedPlan, setSelectedPlan] = useState<string | undefined>();
   const [freshModal, setFreshModal] = useState<CmsModal | null>(null),
     [loading, setLoading] = useState(false),
     [unavailable, setUnavailable] = useState(false);
@@ -26,10 +28,11 @@ export default function ModalShell({
       ? freshModal
       : (site.modals ?? []).find((m) => m.id === modalId);
   const openModal = useCallback(
-    async (id: number, _plan?: string, writeUrl = true) => {
+    async (id: number, plan?: string, writeUrl = true) => {
       if (!(site.modals ?? []).some((m) => m.id === id)) return;
       const request = ++sequence.current;
       setModalId(id);
+      setSelectedPlan(plan);
       setLoading(true);
       setUnavailable(false);
       setOpen(true);
@@ -45,7 +48,8 @@ export default function ModalShell({
           const url = modalUrl(current);
           const previous = window.location.pathname + window.location.search + window.location.hash;
           if (previous !== url)
-            window.history.pushState({ siteModal: true, returnTo: previous }, '', url);
+            window.history.pushState({ siteModal: true, returnTo: previous, siteModalPlan: plan }, '', url);
+          else window.history.replaceState({ ...window.history.state, siteModalPlan: plan }, '', url);
         }
       } catch {
         if (sequence.current === request) setUnavailable(true);
@@ -87,6 +91,10 @@ export default function ModalShell({
   return (
     <>
       <ModalContext.Provider value={openModal}>
+        <BookingContext.Provider value={plan => {
+          const id = Number(site.bookingModalId);
+          if ((site.modals ?? []).some(modal => modal.id === id)) void openModal(id, plan);
+        }}>
         <div
           onClickCapture={(event) => {
             const anchor = (event.target as HTMLElement).closest('a');
@@ -104,16 +112,19 @@ export default function ModalShell({
             const match = modalFromUrl(href, site.modals);
             if (match) {
               event.preventDefault();
-              void openModal(match.modal.id, match.plan);
+              void openModal(match.modal.id, anchor.dataset.modalPlan || match.plan);
             }
           }}
         >
           {children}
         </div>
+        </BookingContext.Provider>
         {modalId !== undefined && (
           <Suspense fallback={open ? <p role="status">Loading…</p> : null}>
-            <ModalDialog open={open} onOpenChange={close} modal={modal}
-              brand={site.meta?.title ?? ''} loading={loading} unavailable={unavailable} />
+            <ModalPresentationContext.Provider value={{ inModal: true, plan: selectedPlan }}>
+              <ModalDialog open={open} onOpenChange={close} modal={modal}
+                brand={site.meta?.title ?? ''} loading={loading} unavailable={unavailable} />
+            </ModalPresentationContext.Provider>
           </Suspense>
         )}
       </ModalContext.Provider>

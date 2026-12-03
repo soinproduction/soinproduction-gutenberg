@@ -89,7 +89,7 @@ test('heading button groups keep tag and style independent, show the selection a
 
 test('button resets clear persisted overrides through the Heading editor integration',()=>{
  const original=globalThis.wp,captured=[];
- globalThis.wp={blockEditor:{InspectorControls:({children})=>children},components:{PanelBody:({children})=>children,Button:props=>{captured.push(props);return h('button',null,props.children);}}};
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[]]},components:{ColorPalette:()=>null,PanelBody:({children})=>children,Button:props=>{captured.push(props);return h('button',null,props.children);}}};
  try{
   const data={title:'Keep the text',__headings:{title:{tag:'span',textStyle:'h2'},other:{tag:'h4'}}};
   let next;
@@ -120,4 +120,17 @@ test('heading groups support arrows and Home/End with roving focus',()=>{
 
 test('unselected repeater headings do not add duplicate Inspector panels',()=>{
  assert.equal(render(h(HeadingSettingsControl,{field:{label:'Row heading'},options:{itemPanel:true,itemFocusKey:'row-0'},setValue:()=>{}})), '');
+});
+
+
+test('standalone Heading keeps its visible color palette with tag/style settings and preserves appearance metadata',()=>{
+ const old=globalThis.wp,panels=[],palettes=[],controls=[];let next;
+ const data={title:'Keep <em>this</em>',__headings:{title:{tag:'h3',textStyle:'h1'}},__textStyles:{title:{color:'accent',decoration:'line'},other:{color:'muted'}}};
+ view({},data,{onChange:v=>next=v,edit:props=>{if(props.field.type==='custom')controls.push(props);return null;}});
+ assert.equal(controls.length,1);assert.equal(controls[0].field.control,'heading-settings');
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[{slug:'accent',name:'Accent',color:'#ff6600'}]]},components:{PanelBody:p=>{panels.push(p);return p.children;},Button:({children})=>h('button',null,children),ColorPalette:p=>{palettes.push(p);return h('div',null,'Visible palette');}}};
+ try{
+  const html=render(h(HeadingSettingsControl,controls[0]));assert.equal(panels.length,1);assert.equal(panels[0].title,'Heading');assert.match(html,/Visible palette/);assert.doesNotMatch(html,/site-appearance-toggle|site-appearance-disclosure/);
+  assert.equal(palettes[0].value,'#ff6600');palettes[0].onChange(undefined);assert.deepEqual(next,{...data,__textStyles:{title:{decoration:'line'},other:{color:'muted'}}});
+ }finally{globalThis.wp=old;}
 });

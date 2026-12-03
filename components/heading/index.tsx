@@ -14,14 +14,13 @@ export function HeadingView({ name, label, level = 2, tag, textStyle, className 
   const heading = resolveHeading(stored, { level, tag, textStyle });
   const appearance = scope.value.__textStyles?.[name] ?? {};
   return <>
-    {field.edit && field.edit({ name, field: { name, order: field.field.order, type: 'custom', control: 'text-appearance', label: label ?? field.field.label ?? 'Heading' }, value: appearance, setValue: next => scope.onChange?.(updateAppearance(scope.value, '__textStyles', name, next)), site: scope.site })}
     {field.edit && field.edit({
       name,
       field: { name, order: field.field.order, type: 'custom', control: 'heading-settings', label: label ?? field.field.label ?? 'Heading' },
       value: stored ?? {},
       setValue: (next) => scope.onChange?.(updateHeadingSettings(scope.value, name, next)),
       site: scope.site,
-      options: { defaults },
+      options: { defaults, appearance, setAppearance: (next: any) => scope.onChange?.(updateAppearance(scope.value, '__textStyles', name, next)) },
     })}
     <Field name={name} style={{ color: appearanceColor(appearance.color) }} as={heading.tag} className={[heading.textStyle, className].filter(Boolean).join(' ') || undefined} />
   </>;

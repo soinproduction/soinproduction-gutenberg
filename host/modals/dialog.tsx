@@ -11,7 +11,7 @@ export default function ModalDialog({open, onOpenChange, modal, brand, loading, 
   brand: string; loading: boolean; unavailable: boolean;
 }) {
   return <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="max-h-[92dvh] w-[calc(100%-2.4rem)] max-w-2xl overflow-y-auto [scrollbar-gutter:stable] p-5 for-mobile:p-8">
+    <DialogContent className="max-h-[92dvh] w-[calc(100%-2.4rem)] max-w-2xl has-[.site-booking]:max-w-5xl has-[.site-booking-widget-skeleton]:max-w-5xl overflow-y-auto [scrollbar-gutter:stable] p-5 for-mobile:p-8">
       <DialogTitle>{modal?.title || 'Dialog'}</DialogTitle>
       <DialogDescription>{brand}</DialogDescription>
       {loading ? <p role="status" className="py-8">Loading…</p>

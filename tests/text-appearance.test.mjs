@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {buildSync}from'esbuild';import{createRequire}from'node:module';import{execFileSync}from'node:child_process';import fs from'node:fs';import os from'node:os';import path from'node:path';
 const require=createRequire(import.meta.url),m={exports:{}};
-const code=buildSync({stdin:{contents:"export {Text} from './components/text';export {Icon} from './components/icon';export * from './core/fields/appearance';export {FieldScope,renderField} from './core/fields/render';export {ContentProvider} from './core/content/context';export {TextAppearanceControl,IconAppearanceControl} from './core/editor/appearance';export {elementCatalog,elementVariations} from './host/editor/element-catalog';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'}).outputFiles[0].text;
+const code=buildSync({stdin:{contents:"export {Text} from './components/text';export {Icon} from './components/icon';export * from './core/fields/appearance';export {FieldScope,renderField} from './core/fields/render';export {ContentProvider} from './core/content/context';export {Palette,TextAppearanceControl,IconAppearanceControl} from './core/editor/appearance';export {elementCatalog,elementVariations} from './host/editor/element-catalog';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'}).outputFiles[0].text;
 new Function('module','exports','require',code)(m,m.exports,require);
-const{Text,Icon,FieldScope,ContentProvider,renderField,appearanceColor,updateAppearance,TextAppearanceControl,IconAppearanceControl,elementCatalog,elementVariations}=m.exports;
+const{Text,Icon,FieldScope,ContentProvider,renderField,appearanceColor,updateAppearance,Palette,TextAppearanceControl,IconAppearanceControl,elementCatalog,elementVariations}=m.exports;
 const{createElement:h}=require('react'),render=require('react-dom/server').renderToStaticMarkup;
 function view(data,props={},scope={}){return render(h(FieldScope,{schema:[{name:'description',...Text.field(props)}],value:data,site:{},...scope},h(Text,{name:'description',...props})));}
 test('Text preserves its string content and section classes until appearance is configured',()=>{
@@ -30,11 +30,12 @@ test('editor updates appearance metadata rather than replacing text and field da
 });
 test('appearance controls use the configured palette, keep legacy decoration out of the palette UI and expose independent icon color',()=>{
  const old=globalThis.wp,colors=[{slug:'accent',name:'Accent',color:'#ff6600'},{slug:'muted',name:'Muted',color:'#777777'}];let palettes=[],select,next;
- globalThis.wp={blockEditor:{useSettings:()=>[colors],InspectorControls:({children})=>children},components:{PanelBody:({children})=>children,ColorPalette:p=>{palettes.push(p);return null;},SelectControl:p=>{select=p;return null;},Button:({children})=>h('button',null,children)}};
+ globalThis.wp={blockEditor:{useSettings:()=>[colors],InspectorControls:({children})=>children},components:{Dropdown:({renderContent})=>renderContent(),PanelBody:({children})=>children,ColorPalette:p=>{palettes.push(p);return null;},SelectControl:p=>{select=p;return null;},Button:({children})=>h('button',null,children)}};
  try{
-  render(h(TextAppearanceControl,{field:{label:'Description'},value:{color:'muted',decoration:'line'},setValue:v=>next=v}));
+  const control=TextAppearanceControl({field:{label:'Description'},value:{color:'muted',decoration:'line'},setValue:v=>next=v}).props.children.props;
+  render(h(Palette,{label:'Text color',value:control.value,onChange:control.onChange}));
   assert.equal(palettes[0].value,'#777777');assert.equal(palettes[0].disableCustomColors,true);assert.equal(select,undefined);palettes[0].onChange('#ff6600');assert.equal(next.color,'accent');assert.equal(next.decoration,'line');
-  palettes=[];render(h(IconAppearanceControl,{field:{label:'Icon'},value:'accent',setValue:v=>next=v}));assert.equal(palettes[0].value,'#ff6600');palettes[0].onChange(undefined);assert.equal(next,'');
+  palettes=[];const icon=IconAppearanceControl({field:{label:'Icon'},value:'accent',setValue:v=>next=v}).props.children.props;render(h(Palette,{label:'Icon color',value:icon.value,onChange:icon.onChange}));assert.equal(palettes[0].value,'#ff6600');palettes[0].onChange(undefined);assert.equal(next,'');
   assert.equal(render(h(TextAppearanceControl,{field:{label:'Row'},options:{itemPanel:true},setValue:()=>{}})),'');
  }finally{globalThis.wp=old;}
 });
@@ -69,11 +70,28 @@ test('hidden duplicate variations retain existing element names and labels',()=>
 
 test('color reset uses the shared label action and retains unrelated appearance settings',()=>{
  const old=globalThis.wp,buttons=[],palettes=[];let next;
- globalThis.wp={blockEditor:{useSettings:()=>[[{slug:'accent',name:'Accent',color:'#ff6600'}]],InspectorControls:({children})=>children},components:{PanelBody:({children})=>children,ColorPalette:p=>{palettes.push(p);return null;},Button:p=>{buttons.push(p);return h('button',null,p.children);}}};
+ globalThis.wp={blockEditor:{useSettings:()=>[[{slug:'accent',name:'Accent',color:'#ff6600'}]],InspectorControls:({children})=>children},components:{Dropdown:({renderContent})=>renderContent(),PanelBody:({children})=>children,ColorPalette:p=>{palettes.push(p);return null;},Button:p=>{buttons.push(p);return h('button',null,p.children);}}};
  try{
-  const html=render(h(TextAppearanceControl,{field:{label:'Description'},value:{color:'accent',decoration:'line'},setValue:v=>next=v}));
+  const control=TextAppearanceControl({field:{label:'Description'},value:{color:'accent',decoration:'line'},setValue:v=>next=v}).props.children.props;
+  const html=render(h(Palette,{label:'Text color',value:control.value,onChange:control.onChange}));
   assert.equal(buttons.length,1);assert.equal(buttons[0].children,'Reset');assert.equal(buttons[0]['aria-label'],'Reset text color to default');assert.equal(buttons[0].disabled,false);assert.equal(palettes[0].clearable,false);assert.doesNotMatch(html,/Reset appearance|Clear/);
   buttons[0].onClick();assert.deepEqual(next,{color:'',decoration:'line'});
-  buttons.length=0;render(h(IconAppearanceControl,{field:{label:'Icon'},value:'',setValue:()=>{}}));assert.equal(buttons[0].disabled,true);
+  buttons.length=0;render(h(Palette,{label:'Icon color',value:'',onChange:()=>{}}));assert.equal(buttons[0].disabled,true);
+ }finally{globalThis.wp=old;}
+});
+
+
+test('color palettes stay unmounted until the field-label action is opened',()=>{
+ const old=globalThis.wp,toggles=[],palettes=[];let changed=false;
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[]]},components:{
+  Dropdown:({renderToggle})=>renderToggle({isOpen:false,onToggle:()=>{}}),
+  Button:p=>{toggles.push(p);return h('button',{'aria-label':p['aria-label'],'aria-expanded':p['aria-expanded']},p.children);},
+  ColorPalette:p=>{palettes.push(p);return null;}
+ }};
+ try{
+  const html=render(h(TextAppearanceControl,{field:{label:'Heading'},value:{color:'accent'},setValue:()=>{changed=true;}}));
+  assert.equal(palettes.length,0);assert.equal(toggles.length,1);assert.equal(toggles[0]['aria-label'],'Heading color settings');assert.equal(toggles[0]['aria-expanded'],false);assert.equal(toggles[0]['aria-pressed'],true);assert.equal(changed,false);assert.doesNotMatch(html,/<fieldset|>Reset</);
+  toggles.length=0;render(h(TextAppearanceControl,{field:{label:'Description'},controls:true,options:{labelOnly:true},setValue:()=>{}}));
+  assert.equal(toggles[0]['aria-pressed'],false);assert.equal(palettes.length,0);
  }finally{globalThis.wp=old;}
 });

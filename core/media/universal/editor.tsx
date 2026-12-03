@@ -1,11 +1,21 @@
-'use client';
-import { MediaSelectAction } from '../../editor/media-select-action.js';
-import { VideoInheritance, useVideoDefaults } from '../../editor/video-inheritance.js';
-import { rememberMedia } from '../../editor/media.js';
-import { mediaWithDefaults } from './model.js';
-import { SelectControl } from '../../../ui/select.js';
-import { useState } from 'react';
-import { Image, Video, Monitor, Tablet, Smartphone, Trash2 } from 'lucide-react';
+"use client";
+import { EditorAction } from "../../ui/editor-action.js";
+import { UniversalMedia } from "./component.js";
+import {
+  editorMediaIds,
+  editorMediaValue,
+  editorMediaDefaultPosterIds,
+  type EditorMediaFiles,
+} from "./editor-value.js";
+import {
+  VideoInheritance,
+  useVideoDefaults,
+} from "../../editor/video-inheritance.js";
+import { rememberMedia } from "../../editor/media.js";
+import { mediaWithDefaults } from "./model.js";
+import { SelectControl } from "../../../ui/select.js";
+import { useState } from "react";
+import { Image, Monitor, Tablet, Smartphone } from "lucide-react";
 import {
   emptyMedia,
   providerId,
@@ -14,114 +24,167 @@ import {
   type MediaVariant,
   type MediaSource,
   type MediaDisplay,
-} from './model.js';
+} from "./model.js";
 declare const wp: any;
 const sources: Record<MediaSource, string> = {
-  library: 'Media library',
-  youtube: 'YouTube',
-  vimeo: 'Vimeo',
+  library: "Media library",
+  youtube: "YouTube",
+  vimeo: "Vimeo",
 };
 const displays: Record<MediaDisplay, string> = {
-  inline: 'Inline',
-  popup: 'Popup',
+  inline: "On page",
+  popup: "In modal",
 };
 export function MediaEditor({
   value,
   onChange,
   options = {},
-  label = 'Media',
+  label = "Media",
+  previewOnly = false,
+  className,
 }: {
   value?: MediaValue;
   onChange: (value: MediaValue) => void;
   options?: MediaOptions;
   label?: string;
+  previewOnly?: boolean;
+  className?: string;
 }) {
-  const [device, setDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
-  const base = value?.kind === 'sp-media' ? value : emptyMedia();
+  const [device, setDevice] = useState<"desktop" | "tablet" | "mobile">(
+    "desktop",
+  );
+  const base = value?.kind === "sp-media" ? value : emptyMedia();
   const responsive = !!options.responsive;
   const desktopValue: MediaVariant =
     base.desktop ??
     Object.fromEntries(
-      Object.entries(base).filter(([key]) => !['kind', 'desktop', 'tablet', 'mobile'].includes(key))
+      Object.entries(base).filter(
+        ([key]) => !["kind", "desktop", "tablet", "mobile"].includes(key),
+      ),
     );
   const variant: MediaVariant = responsive
-    ? base[device] ?? (device === 'desktop' ? desktopValue : {})
+    ? base[device] ?? (device === "desktop" ? desktopValue : {})
     : base;
-  const defaults=useVideoDefaults(variant.attachment_id,variant.url,variant.library_defaults);
-  const effective=mediaWithDefaults(variant,defaults);
+  const defaults = useVideoDefaults(
+    variant.attachment_id,
+    variant.url,
+    variant.library_defaults,
+  );
+  const ids = editorMediaIds(base);
+  const files: EditorMediaFiles = wp.data.useSelect(
+    (select: any) => {
+      const core = select("core");
+      const result: EditorMediaFiles = Object.fromEntries(
+        ids.map((id) => [id, core.getMedia(id)]),
+      );
+      for (const id of editorMediaDefaultPosterIds(result))
+        result[id] = core.getMedia(id);
+      return result;
+    },
+    [ids.join(",")],
+  );
+  const resolved = editorMediaValue(base, files);
+  const resolvedVariant = responsive
+    ? resolved[device] ??
+      (device === "desktop" ? resolved.desktop ?? resolved : {})
+    : resolved;
+  const effective = mediaWithDefaults(resolvedVariant, {
+    ...defaults,
+    ...resolvedVariant.library_defaults,
+  });
   const update = (patch: Partial<MediaVariant>) => {
     const next = { ...variant, ...patch };
-    if (!availableSources.includes(next.source ?? 'library')) next.source = availableSources[0];
-    if (!availableDisplays.includes(next.display ?? 'inline')) next.display = availableDisplays[0];
+    if (!availableSources.includes(next.source ?? "library"))
+      next.source = availableSources[0];
+    if (!availableDisplays.includes(next.display ?? "inline"))
+      next.display = availableDisplays[0];
     onChange(
       responsive
         ? {
-            kind: 'sp-media',
+            kind: "sp-media",
             desktop: desktopValue,
             tablet: base.tablet,
             mobile: base.mobile,
             [device]: next,
           }
-        : { ...base, ...next }
+        : { ...base, ...next },
     );
   };
   const reset = () => {
     if (responsive) {
-      const next = { ...base, kind: 'sp-media' as const, desktop: desktopValue };
+      const next = {
+        ...base,
+        kind: "sp-media" as const,
+        desktop: desktopValue,
+      };
       delete next[device];
-      if (device === 'desktop') next.desktop = {};
+      if (device === "desktop") next.desktop = {};
       onChange(next);
     } else onChange(emptyMedia());
   };
-  const source = variant.source ?? 'library',
-    display = variant.display ?? options.displays?.[0] ?? 'inline';
+  const source = variant.source ?? "library",
+    display = variant.display ?? options.displays?.[0] ?? "inline";
   const availableSources = options.sources?.length
     ? options.sources
     : (Object.keys(sources) as MediaSource[]);
   const availableDisplays = options.displays?.length
     ? options.displays
     : (Object.keys(displays) as MediaDisplay[]);
-  const currentSource = availableSources.includes(source) ? source : availableSources[0];
-  const isVideo = currentSource !== 'library' || variant.media_type === 'video';
-  const { Button, TextControl, ToggleControl, } = wp.components;
+  const currentSource = availableSources.includes(source)
+    ? source
+    : availableSources[0];
+  const isVideo =
+    currentSource !== "library" || effective.media_type === "video";
+  const { TextControl, ToggleControl } = wp.components;
   const { MediaUpload, MediaUploadCheck } = wp.blockEditor;
   const select = (poster = false) => (
     <MediaUploadCheck>
       <MediaUpload
-        allowedTypes={poster ? ['image'] : ['image', 'video']}
+        allowedTypes={poster ? ["image"] : ["image", "video"]}
         value={poster ? variant.poster_id : variant.attachment_id}
-        onSelect={(asset: any) => { rememberMedia(asset);wp.data.dispatch('core').invalidateResolution('getMedia',[asset.id]);
+        onSelect={(asset: any) => {
+          rememberMedia(asset);
+          wp.data.dispatch("core").invalidateResolution("getMedia", [asset.id]);
           update(
             poster
               ? { poster_id: asset.id, poster_url: asset.url }
               : {
-                  source: 'library',
-                  ...(asset.id!==variant.attachment_id?{inherit_playback:true,inherit_poster:true}:{}),
-                  library_defaults:asset.site_video_defaults,
+                  source: "library",
+                  ...(asset.id !== variant.attachment_id
+                    ? { inherit_playback: true, inherit_poster: true }
+                    : {}),
+                  library_defaults: asset.site_video_defaults,
                   attachment_id: asset.id,
                   url: asset.url,
-                  media_type: asset.type === 'video' ? 'video' : 'image',
+                  media_type: asset.type === "video" ? "video" : "image",
                   mime_type: asset.mime,
-                  alt: asset.alt ?? '',
-                  title: asset.title ?? '',
-                }
-          );}
-        }
+                  alt: asset.alt ?? "",
+                  title: asset.title ?? "",
+                },
+          );
+        }}
         render={({ open }: any) => (
-          <MediaSelectAction selected={Boolean(poster ? variant.poster_id || variant.poster_url : variant.attachment_id || variant.url)} kind={poster ? 'cover' : 'media'} onClick={open} />
+          <EditorAction
+            action="image"
+            label={
+              variant.attachment_id || variant.url
+                ? "Replace media"
+                : "Select media"
+            }
+            onClick={open}
+          >
+            {variant.attachment_id || variant.url
+              ? "Replace media"
+              : "Select media"}
+          </EditorAction>
         )}
       />
     </MediaUploadCheck>
   );
+  if (previewOnly)
+    return <UniversalMedia value={resolved} editor className={className} />;
   return (
-    <div className="sp-media-control">
-      <div className="sp-media-control-heading">
-        <strong>{label}</strong>
-        <span>
-          <Image size={16} />
-          <Video size={16} />
-        </span>
-      </div>
+    <div className="sp-media-control" role="group" aria-label={label}>
       {responsive && (
         <div
           className="sp-media-tabs sp-media-device-tabs"
@@ -130,9 +193,9 @@ export function MediaEditor({
         >
           {(
             [
-              ['desktop', Monitor],
-              ['tablet', Tablet],
-              ['mobile', Smartphone],
+              ["desktop", Monitor],
+              ["tablet", Tablet],
+              ["mobile", Smartphone],
             ] as const
           ).map(([name, Icon]) => (
             <button
@@ -149,66 +212,67 @@ export function MediaEditor({
           ))}
         </div>
       )}
-      {responsive && device !== 'desktop' && !base[device]?.url && (
+      {responsive && device !== "desktop" && !base[device]?.url && (
         <p className="sp-media-help">
           Inherits the nearest wider screen until you choose separate media.
         </p>
       )}
-      <div className="sp-media-tabs" role="group" aria-label="Media source">
-        {availableSources.map((item) => (
-          <button
-            type="button"
-            key={item}
-            aria-pressed={currentSource === item}
-            onClick={() =>
-              update({
-                source: item,
-                attachment_id: 0,
-                url: '',
-                media_type: item === 'library' ? undefined : 'embed',
-              })
+      <SelectControl
+        label="Source"
+        value={currentSource}
+        options={availableSources.map((value) => ({
+          value,
+          label: sources[value],
+        }))}
+        onChange={(source) =>
+          update({
+            source: source as MediaSource,
+            attachment_id: 0,
+            url: "",
+            media_type: source === "library" ? undefined : "embed",
+          })
+        }
+      />
+      {currentSource === "library" ? (
+        <>
+          <div
+            className={
+              "sp-media-control-preview" + (!effective.url ? " is-empty" : "")
             }
           >
-            {sources[item]}
-          </button>
-        ))}
-      </div>
-      {currentSource === 'library' ? (
-        <>
-          <div className="sp-media-control-preview">
-            {variant.url ? (
-              variant.media_type === 'video' ? (
+            {effective.url ? (
+              effective.media_type === "video" ? (
                 <video
-                  src={variant.url}
+                  src={effective.url}
                   poster={effective.poster_url}
                   muted
                   controls
                   preload="metadata"
                 />
               ) : (
-                <img src={variant.url} alt={variant.alt ?? ''} />
+                <img src={effective.url} alt={variant.alt ?? ""} />
               )
             ) : (
               <span>
-                <Image size={28} />
-                Image or video from your media library
+                <Image size={20} aria-hidden="true" />
+                Choose an image or video
               </span>
             )}
           </div>
           <div className="sp-media-control-actions">
             {select()}
-            <Button
-              icon={<Trash2 size={16} />}
-              label="Remove media"
-              isDestructive
-              onClick={reset}
-              disabled={!variant.url}
-            />
+            {variant.attachment_id || variant.url ? (
+              <EditorAction
+                action="remove"
+                label="Remove media"
+                onClick={reset}
+              />
+            ) : null}
           </div>
-          {variant.media_type === 'image' && (
+          {effective.media_type === "image" && (
             <TextControl
               label="Alternative text"
-              value={variant.alt ?? ''}
+              value={variant.alt ?? ""}
               onChange={(alt: string) => update({ alt })}
             />
           )}
@@ -216,15 +280,17 @@ export function MediaEditor({
       ) : (
         <>
           <TextControl
-            label={sources[currentSource] + ' URL'}
+            label={sources[currentSource] + " URL"}
             type="url"
             placeholder={
-              currentSource === 'youtube'
-                ? 'https://www.youtube.com/watch?v=…'
-                : 'https://vimeo.com/…'
+              currentSource === "youtube"
+                ? "https://www.youtube.com/watch?v=…"
+                : "https://vimeo.com/…"
             }
-            value={variant.url ?? ''}
-            onChange={(url: string) => update({ source: currentSource, url, media_type: 'embed' })}
+            value={variant.url ?? ""}
+            onChange={(url: string) =>
+              update({ source: currentSource, url, media_type: "embed" })
+            }
           />
           {variant.url && !providerId(variant.url, currentSource) && (
             <p className="sp-media-error">
@@ -233,36 +299,50 @@ export function MediaEditor({
           )}
           <TextControl
             label="Accessible title"
-            value={variant.title ?? ''}
+            value={variant.title ?? ""}
             onChange={(title: string) => update({ title })}
           />
         </>
       )}
       <SelectControl
-        label="Display"
-        value={availableDisplays.includes(display) ? display : availableDisplays[0]}
-        options={availableDisplays.map((value) => ({ value, label: displays[value] }))}
-        onChange={(display: string) => update({ display: display as MediaDisplay })}
+        label="Open"
+        value={
+          availableDisplays.includes(display) ? display : availableDisplays[0]
+        }
+        options={availableDisplays.map((value) => ({
+          value,
+          label: displays[value],
+        }))}
+        onChange={(display: string) =>
+          update({ display: display as MediaDisplay })
+        }
       />
       {isVideo && (
         <>
-          <VideoInheritance value={variant} defaults={defaults} onChange={update} library={currentSource==='library'} />
+          <VideoInheritance
+            value={resolvedVariant}
+            defaults={{ ...defaults, ...resolvedVariant.library_defaults }}
+            onChange={update}
+            library={currentSource === "library"}
+          />
           <details className="sp-media-advanced">
             <summary>Playback settings</summary>
-            {(
-              [
-                ['playsinline', 'Play inline on mobile'],
-                ['custom_play', 'Custom play button'],
-              ] as const
-            ).map(([key, label]) => (
-              <ToggleControl
-                key={key}
-                label={label}
-                checked={variant[key] ?? ['controls', 'playsinline', 'custom_play'].includes(key)}
-                onChange={(checked: boolean) => update({ [key]: checked })}
-              />
-            ))}
-            <p className="sp-media-help">Browsers usually require muted video for autoplay.</p>
+            {([["playsinline", "Play inline on mobile"]] as const).map(
+              ([key, label]) => (
+                <ToggleControl
+                  key={key}
+                  label={label}
+                  checked={
+                    variant[key] ??
+                    ["controls", "playsinline", "custom_play"].includes(key)
+                  }
+                  onChange={(checked: boolean) => update({ [key]: checked })}
+                />
+              ),
+            )}
+            <p className="sp-media-help">
+              Browsers usually require muted video for autoplay.
+            </p>
           </details>
         </>
       )}

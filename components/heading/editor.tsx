@@ -1,4 +1,5 @@
 'use client';
+import { Palette } from '../../core/editor/appearance.js';
 import { ResetButton } from '../../core/editor/reset.js';
 import { OrderedInspectorControls } from '../../core/editor/inspector.js';
 import { ChevronDown } from 'lucide-react';
@@ -50,6 +51,7 @@ function HeadingSettings({ field, value = {}, setValue, options = {}, controls =
         </div>
       </fieldset>;
     })}
+    {!controls && options.setAppearance && <Palette label="Text color" value={options.appearance?.color} onChange={(color: string) => options.setAppearance({ ...options.appearance, color })} />}
   </>;
   return controls ? <div className="site-item-heading-settings">
     <Button className="site-item-heading-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(current => !current)}>

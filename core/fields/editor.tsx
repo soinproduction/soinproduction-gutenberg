@@ -194,7 +194,14 @@ function LinkControls({ value = {}, setValue, site = {}, textLabel = 'Button tex
 function FieldControls({ schema, value, onChange, site }: any) {
   return (
     <div className="site-field-controls">
-      {orderedFields<FieldDefinition>(schema).map((field: FieldDefinition) => (
+      {orderedFields<FieldDefinition>(schema).map((field: FieldDefinition) => {
+        const textAppearance = Boolean(field.controlOptions?.textAppearanceDefaults);
+        const appearance = (textAppearance || Boolean(field.controlOptions?.iconAppearance)) && <FieldEditor controls name={field.name}
+          field={{name:field.name,type:'custom',control:field.type==='icon'?'icon-appearance':'text-appearance',label:labelOf(field)}}
+          value={field.type==='icon'?value.__iconColors?.[field.name]??'':value.__textStyles?.[field.name]??{}}
+          setValue={next=>onChange(updateAppearance(value,field.type==='icon'?'__iconColors':'__textStyles',field.name,next))}
+          options={{defaults:field.controlOptions?.textAppearanceDefaults,labelOnly:textAppearance}} site={site}/>;
+        return (
         <div key={field.name} className="site-item-field" data-field-name={field.name}>
         {['custom', 'media', 'link'].includes(field.type) && <strong className="site-item-field-label">{labelOf(field)}</strong>}
         <FieldEditor
@@ -202,15 +209,12 @@ function FieldControls({ schema, value, onChange, site }: any) {
           controls
           name={field.name}
           field={field}
+          options={textAppearance ? {labelAction:appearance} : undefined}
           value={value[field.name]}
           setValue={(next) => onChange({ ...value, [field.name]: next })}
           site={site}
         />
-        {(Boolean(field.controlOptions?.textAppearanceDefaults)||Boolean(field.controlOptions?.iconAppearance))&&<FieldEditor controls name={field.name}
-          field={{name:field.name,type:'custom',control:field.type==='icon'?'icon-appearance':'text-appearance',label:labelOf(field)}}
-          value={field.type==='icon'?value.__iconColors?.[field.name]??'':value.__textStyles?.[field.name]??{}}
-          setValue={next=>onChange(updateAppearance(value,field.type==='icon'?'__iconColors':'__textStyles',field.name,next))}
-          options={{defaults:field.controlOptions?.textAppearanceDefaults}} site={site}/>}
+        {!textAppearance && appearance}
         {Boolean(field.controlOptions?.headingDefaults) && <FieldEditor
           controls
           name={field.name}
@@ -221,7 +225,7 @@ function FieldControls({ schema, value, onChange, site }: any) {
           options={{defaults: field.controlOptions?.headingDefaults}}
         />}
         </div>
-      ))}
+      );})}
     </div>
   );
 }
@@ -294,6 +298,9 @@ function FieldEditorView(props: Props) {
   const { field, setValue, site, controls = false } = props;
   const value = props.value ?? emptyValues([field])[field.name],
     label = labelOf(field);
+  const labelAction = props.options?.labelAction;
+  const heading = <div className="site-field-control-heading"><span>{label}</span>{labelAction}</div>;
+  const labeledControl = (control: any) => labelAction ? <div className="site-field-labeled-control">{heading}{control}</div> : control;
   const { RichText } = wp.blockEditor;
   const { TextControl, TextareaControl, ToggleControl, PanelBody, ColorPalette } = wp.components;
   const inspector = (children: any) => (
@@ -512,6 +519,7 @@ function FieldEditorView(props: Props) {
         tagName={controls ? 'div' : props.inline ? 'span' : props.as ?? field.tag ?? 'div'}
         className={props.className ?? (props.inline ? 'site-inline-text' : undefined)}
         value={value}
+        aria-label={label}
         style={props.style}
         placeholder={field.placeholder ?? label + '…'}
         allowedFormats={[
@@ -525,10 +533,10 @@ function FieldEditorView(props: Props) {
       />
     );
     return controls ? (
-      <label className="site-field-rich-control">
-        <span>{label}</span>
+      <div className="site-field-rich-control">
+        {heading}
         {input}
-      </label>
+      </div>
     ) : (
       input
     );
@@ -612,7 +620,7 @@ function FieldEditorView(props: Props) {
     ) : (
       <>
         {!props.nested && !field.settings && inspector(picker)}
-        {renderField(field, value, site, { ...props, editor: true })}
+        <MediaEditor label={label} value={value} onChange={setValue} options={field.media} previewOnly className={props.className} />
       </>
     );
   }
@@ -685,7 +693,7 @@ function FieldEditorView(props: Props) {
       </fieldset>
     );
   if (field.type === 'textarea')
-    return <TextareaControl label={label} value={value} onChange={setValue} />;
+    return labeledControl(<TextareaControl label={label} hideLabelFromVision={Boolean(labelAction)} value={value} onChange={setValue} />);
   if (field.type === 'number' && props.inline)
     return (
       <input
@@ -712,7 +720,7 @@ function FieldEditorView(props: Props) {
       />
     );
   return controls ? (
-    <TextControl label={label} value={value} onChange={setValue} />
+    labeledControl(<TextControl label={label} hideLabelFromVision={Boolean(labelAction)} value={value} onChange={setValue} />)
   ) : (
     <RichText
       tagName={props.as ?? field.tag ?? 'span'}
