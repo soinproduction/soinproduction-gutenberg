@@ -8,6 +8,8 @@ export type LinkRecord = {
   key?: string;
 };
 export type EditorEnvironment = {
+  /** Text size choices by theme preset slug; an empty key retains the section default. */
+  textSizes?: Record<string, string>;
   adminUrl?: string;
   renderCustomField?: (props: any, scope: any) => ReactNode;
   media?: () => MediaLibrary;

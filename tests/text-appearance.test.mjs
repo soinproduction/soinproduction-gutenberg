@@ -1,9 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {buildSync}from'esbuild';import{createRequire}from'node:module';import{execFileSync}from'node:child_process';import fs from'node:fs';import os from'node:os';import path from'node:path';
 const require=createRequire(import.meta.url),m={exports:{}};
-let fontSizeControls=[];const jsx=require('react/jsx-runtime');const capture=make=>(type,props,key)=>{if(props.options?.[0]?.label==='Section default'&&typeof props.onChange==='function')fontSizeControls.push(props);return make(type,props,key);};
-const code=buildSync({stdin:{contents:"export {Text} from './components/text';export {Icon} from './components/icon';export * from './core/fields/appearance';export {FieldScope,renderField} from './core/fields/render';export {ContentProvider} from './core/content/context';export {Palette,TextAppearanceControl,IconAppearanceControl} from './core/editor/appearance';export {elementCatalog,elementVariations} from './host/editor/element-catalog';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'}).outputFiles[0].text;
+let fontSizeControls=[];const jsx=require('react/jsx-runtime');const capture=make=>(type,props,key)=>{if(props.label?.props?.children==='Text size'&&typeof props.onChange==='function')fontSizeControls.push(props);return make(type,props,key);};
+const code=buildSync({stdin:{contents:"export {configureEditor} from './core/editor/environment';export {Text} from './components/text';export {Icon} from './components/icon';export * from './core/fields/appearance';export {FieldScope,renderField} from './core/fields/render';export {ContentProvider} from './core/content/context';export {Palette,TextAppearanceControl,IconAppearanceControl} from './core/editor/appearance';export {elementCatalog,elementVariations} from './host/editor/element-catalog';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'}).outputFiles[0].text;
 new Function('module','exports','require',code)(m,m.exports,id=>id==='react/jsx-runtime'?{...jsx,jsx:capture(jsx.jsx),jsxs:capture(jsx.jsxs)}:require(id));
-const{Text,Icon,FieldScope,ContentProvider,renderField,appearanceColor,updateAppearance,Palette,TextAppearanceControl,IconAppearanceControl,elementCatalog,elementVariations}=m.exports;
+const{configureEditor,Text,Icon,FieldScope,ContentProvider,renderField,appearanceColor,updateAppearance,Palette,TextAppearanceControl,IconAppearanceControl,elementCatalog,elementVariations}=m.exports;
 const{createElement:h}=require('react'),render=require('react-dom/server').renderToStaticMarkup;
 function view(data,props={},scope={}){return render(h(FieldScope,{schema:[{name:'description',...Text.field(props)}],value:data,site:{},...scope},h(Text,{name:'description',...props})));}
 test('Text preserves its string content and section classes until appearance is configured',()=>{
@@ -123,4 +123,18 @@ test('Text size inspector uses current theme presets and changes only its own ap
   buttons.find(b=>b['aria-label']==='Reset text size to section default').onClick();
   assert.deepEqual(next,{...value,fontSize:undefined});assert.equal(value.fontSize,'body');
  }finally{globalThis.wp=old;}
+});
+
+
+test('projects can restrict Text sizes without removing theme typography tokens or saved overrides',()=>{
+ const old=globalThis.wp;fontSizeControls=[];
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[{slug:'caption',name:'Caption'},{slug:'body',name:'Body'},{slug:'large',name:'Large'},{slug:'display',name:'Display'}]]},components:{PanelBody:({children})=>children,Button:p=>h('button',null,p.children)}};
+ let next;const value={fontSize:'body',color:'accent'};
+ configureEditor({textSizes:{caption:'Small','':'Default',large:'Large',missing:'Unavailable'}});
+ try{
+  render(h(TextAppearanceControl,{field:{label:'Text'},value,setValue:v=>next=v,options:{fontSize:true}}));
+  assert.deepEqual(fontSizeControls[0].options.filter(option=>!option.disabled),[{value:'caption',label:'Small'},{value:'',label:'Default'},{value:'large',label:'Large'}]);
+  assert.deepEqual(fontSizeControls[0].options.find(option=>option.disabled),{value:'body',label:'Current: Body',disabled:true});
+  fontSizeControls[0].onChange('');assert.deepEqual(next,{fontSize:undefined,color:'accent'});assert.equal(value.fontSize,'body');
+ }finally{configureEditor({textSizes:undefined});globalThis.wp=old;}
 });

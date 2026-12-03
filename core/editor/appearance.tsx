@@ -1,3 +1,4 @@
+import { editorEnvironment } from './environment.js';
 import { SelectControl } from '../../ui/select.js';
 import { textFontSize } from '../fields/appearance.js';
 import { useId, useRef, useState } from 'react';
@@ -46,10 +47,14 @@ function TextSizeControl({ field, value = {}, setValue }: any) {
   const presets = [...new Map(entries.map((preset: any) => [preset.slug, preset])).values()] as any[];
   if (!presets.length) return null;
   const selected = textFontSize(value.fontSize) ? value.fontSize : '';
+  const allowed = editorEnvironment().textSizes;
+  const choices: {value: string; label: string; disabled?: boolean}[] = allowed ? Object.entries(allowed).filter(([slug]) => slug === '' || presets.some(preset => preset.slug === slug)).map(([value, label]) => ({ value, label }))
+    : [{ value: '', label: 'Section default' }, ...presets.map(preset => ({ value: preset.slug, label: preset.name ?? preset.slug }))];
+  if (allowed && selected && !choices.some(choice => choice.value === selected)) choices.push({value: selected, label: 'Current: ' + (presets.find(preset => preset.slug === selected)?.name ?? selected), disabled: true});
   const fields = <SelectControl label={<SettingLabel onReset={() => setValue({ ...value, fontSize: undefined })}
     resetDisabled={!selected} resetLabel="Reset text size to section default">Text size</SettingLabel>}
     value={selected} onChange={fontSize => setValue({ ...value, fontSize: fontSize || undefined })}
-    options={[{ value: '', label: 'Section default' }, ...presets.map((preset: any) => ({ value: preset.slug, label: preset.name ?? preset.slug }))]} />;
+    options={choices} />;
   return <OrderedInspectorControls order={field.order}><wp.components.PanelBody title="Text" initialOpen>{fields}</wp.components.PanelBody></OrderedInspectorControls>;
 }
 export function TextAppearanceControl(props: any) {
