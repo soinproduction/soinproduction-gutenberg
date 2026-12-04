@@ -119,6 +119,16 @@
   margin-left: 0 !important;
   margin-right: 0 !important;
 }
+/* Gutenberg's 40vh append area belongs after editable content, not after a site footer preview. */
+.site-page-canvas.editor-styles-wrapper::after,
+.site-page-canvas .editor-styles-wrapper::after {
+  content: none;
+  display: none;
+}
+.site-page-title > .components-base-control {
+  width: 100%;
+  margin-bottom: 0;
+}
 /* Page metadata is edited in the document aside, outside the site canvas. */
 .site-page-title-in-aside .editor-visual-editor__post-title-wrapper {
   display: none;

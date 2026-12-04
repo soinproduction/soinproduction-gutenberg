@@ -18,7 +18,7 @@ function fixture(type, title, hasPanel = true) {
       useSelect: callback => callback(() => ({getCurrentPostType: () => state.type, getEditedPostAttribute: key => state[key]})),
       dispatch: store => { assert.equal(store, 'core/editor'); return {editPost: patch => { edits.push(patch); Object.assign(state, patch); }}; },
     },
-    editor: hasPanel ? {PluginDocumentSettingPanel: props => h('aside', {'aria-label': props.title}, props.children)} : {},
+    editor: hasPanel ? {PluginPostStatusInfo: props => h('aside', null, props.children)} : {},
     components: {TextControl: props => { control = props; return h('input', {'aria-label': props.label, value: props.value, readOnly: true}); }},
   };
   globalThis.wp = wpFixture;
@@ -34,8 +34,9 @@ function fixture(type, title, hasPanel = true) {
 
 test('page title remains accessible in the aside before site preview data loads', () => {
   const result = fixture('page', 'Studio & ideas');
-  assert.match(result.html, /<aside aria-label="Page title">/);
-  assert.match(result.html, /aria-label="Title"/);
+  assert.match(result.html, /<aside>/);
+  assert.doesNotMatch(result.html, /<button/);
+  assert.match(result.html, /aria-label="Page title"/);
   assert.equal(result.control.value, 'Studio & ideas');
   assert.deepEqual(result.edits, []);
   result.change('Updated page name');
@@ -45,6 +46,6 @@ test('page title remains accessible in the aside before site preview data loads'
 test('page title relocation does not add a duplicate control to other post types', () => {
   assert.equal(fixture('post', 'Article').html, '');
 });
-test('older editor builds without the document panel retain the native title fallback', () => {
+test('older editor builds without the document metadata slot retain the native title fallback', () => {
   assert.equal(fixture('page', 'Studio', false).html, '');
 });

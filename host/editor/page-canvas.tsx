@@ -17,8 +17,9 @@ export function registerPageCanvas(useSiteData: () => any) {
                 }),
                 []
             );
-            const TitlePanel = wp.editor?.PluginDocumentSettingPanel;
-            const titleInAside = isPage && Boolean(TitlePanel);
+            const TitleSlot = wp.editor?.PluginPostStatusInfo;
+            const titleInAside = isPage && Boolean(TitleSlot);
+            const [titleTarget, setTitleTarget] = useState<HTMLElement | null>(null);
             const [targets, setTargets] = useState<{ header: HTMLElement; footer: HTMLElement } | null>(
                 null
             );
@@ -26,7 +27,28 @@ export function registerPageCanvas(useSiteData: () => any) {
                 if (!isPage) return;
                 const observers = new Map<Document, MutationObserver>();
                 let mounts: { header: HTMLElement; footer: HTMLElement } | null = null;
+                let titleMount: HTMLElement | null = null;
+                const syncTitle = () => {
+                    const summary = document.querySelector('.editor-post-summary');
+                    const anchor = summary?.querySelector('.editor-post-featured-image') ??
+                        summary?.querySelector('.editor-post-card-panel');
+                    if (!titleInAside || !anchor) {
+                        if (titleMount) {
+                            titleMount.remove();
+                            titleMount = null;
+                            setTitleTarget(null);
+                        }
+                        return;
+                    }
+                    if (!titleMount) {
+                        titleMount = document.createElement('div');
+                        titleMount.className = 'site-page-title site-control-scope';
+                        setTitleTarget(titleMount);
+                    }
+                    if (anchor.nextElementSibling !== titleMount) anchor.after(titleMount);
+                };
                 const sync = () => {
+                    syncTitle();
                     const docs = [document];
                     for (const iframe of document.querySelectorAll('iframe')) {
                         try {
@@ -72,6 +94,8 @@ export function registerPageCanvas(useSiteData: () => any) {
                     });
                     mounts?.header.remove();
                     mounts?.footer.remove();
+                    titleMount?.remove();
+                    setTitleTarget(null);
                     setTargets(null);
                 };
             }, [isPage, titleInAside]);
@@ -91,16 +115,18 @@ export function registerPageCanvas(useSiteData: () => any) {
                     <BlockList blocks={resolved[part] ?? []} site={resolved}/>
                 </div>
             );
+            const titleControl = (
+                <wp.components.TextControl
+                    label="Page title"
+                    value={title}
+                    onChange={(value: string) => wp.data.dispatch('core/editor').editPost({title: value})}
+                />
+            );
             return (
                 <>
-                    {titleInAside && (
-                        <TitlePanel name="site-page-title" title="Page title" className="site-control-scope">
-                            <wp.components.TextControl
-                                label="Title"
-                                value={title}
-                                onChange={(value: string) => wp.data.dispatch('core/editor').editPost({title: value})}
-                            />
-                        </TitlePanel>
+                    {titleInAside && (titleTarget
+                        ? createPortal(titleControl, titleTarget)
+                        : <TitleSlot className="site-page-title site-control-scope">{titleControl}</TitleSlot>
                     )}
                     {site && targets && createPortal(preview('header'), targets.header)}
                     {site && targets && createPortal(preview('footer'), targets.footer)}
