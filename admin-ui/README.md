@@ -46,3 +46,14 @@ The booking module uses Russian UI at the user's explicit request.
 Popover positions follow their anchors during page/dialog scrolling and resize; an offscreen anchor closes its popover. List scrolling remains independent. Time fields without an hourly step provide separate 24-hour and 00–59 minute columns plus a Done action, while `step=3600` retains whole-hour choices.
 
 Floating card actions use `--site-card-tools-inset` (20px by default) from the top and right edges. Apply this consistently to list items, media/background controls and record controls. Text button tools and column-outline tools keep their own anchor positions.
+
+## Shared inspector typography
+
+All Kit block inspectors use the existing OrderedInspectorControls scope, including Cols, shell settings and form fields/layout/delivery. Site canvas typography is independent.
+
+- System UI font: 13px / 1.4. Supporting descriptions: 12px / 1.5.
+- Field labels: 11px, weight 500, uppercase. Panel headings: 13px, weight 600, normal case.
+- Reset links: 11px, normal case; aligned with their label, retaining an independent keyboard focus.
+- Inputs/selects: 40px minimum height. Compact actions and segmented choices: 32px minimum height; 16px icons. Preview tiles and canvas affordances retain their purpose-specific geometry.
+- Labels use an 8px gap; related fields use 16px. Reuse --sp-ui-space and typography/control tokens rather than individual measurements.
+- Do not style third-party WordPress panels or site content with this control scope. Keep radio/keyboard behavior, field IDs, saved keys and callbacks unchanged.

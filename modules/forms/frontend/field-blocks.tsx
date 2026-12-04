@@ -1,3 +1,4 @@
+import { OrderedInspectorControls } from '../../../core/editor/inspector.js';
 import { Select } from '../../../ui/select.js';
 import { Input, Textarea } from '../../../ui/input.js';
 import { Checkbox } from '../../../ui/checkbox.js';
@@ -78,7 +79,7 @@ export function registerFieldBlocks(parent: string) {
               ...(field.label ? {} : { label: kind.label, showLabel: true }),
             });
         }, [clientId, field.id]);
-        const { InspectorControls, useBlockProps } = wp.blockEditor;
+        const { useBlockProps } = wp.blockEditor;
         const { PanelBody, TextControl, ToggleControl, TextareaControl } =
           wp.components;
         const columns = wp.data.useSelect(
@@ -152,7 +153,7 @@ export function registerFieldBlocks(parent: string) {
         );
         return (
           <>
-            <InspectorControls>
+            <OrderedInspectorControls>
               <PanelBody title={kind.label + ' field'}>
                 <TextControl
                   label="Field key"
@@ -258,7 +259,7 @@ export function registerFieldBlocks(parent: string) {
                   </>
                 )}
               </PanelBody>
-            </InspectorControls>
+            </OrderedInspectorControls>
             <div {...props}>
               {!inside && (
                 <wp.components.Notice status="warning" isDismissible={false}>

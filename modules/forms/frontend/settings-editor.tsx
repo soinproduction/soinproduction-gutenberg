@@ -1,3 +1,4 @@
+import { OrderedInspectorControls } from '../../../core/editor/inspector.js';
 import { SelectControl } from '../../../ui/select.js';
 import { useEffect, useRef, useState } from 'react';
 declare const wp: any;
@@ -306,7 +307,7 @@ export function DeliverySettings() {
     </div>
   );
   return (
-    <wp.blockEditor.InspectorControls>
+    <OrderedInspectorControls>
       <PanelBody title="Mail & integrations" initialOpen={false}>
         <p>Configure email, integrations and anti-spam in one place.</p>
         <Button variant="secondary" onClick={() => setOpen(true)}>
@@ -363,6 +364,6 @@ export function DeliverySettings() {
           )}
         </Modal>
       )}
-    </wp.blockEditor.InspectorControls>
+    </OrderedInspectorControls>
   );
 }

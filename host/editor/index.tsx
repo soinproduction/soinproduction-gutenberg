@@ -1,3 +1,4 @@
+import { OrderedInspectorControls } from '../../core/editor/inspector.js';
 import { registerInlineIcons } from '../../core/editor/inline-icon';
 import editorConfig from '../../generated/editor-config.json';
 import { SelectControl } from '../../ui/select';
@@ -18,7 +19,6 @@ import { parseEditorSite, type CmsEditorSite } from '../cms/contract.js';
 configureSiteEditor();
 registerSeoAnalysis(useSiteData);
 declare const wp: any;
-const { InspectorControls } = wp.blockEditor;
 const { PanelBody, TextControl } = wp.components;
 let siteRequest: Promise<CmsEditorSite | null> | null = null;
 let siteSnapshot: CmsEditorSite | null = null;
@@ -147,7 +147,7 @@ wp.hooks.addFilter('editor.BlockEdit', 'site/button-action', (BlockEdit: any) =>
     <>
       <BlockEdit {...props} />
       {props.isSelected && (
-        <InspectorControls>
+        <OrderedInspectorControls>
           <PanelBody title="Button action" initialOpen>
             <SelectControl
               label="Link or modal"
@@ -196,7 +196,7 @@ wp.hooks.addFilter('editor.BlockEdit', 'site/button-action', (BlockEdit: any) =>
               Create and edit windows in Modals. Only published modals are available here.
             </p>
           </PanelBody>
-        </InspectorControls>
+        </OrderedInspectorControls>
       )}
     </>
   );

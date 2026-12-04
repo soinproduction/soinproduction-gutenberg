@@ -22,5 +22,9 @@
   --sp-ui-control-height: 40px;
   --sp-ui-control-small: 32px;
   --sp-ui-space: 8px;
+  --sp-ui-font-size: 13px;
+  --sp-ui-font-size-small: 12px;
+  --sp-ui-label-size: 11px;
+  --sp-ui-line-height: 1.4;
   --sp-ui-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }

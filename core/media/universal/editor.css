@@ -48,7 +48,7 @@
 }
 .sp-media-device-tabs span {
   text-transform: capitalize;
-  font-size: 11px;
+  font-size: var(--sp-ui-label-size);
 }
 .sp-media-control-preview {
   display: grid;
@@ -78,7 +78,7 @@
   gap: 8px;
   padding: 16px;
   color: var(--sp-ui-muted, #50575e);
-  font-size: 12px;
+  font-size: var(--sp-ui-font-size-small);
   line-height: 1.5;
   text-align: center;
 }
@@ -100,7 +100,7 @@
   margin: 0 !important;
 }
 .sp-media-control .components-base-control__label {
-  font-size: 11px !important;
+  font-size: var(--sp-ui-label-size) !important;
   font-weight: 600 !important;
   color: var(--sp-ui-muted, #50575e);
 }
@@ -119,14 +119,14 @@
 .sp-media-advanced summary {
   cursor: pointer;
   font-weight: 500;
-  font-size: 12px;
+  font-size: var(--sp-ui-font-size-small);
 }
 .sp-media-advanced .components-base-control {
   margin-top: 12px !important;
 }
 .sp-media-help {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--sp-ui-label-size);
   line-height: 1.5;
   color: var(--sp-ui-muted, #50575e);
 }
@@ -135,7 +135,7 @@
 }
 .sp-media-error {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--sp-ui-font-size-small);
   color: #b32d2e;
 }
 .sp-media-control svg {

@@ -1,4 +1,5 @@
 'use client';
+import { OrderedInspectorControls } from '../../core/editor/inspector.js';
 import { ResetButton } from '../../core/editor/reset.js';
 import { addStyle, addVariables } from '../../core/editor/add-position.js';
 import { viewClasses } from '../../core/fields/view-classes.js';
@@ -130,10 +131,10 @@ function FlowColumnEditor({section,field,palettes,attributes,setAttributes,clien
     </>;
     const {children,...containerProps}=innerProps;
     const content=<>
-        <wp.blockEditor.InspectorControls><wp.components.PanelBody title={`Column ${layout.index+1}`}>
+        <OrderedInspectorControls><wp.components.PanelBody title={`Column ${layout.index+1}`}>
             <p>{grid?`Set the column start and width on the ${tracks}-column grid.`:`Rows are arranged automatically. Up to ${field.controlOptions.maxCol} columns per row.`}</p>
             {controls}
-        </wp.components.PanelBody></wp.blockEditor.InspectorControls>
+        </wp.components.PanelBody></OrderedInspectorControls>
         <div {...containerProps}>
             <svg className="site-record-add-frame site-flow-column-frame" aria-hidden="true"><rect rx="2" /></svg>
             {grid && target && resizable && !fullRow ? <>

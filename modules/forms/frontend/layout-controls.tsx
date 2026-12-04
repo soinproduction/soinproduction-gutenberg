@@ -1,3 +1,4 @@
+import { OrderedInspectorControls } from '../../../core/editor/inspector.js';
 import { SelectControl } from '../../../ui/select.js';
 import { fieldWidths } from './schema.js';
 declare const wp: any;
@@ -94,7 +95,7 @@ export function FormDesignSettings({
 }) {
   const { PanelBody, TextControl, ToggleControl, Button, ComboboxControl } =
     wp.components;
-  const { InspectorControls, RichText } = wp.blockEditor;
+  const { RichText } = wp.blockEditor;
   const set = (key: string, value: any) =>
     onChange({
       ...Object.fromEntries(Object.entries(data).filter(([name]) => name !== 'fields')),
@@ -158,7 +159,7 @@ export function FormDesignSettings({
     </label>
   );
   return (
-    <InspectorControls>
+    <OrderedInspectorControls>
       <PanelBody title="Form layout" initialOpen>
         <LayoutPicker value={data.layout ?? ''} onChange={applyLayout} />
         {rich('heading', 'Heading')}
@@ -255,6 +256,6 @@ export function FormDesignSettings({
       <PanelBody title="Error message" initialOpen={false}>
         {rich('errorMessage', 'Message shown if submission fails')}
       </PanelBody>
-    </InspectorControls>
+    </OrderedInspectorControls>
   );
 }
