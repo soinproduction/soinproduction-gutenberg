@@ -848,6 +848,7 @@
 }
 :where(.site-control-scope, .site-field-controls, .sp-media-control)
 .components-base-control__help,
+:where(.site-control-scope) .components-panel__body > p,
 .sp-media-help {
   font: 400 var(--sp-ui-font-size-small)/1.5 var(--sp-ui-font);
   color: var(--sp-ui-muted);
@@ -871,4 +872,8 @@
   font: 400 var(--sp-ui-label-size)/var(--sp-ui-line-height) var(--sp-ui-font);
   text-transform: none;
   letter-spacing: normal;
+}
+
+.site-control-scope > .components-panel__body > .components-base-control:not(:last-child) {
+  margin-bottom: calc(var(--sp-ui-space) * 2);
 }

@@ -938,7 +938,7 @@
 .site-description-add.is-top{top:auto;bottom:100%;padding:0 0 8px}
 .site-editor-button{position:relative;display:inline-flex}
 /* Button widths: proportional presets and a direct, keyboard-accessible slider. */
-.site-button-width-control{min-width:0;margin:16px 0;padding:0;border:0;font:400 12px/1.4 var(--sp-ui-font,system-ui,sans-serif);color:#1e1e1e}
+.site-button-width-control{min-width:0;margin:16px 0;padding:0;border:0;font:400 var(--sp-ui-font-size)/var(--sp-ui-line-height) var(--sp-ui-font,system-ui,sans-serif);color:#1e1e1e}
 .site-button-width-control legend{float:none;margin-bottom:8px;padding:0;font-size:var(--sp-ui-label-size);font-weight:500;text-transform:uppercase}
 .site-button-width-presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .site-button-width-presets>button{display:flex;min-width:0;min-height:52px;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px 4px;border:1px solid #ddd;border-radius:2px;background:#fff;color:#50575e;font:inherit;cursor:pointer;transition:background-color .12s,border-color .12s,color .12s}

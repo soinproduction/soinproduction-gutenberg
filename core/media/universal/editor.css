@@ -99,11 +99,6 @@
 .sp-media-control .components-base-control__field {
   margin: 0 !important;
 }
-.sp-media-control .components-base-control__label {
-  font-size: var(--sp-ui-label-size) !important;
-  font-weight: 600 !important;
-  color: var(--sp-ui-muted, #50575e);
-}
 .sp-media-control .site-video-inheritance {
   margin-top: 0;
 }
@@ -119,7 +114,9 @@
 .sp-media-advanced summary {
   cursor: pointer;
   font-weight: 500;
-  font-size: var(--sp-ui-font-size-small);
+  font-size: var(--sp-ui-label-size);
+  line-height: var(--sp-ui-line-height);
+  text-transform: uppercase;
 }
 .sp-media-advanced .components-base-control {
   margin-top: 12px !important;
