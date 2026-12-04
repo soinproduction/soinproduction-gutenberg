@@ -10,10 +10,15 @@ export function registerPageCanvas(useSiteData: () => any) {
     wp.plugins.registerPlugin('site-page-canvas', {
         render: () => {
             const site = useSiteData();
-            const isPage = wp.data.useSelect(
-                (select: any) => select('core/editor').getCurrentPostType() === 'page',
+            const {isPage, title} = wp.data.useSelect(
+                (select: any) => ({
+                    isPage: select('core/editor').getCurrentPostType() === 'page',
+                    title: select('core/editor').getEditedPostAttribute('title') ?? '',
+                }),
                 []
             );
+            const TitlePanel = wp.editor?.PluginDocumentSettingPanel;
+            const titleInAside = isPage && Boolean(TitlePanel);
             const [targets, setTargets] = useState<{ header: HTMLElement; footer: HTMLElement } | null>(
                 null
             );
@@ -39,6 +44,7 @@ export function registerPageCanvas(useSiteData: () => any) {
                         const root = doc.querySelector('.block-editor-block-list__layout.is-root-container');
                         if (!root || !root.parentElement) continue;
                         doc.body.classList.add('site-page-canvas');
+                        doc.body.classList.toggle('site-page-title-in-aside', titleInAside);
                         if (mounts?.header.isConnected && mounts.header.nextElementSibling === root) return;
                         mounts?.header.remove();
                         mounts?.footer.remove();
@@ -62,15 +68,15 @@ export function registerPageCanvas(useSiteData: () => any) {
                     document.removeEventListener('load', sync, true);
                     observers.forEach((observer, doc) => {
                         observer.disconnect();
-                        doc.body.classList.remove('site-page-canvas');
+                        doc.body.classList.remove('site-page-canvas', 'site-page-title-in-aside');
                     });
                     mounts?.header.remove();
                     mounts?.footer.remove();
                     setTargets(null);
                 };
-            }, [isPage]);
-            if (!isPage || !site || !targets) return null;
-            const resolved = mediaValues(site, window.SITE_EDITOR_CONFIG.media);
+            }, [isPage, titleInAside]);
+            if (!isPage) return null;
+            const resolved = site && mediaValues(site, window.SITE_EDITOR_CONFIG.media);
             const preview = (part: 'header' | 'footer') => (
                 <div
                     onClickCapture={(event) => {
@@ -87,8 +93,17 @@ export function registerPageCanvas(useSiteData: () => any) {
             );
             return (
                 <>
-                    {createPortal(preview('header'), targets.header)}
-                    {createPortal(preview('footer'), targets.footer)}
+                    {titleInAside && (
+                        <TitlePanel name="site-page-title" title="Page title" className="site-control-scope">
+                            <wp.components.TextControl
+                                label="Title"
+                                value={title}
+                                onChange={(value: string) => wp.data.dispatch('core/editor').editPost({title: value})}
+                            />
+                        </TitlePanel>
+                    )}
+                    {site && targets && createPortal(preview('header'), targets.header)}
+                    {site && targets && createPortal(preview('footer'), targets.footer)}
                 </>
             );
         },

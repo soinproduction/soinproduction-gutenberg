@@ -119,12 +119,9 @@
   margin-left: 0 !important;
   margin-right: 0 !important;
 }
-.editor-visual-editor__post-title-wrapper {
-  padding-inline: 24px;
-}
-.editor-styles-wrapper .editor-post-title {
-  max-width: none !important;
-  margin-inline: 24px !important;
+/* Page metadata is edited in the document aside, outside the site canvas. */
+.site-page-title-in-aside .editor-visual-editor__post-title-wrapper {
+  display: none;
 }
 .site-inline-number {
   font: inherit !important;
