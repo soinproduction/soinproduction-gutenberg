@@ -32,6 +32,9 @@ import { useClasses } from '../../shared/index.js';
 declare const wp: any;
 
 export const fieldIcons: Record<string, string> = {
+  heading: 'heading',
+  toc: 'list-view',
+  blockquote: 'format-quote',
   text: 'editor-textcolor',
   richText: 'heading',
   wysiwyg: 'editor-paragraph',
@@ -70,7 +73,7 @@ export function dragDefinition(children: ReactNode) {
     if (!fields.length) throw new Error('Each Drag element needs a named field');
     const main = fields.find(field => field.type !== 'icon') ?? fields[0];
     const componentKind=(child.type as any).kind??('group:'+fields.map(field=>field.type+':'+(field.tag??'')).join('|'));
-    const element = { componentKind, key: namespace ? `${namespace}:${fields[0].name}` : fields[0].name, palette: namespace, initial, data: firstRows(fields), label: main.label ?? main.name, icon: fieldIcons[main.type] ?? 'block-default', fields, markup, View: () => markup };
+    const element = { componentKind, key: namespace ? `${namespace}:${fields[0].name}` : fields[0].name, palette: namespace, initial, data: firstRows(fields), label: main.label ?? main.name, icon: (typeof child.type === 'string' ? fieldIcons[child.type] : undefined) ?? fieldIcons[componentKind] ?? fieldIcons[main.type] ?? 'block-default', fields, markup, View: () => markup };
     if (elements.some(item => item.key === element.key)) throw new Error(`Duplicate Drag element "${element.key}"`);
     elements.push(element);
     return initial ? [['__element__', { element: element.key, data: element.data }]] : [];

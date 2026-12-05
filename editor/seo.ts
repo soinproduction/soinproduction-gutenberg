@@ -39,7 +39,10 @@ export function registerSeoAnalysis(useSiteData: () => any) {
       // Only linked sections that exist in this same document qualify.
       clone.querySelectorAll<HTMLElement>('[data-site-toc]').forEach((toc) => {
         const targets = new Set(Array.from(toc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
-          .map((link) => link.getAttribute('href')!.slice(1))
+          .map((link) => {
+            const fragment = link.getAttribute('href')!.slice(1);
+            try { return decodeURIComponent(fragment); } catch { return fragment; }
+          })
           .filter((id) => id && Array.from(clone.querySelectorAll('[id]')).some((node) => node.id === id)));
         if (targets.size >= 2) toc.classList.add('wp-block-rank-math-toc-block');
       });

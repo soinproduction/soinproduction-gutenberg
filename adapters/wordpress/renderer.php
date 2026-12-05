@@ -205,6 +205,54 @@ function collection(array $rows,array $props,array $context,callable $render): s
  }
  return tag('div',['class'=>'site-loaded-list'],$content.($navigation?tag('nav',['class'=>'mt-10 flex justify-center gap-2','aria-label'=>'List pages'],$navigation):''));
 }
+/** Stored semantic headings form a section outline; no DOM, project IDs or Node required. */
+function heading_anchor($value): ?string {
+ if(!is_string($value))return null;
+ $value=preg_replace('/^#+/u','',trim($value));
+ $value=preg_replace('/[^\p{L}\p{N}_.:-]+/u','-',$value);
+ $value=implode('',array_slice(preg_split('//u',trim($value,'-'),-1,PREG_SPLIT_NO_EMPTY),0,200));
+ return $value!==''?$value:null;
+}
+function outline_levels($value): array {
+ $levels=array_values(array_unique(array_filter(is_array($value)?$value:[],fn($level)=>is_int($level)&&$level>=1&&$level<=6)));
+ return $levels?:[2,3];
+}
+function section_outline(array $template,array $context): array {
+ $entries=[];$seen=[];
+ $add=function($text,$tag,$anchor)use(&$entries,&$seen){
+  $id=heading_anchor($anchor);$text=trim(preg_replace('/\s+/u',' ',html_entity_decode(strip_tags((string)$text),ENT_QUOTES|ENT_HTML5,'UTF-8')));
+  if(!$id||!$text||!preg_match('/^h([1-6])$/D',$tag,$match)||isset($seen[$id]))return;
+  $seen[$id]=true;$entries[]=['id'=>$id,'text'=>$text,'level'=>(int)$match[1]];
+ };
+ $walk=null;$walk_blocks=null;
+ $walk_blocks=function(array $blocks,array $elements,array $ctx)use(&$walk_blocks,&$walk,$add){foreach($blocks as$block){
+  $key=$block['attrs']['element']??null;
+  if($key&&isset($elements[$key]))$walk([$elements[$key]],array_replace($ctx,['data'=>$block['attrs']['data']??[]]));
+  elseif(($block['name']??'')==='core/heading')$add($block['html']??'','h'.($block['attrs']['level']??2),$block['attrs']['anchor']??null);
+  else $walk_blocks($block['innerBlocks']??[],$elements,$ctx);
+ }};
+ $walk=function(array $nodes,array $ctx)use(&$walk,&$walk_blocks,$add){foreach($nodes as$node){
+  $props=$node['props']??[];$data=$ctx['data']??[];$children=$node['children']??[];$value=$data[$props['name']??'']??null;
+  switch($node['type']??''){
+   case 'Toc':break;
+   case 'Heading':
+    $settings=$data['__headings'][$props['name']??'']??[];
+    $valid=static fn($tag)=>is_string($tag)&&preg_match('/^(h[1-6]|p|span)$/D',$tag);
+    $fallback=$valid($props['tag']??null)?$props['tag']:(preg_match('/^[1-6]$/D',(string)($props['level']??2))?'h'.($props['level']??2):'h2');
+    $tag=$valid($settings['tag']??null)?$settings['tag']:$fallback;
+    $add($value,$tag,$settings['anchor']??$props['anchor']??null);break;
+   case 'Drag':$walk_blocks($ctx['blocks']??[],drag_elements($children),$ctx);break;
+   case 'List':foreach(is_array($value)?$value:[]as$row)if(is_array($row))$walk($children,array_replace($ctx,['data'=>$row]));break;
+   case 'Toggle':if($value??($props['default']??false))$walk($children,$ctx);break;
+   case 'Show':
+    $visible=is_array($props['when'])?(bool)array_filter($props['when'],fn($key)=>trim(strip_tags((string)($data[$key]??'')))!==''):(isset($props['is'])?($data[$props['when']]??null)===$props['is']:!empty($data[$props['when']]));
+    if($visible)$walk($children,$ctx);break;
+   default:$walk($children,$ctx);
+  }
+ }};
+ $walk($template,$context);return$entries;
+}
+
 function node(array $node,array $context): string {
  $type=$node['type'];$p=$node['props']??[];$children=$node['children']??[];$data=$context['data']??[];$site=$context['site']??[];$record=$context['record']??[];
  $value=$data[$p['name']??'']??null;$class=classes($p);
@@ -221,7 +269,16 @@ function node(array $node,array $context): string {
   if(!array_key_exists('icon',$settings))$icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>';
   elseif($settings['icon'])$icon=node(['type'=>'Icon','props'=>['name'=>'indicator']],array_replace($context,['data'=>['indicator'=>$settings['icon']]]));
   return tag('summary',['class'=>$class],nodes($children,$context).($icon?tag('span',['data-disclosure-icon'=>true],$icon):''));
- case 'Section':if(!empty($p['when'])&&empty($data[$p['when']]))return '';return tag('section',['id'=>$data['sectionId']??null,'class'=>$class,'data-site-section'=>$p['data-site-section']??null,'data-section-motion'=>!empty($p['motion'])?'reveal':null],nodes($children,$context));
+ case 'Section':
+  if(!empty($p['when'])&&empty($data[$p['when']]))return '';
+  $outline=['template'=>$children,'context'=>$context];
+  return tag('section',['id'=>$data['sectionId']??null,'class'=>$class,'data-site-section'=>$p['data-site-section']??null,'data-section-motion'=>!empty($p['motion'])?'reveal':null],nodes($children,array_replace($context,['outline'=>$outline])));
+ case 'Toc':
+  $source=$context['outline']??['template'=>[],'context'=>[]];$levels=outline_levels($p['levels']??null);
+  $entries=array_values(array_filter(section_outline($source['template'],$source['context']),fn($entry)=>in_array($entry['level'],$levels,true)));
+  $title=is_string($value)?trim($value):'';$items='';
+  foreach($entries as$entry)$items.=tag('li',['style'=>$entry['level']>min($levels)?'padding-inline-start:'.($entry['level']-min($levels)).'em':null],tag('a',['class'=>$p['linkClassName']??null,'href'=>'#'.rawurlencode($entry['id'])],esc_html($entry['text'])));
+  return tag('nav',['data-site-toc'=>true,'class'=>$class,'aria-label'=>$title?:($p['ariaLabel']??'Table of contents'),'hidden'=>!$entries],($title!==''?tag('p',['class'=>$p['titleClassName']??null],esc_html($title)):'').tag('ol',['class'=>$p['listClassName']??null],$items));
  case 'Text':
   $ariaHidden=array_key_exists('aria-hidden',$p)&&in_array($p['aria-hidden'],[true,false,'true','false'],true)?(($p['aria-hidden']===true||$p['aria-hidden']==='true')?'true':'false'):null;
   $settings=$data['__textStyles'][$p['name']??'']??[];$color=appearance_color($settings['color']??null);$style=$color?'color:'.$color:null;
@@ -236,7 +293,7 @@ function node(array $node,array $context): string {
   $fallback=$valid_tag($p['tag']??null)?$p['tag']:($valid_style('h'.($p['level']??2))?'h'.($p['level']??2):'h2');
   $heading_tag=$valid_tag($settings['tag']??null)?$settings['tag']:$fallback;
   $heading_style=$valid_style($settings['textStyle']??null)?$settings['textStyle']:($valid_style($p['textStyle']??null)?$p['textStyle']:'');
-  return tag($heading_tag,['class'=>trim($heading_style.' '.$class),'style'=>($color=appearance_color($data['__textStyles'][$p['name']??'']['color']??null))?'color:'.$color:null],inline_rich_text((string)($value??''),$site));
+  return tag($heading_tag,['id'=>heading_anchor($settings['anchor']??$p['anchor']??null),'class'=>trim($heading_style.' '.$class),'style'=>($color=appearance_color($data['__textStyles'][$p['name']??'']['color']??null))?'color:'.$color:null],inline_rich_text((string)($value??''),$site));
  case 'Paragraphs':return tag('div',['class'=>'site-paragraph-flow '.$class],implode('',array_map(fn($v,$i)=>tag('div',['class'=>trim('site-description-row '.(is_array($v)&&($v['style']??'')==='accent-line'?'is-style-studio-accent-line ':'').($i?($p['paragraphClassName']??''):''))],tag('p',[],wp_kses_post(is_array($v)?($v['text']??''):$v))),is_array($value)?$value:[],array_keys(is_array($value)?$value:[]))));
  case 'Image':return image($value,$class);
  case 'Icon':

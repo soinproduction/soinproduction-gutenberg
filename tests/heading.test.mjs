@@ -73,7 +73,7 @@ test('the portable PHP renderer matches React for tags, classes, saved overrides
 
 test('heading button groups keep tag and style independent, show the selection and reset separately',()=>{
  const original=globalThis.wp,captured=[];
- globalThis.wp={blockEditor:{InspectorControls:({children})=>children},components:{PanelBody:({children})=>children,Button:props=>{captured.push(props);return h('button',{role:props.role,'aria-checked':props['aria-checked'],tabIndex:props.tabIndex,disabled:props.disabled},props.children);}}};
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children},components:{TextControl:()=>null,PanelBody:({children})=>children,Button:props=>{captured.push(props);return h('button',{role:props.role,'aria-checked':props['aria-checked'],tabIndex:props.tabIndex,disabled:props.disabled},props.children);}}};
  try{
   let next;
   const html=render(h(HeadingSettingsControl,{field:{label:'Title'},value:{tag:'h3',textStyle:'h1'},options:{defaults:{tag:'h1',textStyle:'h1'}},setValue:value=>next=value}));
@@ -89,7 +89,7 @@ test('heading button groups keep tag and style independent, show the selection a
 
 test('button resets clear persisted overrides through the Heading editor integration',()=>{
  const original=globalThis.wp,captured=[];
- globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[]]},components:{ColorPalette:()=>null,PanelBody:({children})=>children,Button:props=>{captured.push(props);return h('button',null,props.children);}}};
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[]]},components:{TextControl:()=>null,ColorPalette:()=>null,PanelBody:({children})=>children,Button:props=>{captured.push(props);return h('button',null,props.children);}}};
  try{
   const data={title:'Keep the text',__headings:{title:{tag:'span',textStyle:'h2'},other:{tag:'h4'}}};
   let next;
@@ -104,7 +104,7 @@ test('button resets clear persisted overrides through the Heading editor integra
 });
 
 test('heading groups support arrows and Home/End with roving focus',()=>{
- const original=globalThis.wp;globalThis.wp={blockEditor:{InspectorControls:()=>null},components:{PanelBody:()=>null,Button:()=>null}};
+ const original=globalThis.wp;globalThis.wp={blockEditor:{InspectorControls:()=>null},components:{TextControl:()=>null,PanelBody:()=>null,Button:()=>null}};
  try{
   let next,focused,prevented=false;
   groups=[];
@@ -128,7 +128,7 @@ test('standalone Heading keeps its visible color palette with tag/style settings
  const data={title:'Keep <em>this</em>',__headings:{title:{tag:'h3',textStyle:'h1'}},__textStyles:{title:{color:'accent',decoration:'line'},other:{color:'muted'}}};
  view({},data,{onChange:v=>next=v,edit:props=>{if(props.field.type==='custom')controls.push(props);return null;}});
  assert.equal(controls.length,1);assert.equal(controls[0].field.control,'heading-settings');
- globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[{slug:'accent',name:'Accent',color:'#ff6600'}]]},components:{PanelBody:p=>{panels.push(p);return p.children;},Button:({children})=>h('button',null,children),ColorPalette:p=>{palettes.push(p);return h('div',null,'Visible palette');}}};
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[{slug:'accent',name:'Accent',color:'#ff6600'}]]},components:{TextControl:()=>null,PanelBody:p=>{panels.push(p);return p.children;},Button:({children})=>h('button',null,children),ColorPalette:p=>{palettes.push(p);return h('div',null,'Visible palette');}}};
  try{
   const html=render(h(HeadingSettingsControl,controls[0]));assert.equal(panels.length,1);assert.equal(panels[0].title,'Heading');assert.match(html,/Visible palette/);assert.doesNotMatch(html,/site-appearance-toggle|site-appearance-disclosure/);
   assert.equal(palettes[0].value,'#ff6600');palettes[0].onChange(undefined);assert.deepEqual(next,{...data,__textStyles:{title:{decoration:'line'},other:{color:'muted'}}});

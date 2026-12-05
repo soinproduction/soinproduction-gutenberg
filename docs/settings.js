@@ -66,3 +66,12 @@ Object.assign(settings, {
   ArchiveResults: [['motion', 'boolean', 'true', 'Включает общую layout-анимацию для своего Records. false отключает её; первичный показ секции сохраняется.'], ['emptyClassName', 'string', 'shared', 'Оформление пустого состояния со сбросом фильтров.']],
   ArchivePagination: [['controlClassName', 'string', 'shared', 'Классы ссылок страниц и загрузки ещё.'], ['activeClassName', 'string', 'is-active', 'Классы текущей страницы.']],
 });
+
+settings.Heading.push(['anchor', 'string', 'автоматически для TOC', 'Стабильный id заголовка. Сохранённое значение сохраняется при переименовании; дубликат получает собственный id в редакторе.']);
+settings.Toc = [
+ ['levels', 'readonly HeadingLevel[]', '[2,3]', 'Семантические уровни заголовков текущей секции. Визуальный Heading style не меняет уровень.'],
+ ['ariaLabel', 'string', 'Table of contents', 'Доступное название, если редактируемый заголовок оглавления пуст.'],
+ ['titleClassName', 'string', 'нет', 'Классы редактируемого названия оглавления.'],
+ ['listClassName', 'string', 'нет', 'Классы списка ссылок.'],
+ ['linkClassName', 'string', 'нет', 'Классы ссылок оглавления.'],
+];

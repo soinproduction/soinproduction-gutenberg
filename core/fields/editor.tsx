@@ -517,6 +517,8 @@ function FieldEditorView(props: Props) {
     const input = (
       <RichText
         tagName={controls ? 'div' : props.inline ? 'span' : props.as ?? field.tag ?? 'div'}
+        id={controls ? undefined : props.id}
+        data-site-heading={controls ? undefined : props['data-site-heading']}
         className={props.className ?? (props.inline ? 'site-inline-text' : undefined)}
         value={value}
         aria-label={label}
@@ -724,6 +726,7 @@ function FieldEditorView(props: Props) {
   ) : (
     <RichText
       tagName={props.as ?? field.tag ?? 'span'}
+      id={props.id}
       className={props.className}
       value={value}
       placeholder={field.placeholder ?? label + '…'}

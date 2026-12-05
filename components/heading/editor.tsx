@@ -14,7 +14,7 @@ export function HeadingSettingsControl(props: any) {
 function HeadingSettings({ field, value = {}, setValue, options = {}, controls = false }: any) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  const { PanelBody, Button } = wp.components;
+  const { PanelBody, Button, TextControl } = wp.components;
   const defaults = options.defaults ?? {};
   const select = (key: keyof HeadingSettings, selected: string) => {
     const next = { ...value };
@@ -51,6 +51,8 @@ function HeadingSettings({ field, value = {}, setValue, options = {}, controls =
         </div>
       </fieldset>;
     })}
+    <TextControl label="Anchor" value={value.anchor ?? ''} onChange={(anchor: string) => setValue({ ...value, anchor })}
+      help="Optional stable link target. The table of contents fills it automatically." />
     {!controls && options.setAppearance && <Palette label="Text color" value={options.appearance?.color} onChange={(color: string) => options.setAppearance({ ...options.appearance, color })} />}
   </>;
   return controls ? <div className="site-item-heading-settings">

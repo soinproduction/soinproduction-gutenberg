@@ -4,6 +4,8 @@ export { SliderButton, SliderPagination } from './core/ui/slider.js';
 export { useRelatedRecord, RecordDate, RecordContent, RecordText, RecordEdit, RecordExcerpt, RecordImage, RecordIndex, RecordLink, RecordTitle } from './core/fields/render.js';
 export { Section } from './components/section/index.js';
 export { Heading } from './components/heading/index.js';
+export { Toc } from './components/toc/index.js';
+export type { TocProps } from './components/toc/index.js';
 export { Text } from './components/text/index.js';
 export { Paragraphs } from './components/paragraphs/index.js';
 export { Image } from './components/image/index.js';

@@ -12,6 +12,7 @@ const entries = [
 ['Разметка','AccordionProgress','Собственного поля нет','Индикатор времени до автоматического переключения пункта Accordion.'],
 ['Разметка','Show','Собственного поля нет','Выводит детей, если значение when соответствует is.'],
 ['Контент','Heading','richText','Один заголовок. level выбирает h1–h6, tag и textStyle независимо задают семантику и оформление.'],
+['Контент','Toc','text','Автоматическое оглавление текущей секции по семантическим заголовкам. Вставляется в любую Cols; ссылки сохраняются при переименовании.'],
 ['Контент','Text','richText','Один текстовый блок. settings переносит редактирование в настройки, placeholder задаёт подсказку.'],
 ['Контент','Paragraphs','wysiwyg, массив','Список абзацев. paragraphClassName применяется к отдельному абзацу.'],
 ['Контент','Toggle','toggle, boolean','Переключатель в инспекторе. Может оборачивать условную разметку.'],
@@ -52,6 +53,7 @@ entries.push(['Коллекции', 'ArchiveResults', 'Собственного 
 entries.push(['Коллекции', 'ArchiveReset', 'Собственного поля нет', 'Сбрасывает фильтры и поиск текущего архива.']);
 entries.push(['Коллекции', 'ArchivePagination', 'Собственного поля нет', 'Страницы, загрузка ещё или автоподгрузка согласно настройке.']);
 const examples = {
+  Toc: `<Toc name="contents" label="Table of contents" levels={[2, 3]} listClassName="space-y-3" linkClassName="block" />`,
   Link: '<Link name="action" label="Ссылка" icon="custom:project:arrow" order={40} />',
   Categories: '<Categories name="directions" taxonomy="service_direction" mode="tabs" manual tab={<RecordTitle as="span" />}>\n  <List name="cards"><article><Heading name="title" /><Text name="text" /></article></List>\n</Categories>',
   AccordionProgress: '<Accordion autoplay={5000}><List name="items"><AccordionItem>\n  <AccordionTrigger><Heading name="title" /></AccordionTrigger>\n  <AccordionContent><Text name="text" /></AccordionContent>\n  <AccordionProgress className="h-1" fillClassName="h-full bg-current" />\n</AccordionItem></List></Accordion>',
