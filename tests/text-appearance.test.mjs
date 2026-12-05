@@ -150,6 +150,9 @@ test('Text keeps size tiles and collapsed color together, with keyboard selectio
  try{
   const html=render(h(TextAppearanceControl,{field:{label:'Text'},value,setValue:v=>next=v,options:{fontSize:true}}));
   assert.equal(panels.length,1);assert.equal(panels[0].title,'Text');
+  render(h(TextAppearanceControl,{field:{label:'Quote'},value,setValue:v=>next=v,options:{fontSize:true}}));assert.equal(panels.at(-1).title,'Quote');
+  render(h(TextAppearanceControl,{field:{label:'Attribution'},value,setValue:v=>next=v,options:{fontSize:true}}));assert.equal(panels.at(-1).title,'Attribution');
+  fontSizeControls.splice(1);
   assert.ok(html.indexOf('site-text-size-setting')<html.indexOf('site-text-color-setting'));
   assert.doesNotMatch(html,/site-field-appearance-panel|site-select|<select|<fieldset class="site-field-color/);
   assert.equal(buttons.find(x=>x['aria-label']==='Text color settings')['aria-expanded'],false);

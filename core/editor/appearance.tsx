@@ -84,7 +84,7 @@ export function TextAppearanceControl(props: any) {
   const { value = {}, setValue } = props;
   const color = <AppearanceColorButton label={`${props.field.label ?? 'Text'} color settings`} value={value.color} onChange={(color: string) => setValue({ ...value, color })} />;
   return props.options?.fontSize && !props.controls ? <OrderedInspectorControls order={props.field.order}>
-    <wp.components.PanelBody title="Text" initialOpen>
+    <wp.components.PanelBody title={props.field.label ?? 'Text'} initialOpen>
       <TextSizeControl {...props} />
       <div className="site-field-appearance site-text-color-setting"><span>Text color</span>{color}</div>
     </wp.components.PanelBody>
