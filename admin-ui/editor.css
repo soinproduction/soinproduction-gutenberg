@@ -808,12 +808,8 @@
 /* Color setting labels match heading and other inspector field labels. */
 .site-field-color > legend .site-setting-label > span:first-child { font-size: var(--sp-ui-label-size); font-weight: 500; text-transform: uppercase; }
 
-/* Text uses the same preset tiles as Heading; its color stays in the same panel. */
-.site-text-size-options{grid-template-columns:repeat(3,minmax(0,1fr))}
-.site-text-size-options>.components-button{text-transform:uppercase;font-size:var(--sp-ui-label-size);padding:0 4px}
+/* Text color stays in the same panel as the native size control. */
 .site-text-color-setting>span{font-size:var(--sp-ui-label-size);font-weight:500;text-transform:uppercase}
-
-.site-text-size-options>.components-button:disabled{grid-column:1/-1}
 
 /* One typographic and control scale for Kit inspectors, never authored canvas content. */
 .site-control-scope,

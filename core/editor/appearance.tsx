@@ -1,6 +1,6 @@
 import { editorEnvironment } from './environment.js';
 import { textFontSize } from '../fields/appearance.js';
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useRef, useState } from 'react';
 import { OrderedInspectorControls } from './inspector.js';
 import { EditorAction } from '../ui/editor-action.js';
 import { SettingLabel } from './reset.js';
@@ -53,30 +53,14 @@ function TextSizeControl({ value = {}, setValue, options = {} }: any) {
     : [{ value: '', label: 'Section default' }, ...presets.map(preset => ({ value: preset.slug, label: preset.name ?? preset.slug }))];
   if (allowed && selected && !choices.some(choice => choice.value === selected)) choices.push({value: selected, label: 'Current: ' + (presets.find(preset => preset.slug === selected)?.name ?? selected), disabled: true});
   const select = (fontSize: string) => setValue({ ...value, fontSize: fontSize || undefined });
-  const navigate = (event: KeyboardEvent<HTMLDivElement>) => {
-    const current = (event.target as HTMLElement).closest<HTMLElement>('[data-text-size]');
-    if (!current) return;
-    const enabled = choices.filter(choice => !choice.disabled);
-    if (!enabled.length) return;
-    const index = enabled.findIndex(choice => choice.value === current.dataset.textSize);
-    const target = event.key === 'Home' ? 0 : event.key === 'End' ? enabled.length - 1 :
-      ['ArrowRight', 'ArrowDown'].includes(event.key) ? (index + 1) % enabled.length :
-      ['ArrowLeft', 'ArrowUp'].includes(event.key) ? (index + enabled.length - 1) % enabled.length : null;
-    if (target === null) return;
-    event.preventDefault();
-    select(enabled[target].value);
-    event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-text-size]:not(:disabled)')[target]?.focus();
-  };
   return <fieldset className="site-heading-setting site-text-size-setting">
     <legend><SettingLabel onReset={() => select('')} resetDisabled={!override}
       resetLabel="Reset text size to section default">Text size</SettingLabel></legend>
-    <div className="site-heading-options site-text-size-options" role="radiogroup" aria-label="Text size" onKeyDown={navigate}
-      style={{ gridTemplateColumns: `repeat(${Math.min(choices.length, 5)}, minmax(0, 1fr))` }}>
-      {choices.map((choice, index) => <wp.components.Button key={choice.value} type="button" role="radio"
-        aria-checked={selected === choice.value} disabled={choice.disabled}
-        tabIndex={!choice.disabled && (selected === choice.value || (!choices.some(option => !option.disabled && option.value === selected) && index === 0)) ? 0 : -1}
-        data-text-size={choice.value} onClick={() => select(choice.value)}>{choice.label}</wp.components.Button>)}
-    </div>
+    <wp.components.__experimentalToggleGroupControl label="Text size" hideLabelFromVision isBlock
+      __next40pxDefaultSize __nextHasNoMarginBottom value={selected} onChange={select}>
+      {choices.map(choice => <wp.components.__experimentalToggleGroupControlOption key={choice.value}
+        value={choice.value} label={choice.label} disabled={choice.disabled} />)}
+    </wp.components.__experimentalToggleGroupControl>
   </fieldset>;
 }
 export function TextAppearanceControl(props: any) {
