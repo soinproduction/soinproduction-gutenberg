@@ -1,7 +1,7 @@
-import { ChevronDown, GripVertical, Link as LinkIcon, Plus, Trash2 } from 'lucide-react';
+import { GripVertical, Link as LinkIcon, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 declare const wp: any;
-const { Button } = wp.components;
+const { Button, PanelBody } = wp.components;
 export function RepeatableList({
   items,
   onChange,
@@ -98,10 +98,11 @@ export function RepeatableList({
             } ${drop === items.length && index === items.length - 1 ? 'drop-after' : ''}`}
             key={index}
           >
-            <div className="site-menu-card-head">
               <wp.components.Button
                 type="button"
                 className="site-menu-grip"
+                size="compact"
+                icon={<GripVertical size={18} />}
                 aria-label={`Drag: ${getItemLabel?.(item) || item.label || emptyLabel}`}
                 title="Drag to reorder. The Up and Down keys also work."
                 onPointerDown={(event: any) => {
@@ -159,23 +160,11 @@ export function RepeatableList({
                     moveTo(index, index + 1);
                   }
                 }}
-              >
-                <GripVertical size={18} />
-              </wp.components.Button>
-              <wp.components.Button
-                type="button"
-                className={
-                  'site-menu-toggle' +
-                  (renderThumbnail ? ' site-menu-toggle-with-thumbnail' : '')
-                }
-                aria-expanded={open === index}
-                onClick={() => setOpen(open === index ? null : index)}
-              >
-                <>
-                  {renderThumbnail && (
-                    <span className="site-menu-thumbnail">{renderThumbnail(item)}</span>
-                  )}
-                </>
+              />
+            <PanelBody className="site-menu-item-panel" opened={open === index}
+              onToggle={() => setOpen(open === index ? null : index)}
+              title={<span className="site-menu-summary">
+                {renderThumbnail && <span className="site-menu-thumbnail">{renderThumbnail(item)}</span>}
                 <span className="site-menu-card-title">
                   <strong>{getItemLabel?.(item) || item.label || emptyLabel}</strong>
                   <small>
@@ -188,10 +177,8 @@ export function RepeatableList({
                     )}
                   </small>
                 </span>
-                <ChevronDown size={16} className={open === index ? 'is-open' : ''} />
-              </wp.components.Button>
-            </div>
-            {open === index && (
+              </span>}
+            >
               <div className="site-menu-card-body">
                 {renderFields?.(item, (patch: any) => update(index, patch), index)}
                 <Button
@@ -206,7 +193,7 @@ export function RepeatableList({
                   <Trash2 size={16} /> {deleteLabel}
                 </Button>
               </div>
-            )}
+            </PanelBody>
           </div>
         ))}
       </div>

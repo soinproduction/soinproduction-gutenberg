@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { Maximize } from 'lucide-react';
 import { BREAKPOINTS, LAYOUT_BREAKPOINTS } from '../generated/responsive.js';
 
 declare const wp: any;
@@ -223,7 +224,7 @@ function ViewportBar() {
   const { ButtonGroup, Button } = wp.components;
   return createPortal(
     <ButtonGroup className="site-viewport-bar" aria-label="Site breakpoints">
-      <Button size="compact" icon={<BreakpointIcon value={1360} />} label="Fit window" showTooltip isPressed={!current && !baseLayout} onClick={() => setViewport(null)} />
+      <Button size="compact" icon={<Maximize size={24} strokeWidth={1.5} aria-hidden="true" />} label="Fit window" showTooltip isPressed={!current && !baseLayout} onClick={() => setViewport(null)} />
       {breakpoints.map(([name, width]) => (
         <Button size="compact" key={name} icon={<BreakpointIcon value={width} />} label={`${breakpointLabel(name)} · ${breakpointRange(name)}${current === name ? ' · click again to fit the window' : ''}`} showTooltip isPressed={current === name} onClick={() => setViewport(current === name ? null : name)} />
       ))}

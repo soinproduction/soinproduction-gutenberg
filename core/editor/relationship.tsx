@@ -114,6 +114,8 @@ export function RelationshipPicker({
                     <wp.components.Button
                       type="button"
                       className="site-relationship-grip"
+                      size="compact"
+                      icon={<GripVertical size={17} />}
                       aria-label={'Reorder ' + record.label}
                       title="Drag to reorder, or use Up and Down keys"
                       onPointerDown={(e: any) => {
@@ -160,9 +162,7 @@ export function RelationshipPicker({
                           onChange(moveRelationship(unique, index, index + 2));
                         }
                       }}
-                    >
-                      <GripVertical size={17} />
-                    </wp.components.Button>
+                    />
                     {thumbnail(record)}
                     <span className="site-relationship-copy">
                       <strong>{record.label}</strong>
@@ -171,11 +171,12 @@ export function RelationshipPicker({
                     <wp.components.Button
                       type="button"
                       className="site-relationship-icon"
+                      size="compact"
+                      isDestructive
+                      icon={<X size={15} />}
                       aria-label={'Remove ' + record.label}
                       onClick={() => onChange(unique.filter((id) => id !== key))}
-                    >
-                      <X size={15} />
-                    </wp.components.Button>
+                    />
                   </div>
                 </div>
               );

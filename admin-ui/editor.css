@@ -11,20 +11,6 @@
   --sp-ui-radius-control: 2px;
 }
 /* Editor controls only: never style authored headings, links, buttons or content grids. */
-.site-menu-card {
-  border: 1px solid var(--sp-ui-border);
-  border-radius: 2px;
-  box-shadow: 0 1px 3px #1e293b03;
-  overflow: hidden;
-  background: var(--sp-ui-surface);
-}
-.site-menu-card-head {
-  background: var(--sp-ui-surface-soft);
-  border-color: #e0e0e0;
-}
-.site-menu-card-body {
-  padding: 16px;
-}
 .site-menu-heading {
   font-size: var(--sp-ui-font-size-small);
   color: var(--sp-ui-ink);
@@ -375,8 +361,6 @@
 .site-list-display-settings .components-base-control{margin-bottom:0}
 
 .site-collection-button-settings{display:grid;gap:16px}
-.editor-styles-wrapper .site-flow-adaptive button.has-settings{color:var(--wp-admin-theme-color,#3858e9);border-color:currentColor;background:#fff}
-.editor-styles-wrapper .site-flow-adaptive button.has-settings.is-current{background:var(--wp-admin-theme-color,#3858e9);color:#fff}
 .site-collection-button-row{display:flex;align-items:flex-end;gap:4px}
 .site-collection-button-row>.components-base-control{flex:1;min-width:0;margin:0!important}
 .site-collection-button-row .components-base-control__field{margin-bottom:0}

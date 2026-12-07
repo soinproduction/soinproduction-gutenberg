@@ -6,10 +6,10 @@ import {createElement as h} from 'react';
 import {renderToStaticMarkup as render} from 'react-dom/server';
 import {nativeControls} from './native-controls.mjs';
 const require=createRequire(import.meta.url),m={exports:{}};
-const result=buildSync({stdin:{contents:`export {ButtonWidthControl} from './core/editor/button-width';export {ButtonIconSettings} from './core/editor/button-icon-settings';export {CollectionDisplaySettings} from './core/editor/collection-display';export {WidthPicker,LayoutPicker} from './modules/forms/frontend/layout-controls';export {SelectControl} from './ui/select';`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'});
-const initialWp=globalThis.wp;globalThis.wp={components:{...nativeControls}};
+const result=buildSync({stdin:{contents:`export {RepeatableList} from './core/editor/repeater';export {ButtonWidthControl} from './core/editor/button-width';export {ButtonIconSettings} from './core/editor/button-icon-settings';export {CollectionDisplaySettings} from './core/editor/collection-display';export {WidthPicker,LayoutPicker} from './modules/forms/frontend/layout-controls';export {SelectControl} from './ui/select';`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'});
+const initialWp=globalThis.wp;globalThis.wp={components:{...nativeControls,Button:p=>globalThis.wp.components.Button(p),PanelBody:p=>globalThis.wp.components.PanelBody(p)}};
 new Function('module','exports','require',result.outputFiles[0].text)(m,m.exports,require);globalThis.wp=initialWp;
-const {ButtonWidthControl,ButtonIconSettings,CollectionDisplaySettings,WidthPicker,LayoutPicker,SelectControl}=m.exports;
+const {RepeatableList,ButtonWidthControl,ButtonIconSettings,CollectionDisplaySettings,WidthPicker,LayoutPicker,SelectControl}=m.exports;
 function withControls(run){const old=globalThis.wp,captured={groups:[],ranges:[],selects:[],choices:[],numbers:[]};globalThis.wp={components:{...nativeControls,
  Button:()=>null,TextControl:()=>null,Dropdown:()=>null,
  __experimentalToggleGroupControl:p=>{captured.groups.push(p);return p.children;},RangeControl:p=>{captured.ranges.push(p);return null;},SelectControl:p=>{captured.selects.push(p);return null;},
@@ -30,3 +30,17 @@ test('native form selectors retain exact fractional widths and predefined layout
 test('Kit select API delegates labels, help, empty values and callbacks to the stock WordPress selector',()=>withControls(c=>{
  let next;const options=[{value:'',label:'Default'},{value:'x',label:'Choice'}];render(h(SelectControl,{label:'Source',help:'Choose a source',value:'',options,onChange:v=>next=v}));assert.equal(c.selects[0].value,'');assert.equal(c.selects[0].label,'Source');assert.deepEqual(c.selects[0].options,options);assert.equal(c.selects[0].__next40pxDefaultSize,true);c.selects[0].onChange('x');assert.equal(next,'x');
 }));
+
+test('native repeatable panels preserve field data, add/delete and keyboard reorder callbacks',()=>{
+ const old=globalThis.wp,captured={panels:[],buttons:[],fields:[]};let next;
+ const items=[{label:'First',url:'/first',keep:1},{label:'Second',url:'/second',keep:2}];
+ globalThis.wp={components:{PanelBody:p=>{captured.panels.push(p);return p.children;},Button:p=>{captured.buttons.push(p);return null;}}};
+ try{
+  render(h(RepeatableList,{items,onChange:v=>next=v,createItem:()=>({label:'Third'}),renderFields:(item,update)=>{captured.fields.push(update);return null;}}));
+  assert.equal(captured.panels.length,2);assert.equal(captured.panels[0].opened,false);
+  captured.fields[0]({url:'/changed'});assert.deepEqual(next,[{...items[0],url:'/changed'},items[1]]);
+  captured.buttons.find(p=>p.className==='site-menu-grip').onKeyDown({key:'ArrowDown',preventDefault(){}});assert.deepEqual(next,[items[1],items[0]]);
+  captured.buttons.find(p=>p.className==='site-menu-delete').onClick();assert.deepEqual(next,[items[1]]);
+  captured.buttons.find(p=>p.className==='site-menu-add').onClick();assert.deepEqual(next,[...items,{label:'Third'}]);
+ }finally{globalThis.wp=old;}
+});

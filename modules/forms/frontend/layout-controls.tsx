@@ -100,15 +100,16 @@ export function FormDesignSettings({
   };
   const action = data.successAction ?? 'message';
   const rich = (key: string, label: string) => (
-    <label className="fe-rich-setting">
+    <div className="fe-rich-setting">
       <span className="fe-setting-label">{label}</span>
       <RichText
         tagName="div"
+        aria-label={label}
         value={data[key] ?? ''}
         onChange={(v: string) => set(key, v)}
         allowedFormats={['core/bold', 'core/italic', 'core/link']}
       />
-    </label>
+    </div>
   );
   return (
     <OrderedInspectorControls>

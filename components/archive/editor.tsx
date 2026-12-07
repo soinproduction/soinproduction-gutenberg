@@ -247,9 +247,8 @@ export function ArchiveBuilderControl({
         <PanelBody title="Archive text" initialOpen={false}>
           <div className="site-archive-text-settings">
             {textKeys.map((key) => (
-              <TextControl
-                key={key}
-                label={
+              <fieldset className="site-heading-setting" key={key}>
+                <legend>
                   <SettingLabel
                     onReset={() => {
                       const labels = { ...config.labels };
@@ -259,17 +258,21 @@ export function ArchiveBuilderControl({
                   >
                     {labelNames[key]}
                   </SettingLabel>
-                }
-                value={
-                  config.labels[key] ??
-                  definition.labels?.[key] ??
-                  archiveLabels[key]
-                }
-                onChange={(text: string) =>
-                  save({ labels: { ...config.labels, [key]: text } })
-                }
-                __nextHasNoMarginBottom
-              />
+                </legend>
+                <TextControl
+                  label={labelNames[key]}
+                  hideLabelFromVision
+                  value={
+                    config.labels[key] ??
+                    definition.labels?.[key] ??
+                    archiveLabels[key]
+                  }
+                  onChange={(text: string) =>
+                    save({ labels: { ...config.labels, [key]: text } })
+                  }
+                  __nextHasNoMarginBottom
+                />
+              </fieldset>
             ))}
           </div>
         </PanelBody>
