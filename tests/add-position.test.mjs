@@ -4,7 +4,7 @@ import {buildSync} from 'esbuild';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url),React=require('react'),{renderToStaticMarkup:render}=require('react-dom/server');
 const {parseDocument,DomUtils}=require('htmlparser2');
-let opened=0,registered,handlers=new Map(),changed;
+let opened=0,registered,handlers=new Map(),changed,innerOptions=[];
 const Button=({children,label,className,onClick,disabled,...props})=>{
  const name=props['aria-label']??label;
  if(name&&onClick)handlers.set(name,onClick);
@@ -14,10 +14,10 @@ const oldWp=globalThis.wp;
 globalThis.wp={components:{Button,TextControl:()=>null,PanelBody:({children})=>children,Dropdown:({renderToggle})=>renderToggle({onToggle:()=>opened++,isOpen:false})},
  blockEditor:{RichText:({tagName='span',value,className})=>React.createElement(tagName,{className,dangerouslySetInnerHTML:{__html:value??''}}),InspectorControls:()=>null,
   useBlockProps:props=>props,useBlockEditContext:()=>({name:'site/example',clientId:'column'}),
-  useInnerBlocksProps:(props,{renderAppender})=>({...props,children:renderAppender?React.createElement('div',{className:'block-list-appender'},React.createElement(renderAppender)):null}),
+  useInnerBlocksProps:(props,options)=>{innerOptions.push(options);const {renderAppender}=options;return {...props,children:renderAppender?React.createElement('div',{className:'block-list-appender'},React.createElement(renderAppender)):null};},
   Inserter:({renderToggle})=>renderToggle({onToggle:()=>opened++,disabled:false,isOpen:false}),
   InnerBlocks:{ButtonBlockAppender:()=>React.createElement(Button,{label:'Add native block',onClick:()=>opened++})}},
- data:{useSelect:fn=>fn(()=>({getBlockRootClientId:()=> 'parent',getBlocks:()=>[{clientId:'column',name:'site/example-column'}],getBlockCount:()=>1})),dispatch:()=>({}),select:()=>({getBlock:()=>({name:'site/example'})})},
+ data:{useRegistry:()=>globalThis.wp.data,useSelect:fn=>fn(()=>({getBlockRootClientId:()=> 'parent',getBlocks:()=>[{clientId:'column',name:'site/example-column'}],getBlockCount:()=>1})),dispatch:()=>({}),select:()=>({getBlock:()=>({name:'site/example'})})},
  blocks:{registerBlockType:(_name,settings)=>{registered=settings;}}};
 const output=buildSync({stdin:{contents:`export {addClasses,addStyle,addVariables} from './core/editor/add-position';export {SchemaEditor} from './core/fields/editor';export {FieldScope} from './core/fields/render';export {List} from './components/list';export {Buttons} from './components/buttons';export {Paragraphs} from './components/paragraphs';export {Records} from './components/records';export {Categories} from './components/categories';export {Area} from './components/area';export {Text} from './components/text';export {Drag,dragDefinition} from './components/drag';export {Cols} from './components/cols';export {registerFlowColumn} from './components/drag/editor';`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,format:'cjs',platform:'node',packages:'external',jsx:'automatic'});
 const m={exports:{}};const jsxRuntime=require('react/jsx-runtime');
@@ -124,3 +124,15 @@ test('ordinary lists add through a keyboard-accessible framed grid tile, includi
  html=editor(List,{...props,max:1},{items:[{title:'First'}]});
  assert.equal(all(html,n=>hasClass(n,'site-collection-add')).length,0);
 });
+
+ test('new column templates use the shared element type while saved aliases remain accepted',()=>{
+ innerOptions=[];
+ const flowProps={name:'content',grid:12,allow:['core/list'],children:[h(Cols,{name:'first',key:'first'},h(Text,{name:'copy'})),h(Cols,{name:'second',key:'second'},h(Text,{name:'body'}))]};
+ const field={name:'content',...Drag.field(flowProps)};
+ editor(Drag,flowProps,{});
+ const flow=innerOptions.find(options=>options.template?.length===2);
+ assert.deepEqual(flow.template.map(column=>column[2][0][0]),['site/example-element','site/example-element']);
+ registerFlowColumn({name:'site/example'},field);
+ render(h(registered.edit,{attributes:{palette:'first'},setAttributes:()=>{},clientId:'column'}));
+ assert.deepEqual(innerOptions.at(-1).allowedBlocks,['site/example-element','site/example-first-element','site/example-second-element','core/list']);
+ });

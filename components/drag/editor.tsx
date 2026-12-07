@@ -5,6 +5,7 @@ import { addStyle, addVariables } from '../../core/editor/add-position.js';
 import { viewClasses } from '../../core/fields/view-classes.js';
 import { MonitorSmartphone, AlignVerticalJustifyCenter, AlignVerticalJustifyStart, AlignVerticalJustifyEnd, AlignHorizontalJustifyStart, AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd, StretchHorizontal } from 'lucide-react';
 import {SyncedColumn,SyncArea} from './sync.js';
+import { legacyColumnDrop } from './legacy-drop.js';
 import { useState, useEffect } from 'react';
 import { EditorAction } from '../../core/ui/editor-action.js';
 import { flowColumnLayout, flowLayers, flowTracks, flowBreakpoint, resolveFlowTemplate, type Placement } from './layout.js';
@@ -22,7 +23,7 @@ function PlainFlowDragEditor({ field, className }: { field: any; className?: str
     const appender = false;
     const template = palettes.filter((palette:any)=>palette.initial !== false).map((palette:any) => [name+'-column',{
         palette:palette.name,fullRow:palette.fullRow ?? false,metadata:{name:palette.label}
-    },resolveFlowTemplate(palette.template ?? [],name,palette.name)]);
+    },resolveFlowTemplate(palette.template ?? [],name)]);
     const grid=Number(field.controlOptions.grid)||0,mobileGrid=Number(field.controlOptions.mobileGrid)||grid;
     const tracks=useCanvasWidth()<BREAKPOINTS[COLUMN_BREAKPOINT as keyof typeof BREAKPOINTS]?mobileGrid:grid;
     const {children,...props}=wp.blockEditor.useInnerBlocksProps({'data-toolbar-position':field.controlOptions.toolbarPosition ?? 'top right',className:['site-flow-drag',grid?'has-grid':'',className].filter(Boolean).join(' '),style:{'--site-flow-columns':grid||field.controlOptions.maxCol||2,'--site-flow-mobile-columns':grid?mobileGrid:undefined,'--site-flow-gap':field.controlOptions.gap}},{
@@ -40,7 +41,7 @@ function PlainFlowDragEditor({ field, className }: { field: any; className?: str
 }
 function SyncedDragSource({field}:{field:any}){
     const {name}=wp.blockEditor.useBlockEditContext();
-    const template=flowPalettes(field).filter((palette:any)=>palette.initial!==false).map((palette:any)=>[name+'-column',{palette:palette.name,syncArea:palette.syncArea,fullRow:palette.fullRow??false,metadata:{name:palette.label}},resolveFlowTemplate(palette.template??[],name,palette.name)]);
+    const template=flowPalettes(field).filter((palette:any)=>palette.initial!==false).map((palette:any)=>[name+'-column',{palette:palette.name,syncArea:palette.syncArea,fullRow:palette.fullRow??false,metadata:{name:palette.label}},resolveFlowTemplate(palette.template??[],name)]);
     const props=wp.blockEditor.useInnerBlocksProps({className:'site-sync-source',style:{display:'contents'}},{allowedBlocks:[name+'-column'],template,templateInsertUpdatesSelection:false,templateLock:false,renderAppender:false});
     return <div {...props}/>;
 }
@@ -105,9 +106,11 @@ function FlowColumnEditor({section,field,palettes,attributes,setAttributes,clien
     const alignment=chosen?{...attributes,...responsive[chosen]}:attributes;
     const align=(value:Placement)=>chosen?setAttributes({responsive:{...responsive,[chosen]:{...responsive[chosen],...value}}}):setAttributes(value);
     const reset=()=>{const {[target as string]:_removed,...rest}=responsive;setAttributes({responsive:rest});};
-    const blockProps=wp.blockEditor.useBlockProps({style:{...columnLayout.style,...addVariables(palette.buttonPosition),'--site-flow-color':columnColors[Math.max(0,layout.index)%columnColors.length]},'data-site-add-positioned':Boolean(addStyle(palette.buttonPosition))||undefined,'data-button-position':palette.buttonPosition??'bottom right','data-vertical-align':attributes.verticalAlign??'top','data-horizontal-align':attributes.horizontalAlign??'stretch',className:['site-flow-column',layout.empty?'is-empty':'',attributes.fullRow?'is-full-row':'',...columnLayout.classes,viewClasses(palette, true)].filter(Boolean).join(' ')});
+    const registry=wp.data.useRegistry();
+    const aliases=(field.controlOptions.palettes??[]).filter((item:any)=>item.name).map((item:any)=>section.name+'-'+item.name+'-element');
+    const blockProps=wp.blockEditor.useBlockProps({...legacyColumnDrop(clientId,aliases,registry),style:{...columnLayout.style,...addVariables(palette.buttonPosition),'--site-flow-color':columnColors[Math.max(0,layout.index)%columnColors.length]},'data-site-add-positioned':Boolean(addStyle(palette.buttonPosition))||undefined,'data-button-position':palette.buttonPosition??'bottom right','data-vertical-align':attributes.verticalAlign??'top','data-horizontal-align':attributes.horizontalAlign??'stretch',className:['site-flow-column',layout.empty?'is-empty':'',attributes.fullRow?'is-full-row':'',...columnLayout.classes,viewClasses(palette, true)].filter(Boolean).join(' ')});
     const innerProps=wp.blockEditor.useInnerBlocksProps(blockProps,{
-        allowedBlocks:[section.name+'-element',...(field.controlOptions.sync?(field.controlOptions.palettes??[]).map((item:any)=>section.name+'-'+item.name+'-element'):[]),...(field.controlOptions.allow??[])],templateLock:false,renderAppender:appender,templateInsertUpdatesSelection:false,
+        allowedBlocks:[section.name+'-element',...aliases,...(field.controlOptions.allow??[])],templateLock:false,renderAppender:appender,templateInsertUpdatesSelection:false,
     });
     const fullRow=Boolean(attributes.fullRow);
     const setFullRow=(value:boolean)=>setAttributes({fullRow:value});
