@@ -1,4 +1,3 @@
-import {nativeControls} from './native-controls.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildSync} from 'esbuild';
@@ -6,7 +5,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url),module={exports:{}};
 const output=buildSync({stdin:{contents:"export {registerListIcons} from './editor/list-icons';export {listColumnsClass,listIconStyle,IconList} from './core/icons/list';export {ContentProvider} from './core/content/context';",resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'});
 const original=globalThis.wp;
-globalThis.wp={components:{...nativeControls,TextControl:()=>null}};
+globalThis.wp={components:{TextControl:()=>null}};
 new Function('module','exports','require',output.outputFiles[0].text)(module,module.exports,require);
 globalThis.wp=original;
 const {registerListIcons,listColumnsClass,listIconStyle,IconList,ContentProvider}=module.exports;
@@ -32,11 +31,11 @@ test('React retains native styles, text colors, ordered attributes and nested li
  assert.equal((html.match(/site-icon-list/g)||[]).length,1);
 });
 test('editor settings use the provided palette, update each color separately and preserve metadata',()=>{
- const old=globalThis.wp,filters={},palettes=[],buttons=[],groups=[];
+ const old=globalThis.wp,filters={},palettes=[],buttons=[];
  const palette=[{slug:'contrast',color:'#181818'},{slug:'highlight',color:'#cc8800'}];
  globalThis.wp={domReady:fn=>fn(),data:{select:()=>({getSettings:()=>({blockInspectorTabs:{'core/heading':false}})}),dispatch:()=>({updateSettings:settings=>{assert.deepEqual(settings.blockInspectorTabs,{'core/heading':false,'core/list':false,'core/list-item':false});}})},hooks:{addFilter:(hook,key,fn)=>filters[hook]=fn},
   blockEditor:{useSettings:()=>[palette],InspectorControls:({children})=>children,BlockControls:()=>null},
-  components:{...nativeControls,__experimentalToggleGroupControl:p=>{groups.push(p);return p.children;},PanelBody:({children})=>children,BaseControl:({children})=>children,ColorPalette:p=>{palettes.push(p);return null;},ButtonGroup:({children})=>children,Button:p=>{buttons.push(p);return null;}}};
+  components:{PanelBody:({children})=>children,BaseControl:({children})=>children,ColorPalette:p=>{palettes.push(p);return null;},ButtonGroup:({children})=>children,Button:p=>{buttons.push(p);return null;}}};
  try{
   registerListIcons(()=>({icons}),{settings:true,compact:true});
   let patch;
@@ -47,14 +46,14 @@ test('editor settings use the provided palette, update each color separately and
   assert.equal(palettes[0].disableCustomColors,true);assert.deepEqual(palettes[1].colors,palette);
   palettes[1].onChange('#181818');assert.deepEqual(patch,{metadata:{...metadata,siteListIconColor:'contrast'}});
   palettes[0].onChange('#cc8800');assert.equal(patch.textColor,'highlight');assert.equal(patch.style.color.text,undefined);assert.equal(patch.style.color.background,'#abcdef');assert.deepEqual(patch.style.spacing,{margin:'1em'});
-  groups.find(g=>g.label==='Columns').onChange(3);assert.deepEqual(patch,{metadata:{...metadata,siteListColumns:3}});
-  groups.find(g=>g.label==='Columns').onChange(1);assert.equal(patch.metadata.siteListColumns,undefined);assert.deepEqual(patch.metadata.bindings,metadata.bindings);
+  buttons.find(b=>b.children===3).onClick();assert.deepEqual(patch,{metadata:{...metadata,siteListColumns:3}});
+  buttons.find(b=>b.children===1).onClick();assert.equal(patch.metadata.siteListColumns,undefined);assert.deepEqual(patch.metadata.bindings,metadata.bindings);
   palettes[1].onChange(undefined);assert.equal(patch.metadata.siteListIconColor,undefined);
  }finally{globalThis.wp=old;}
 });
 test('legacy registration retains its inspector and column-only preview works without an icon',()=>{
  const old=globalThis.wp,filters={};
- globalThis.wp={hooks:{addFilter:(hook,key,fn)=>filters[hook]=fn},blockEditor:{BlockControls:()=>null},components:{...nativeControls,}};
+ globalThis.wp={hooks:{addFilter:(hook,key,fn)=>filters[hook]=fn},blockEditor:{BlockControls:()=>null},components:{}};
  try{
   registerListIcons(()=>({icons}));
   const html=render(h(filters['editor.BlockListBlock'](p=>h('ul',{className:p.className,style:p.wrapperProps.style})),{name:'core/list',attributes:{metadata:{siteListColumns:3}},wrapperProps:{style:{color:'red'}}}));

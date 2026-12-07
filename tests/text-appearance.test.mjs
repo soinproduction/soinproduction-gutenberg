@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {buildSync}from'esbuild';import{createRequire}from'node:module';import{execFileSync}from'node:child_process';import fs from'node:fs';import os from'node:os';import path from'node:path';
 const require=createRequire(import.meta.url),m={exports:{}};
-let fontSizeControls=[];const NativeSizeGroup=p=>{fontSizeControls.push(p);return h('div',null,p.children);};
+let fontSizeControls=[];const jsx=require('react/jsx-runtime');const capture=make=>(type,props,key)=>{if(props.role==='radiogroup'&&props['aria-label']==='Text size')fontSizeControls.push(props);return make(type,props,key);};
 const code=buildSync({stdin:{contents:"export {configureEditor} from './core/editor/environment';export {Text} from './components/text';export {Icon} from './components/icon';export * from './core/fields/appearance';export {FieldScope,renderField} from './core/fields/render';export {ContentProvider} from './core/content/context';export {Palette,TextAppearanceControl,IconAppearanceControl} from './core/editor/appearance';export {elementCatalog,elementVariations} from './host/editor/element-catalog';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'}).outputFiles[0].text;
-new Function('module','exports','require',code)(m,m.exports,require);
+new Function('module','exports','require',code)(m,m.exports,id=>id==='react/jsx-runtime'?{...jsx,jsx:capture(jsx.jsx),jsxs:capture(jsx.jsxs)}:require(id));
 const{configureEditor,Text,Icon,FieldScope,ContentProvider,renderField,appearanceColor,updateAppearance,Palette,TextAppearanceControl,IconAppearanceControl,elementCatalog,elementVariations}=m.exports;
 const{createElement:h}=require('react'),render=require('react-dom/server').renderToStaticMarkup;
 function view(data,props={},scope={}){return render(h(FieldScope,{schema:[{name:'description',...Text.field(props)}],value:data,site:{},...scope},h(Text,{name:'description',...props})));}
@@ -31,7 +31,7 @@ test('editor updates appearance metadata rather than replacing text and field da
 });
 test('appearance controls use the configured palette, keep legacy decoration out of the palette UI and expose independent icon color',()=>{
  const old=globalThis.wp,colors=[{slug:'accent',name:'Accent',color:'#ff6600'},{slug:'muted',name:'Muted',color:'#777777'}];let palettes=[],select,next;
- globalThis.wp={blockEditor:{useSettings:()=>[colors],InspectorControls:({children})=>children},components:{__experimentalToggleGroupControl:NativeSizeGroup,__experimentalToggleGroupControlOption:()=>null,Dropdown:({renderContent})=>renderContent(),PanelBody:({children})=>children,ColorPalette:p=>{palettes.push(p);return null;},SelectControl:p=>{select=p;return null;},Button:({children})=>h('button',null,children)}};
+ globalThis.wp={blockEditor:{useSettings:()=>[colors],InspectorControls:({children})=>children},components:{Dropdown:({renderContent})=>renderContent(),PanelBody:({children})=>children,ColorPalette:p=>{palettes.push(p);return null;},SelectControl:p=>{select=p;return null;},Button:({children})=>h('button',null,children)}};
  try{
   const control=TextAppearanceControl({field:{label:'Description'},value:{color:'muted',decoration:'line'},setValue:v=>next=v}).props.children.props;
   render(h(Palette,{label:'Text color',value:control.value,onChange:control.onChange}));
@@ -71,7 +71,7 @@ test('hidden duplicate variations retain existing element names and labels',()=>
 
 test('color reset uses the shared label action and retains unrelated appearance settings',()=>{
  const old=globalThis.wp,buttons=[],palettes=[];let next;
- globalThis.wp={blockEditor:{useSettings:()=>[[{slug:'accent',name:'Accent',color:'#ff6600'}]],InspectorControls:({children})=>children},components:{__experimentalToggleGroupControl:NativeSizeGroup,__experimentalToggleGroupControlOption:()=>null,Dropdown:({renderContent})=>renderContent(),PanelBody:({children})=>children,ColorPalette:p=>{palettes.push(p);return null;},Button:p=>{buttons.push(p);return h('button',null,p.children);}}};
+ globalThis.wp={blockEditor:{useSettings:()=>[[{slug:'accent',name:'Accent',color:'#ff6600'}]],InspectorControls:({children})=>children},components:{Dropdown:({renderContent})=>renderContent(),PanelBody:({children})=>children,ColorPalette:p=>{palettes.push(p);return null;},Button:p=>{buttons.push(p);return h('button',null,p.children);}}};
  try{
   const control=TextAppearanceControl({field:{label:'Description'},value:{color:'accent',decoration:'line'},setValue:v=>next=v}).props.children.props;
   const html=render(h(Palette,{label:'Text color',value:control.value,onChange:control.onChange}));
@@ -84,7 +84,7 @@ test('color reset uses the shared label action and retains unrelated appearance 
 
 test('color palettes stay unmounted until the field-label action is opened',()=>{
  const old=globalThis.wp,toggles=[],palettes=[];let changed=false;
- globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[]]},components:{__experimentalToggleGroupControl:NativeSizeGroup,__experimentalToggleGroupControlOption:()=>null,
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[]]},components:{
   Dropdown:({renderToggle})=>renderToggle({isOpen:false,onToggle:()=>{}}),
   Button:p=>{toggles.push(p);return h('button',{'aria-label':p['aria-label'],'aria-expanded':p['aria-expanded']},p.children);},
   ColorPalette:p=>{palettes.push(p);return null;}
@@ -112,15 +112,15 @@ test('Text size uses theme presets while default classes and saved rich text rem
 
 test('Text size inspector uses current theme presets and changes only its own appearance setting',()=>{
  const old=globalThis.wp,buttons=[];let next;fontSizeControls=[];
- globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[{default:[{slug:'body',name:'Default body'}],theme:[{slug:'body',name:'Body copy'},{slug:'caption',name:'Caption'},{slug:'bad;css',name:'Invalid'}]}]},components:{__experimentalToggleGroupControl:NativeSizeGroup,__experimentalToggleGroupControlOption:()=>null,PanelBody:({children})=>children,Button:p=>{buttons.push(p);return h('button',null,p.children);}}};
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[{default:[{slug:'body',name:'Default body'}],theme:[{slug:'body',name:'Body copy'},{slug:'caption',name:'Caption'},{slug:'bad;css',name:'Invalid'}]}]},components:{PanelBody:({children})=>children,Button:p=>{buttons.push(p);return h('button',null,p.children);}}};
  const value={fontSize:'body',color:'accent',decoration:'line'};
  try{
   const html=render(h(TextAppearanceControl,{field:{label:'Text'},value,setValue:v=>next=v,options:{fontSize:true}}));
   assert.match(html,/Text size/);assert.equal(fontSizeControls.length,1);
   const options=fontSizeControls[0].children.map(x=>x.props);
-  assert.deepEqual(options.map(x=>x.value),['','body','caption']);
-  assert.equal(options[1].label,'Body copy');assert.equal(fontSizeControls[0].value,'body');
-  fontSizeControls[0].onChange(options[2].value);assert.deepEqual(next,{...value,fontSize:'caption'});
+  assert.deepEqual(options.map(x=>x['data-text-size']),['','body','caption']);
+  assert.equal(options[1].children,'Body copy');assert.equal(options[1]['aria-checked'],true);assert.equal(options[1].tabIndex,0);
+  options[2].onClick();assert.deepEqual(next,{...value,fontSize:'caption'});
   buttons.find(b=>b['aria-label']==='Reset text size to section default').onClick();
   assert.deepEqual(next,{...value,fontSize:undefined});assert.equal(value.fontSize,'body');
  }finally{globalThis.wp=old;}
@@ -129,55 +129,59 @@ test('Text size inspector uses current theme presets and changes only its own ap
 
 test('projects can restrict Text sizes without removing theme typography tokens or saved overrides',()=>{
  const old=globalThis.wp;fontSizeControls=[];
- globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[{slug:'caption',name:'Caption'},{slug:'body',name:'Body'},{slug:'large',name:'Large'},{slug:'display',name:'Display'}]]},components:{__experimentalToggleGroupControl:NativeSizeGroup,__experimentalToggleGroupControlOption:()=>null,PanelBody:({children})=>children,Button:p=>h('button',null,p.children)}};
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[{slug:'caption',name:'Caption'},{slug:'body',name:'Body'},{slug:'large',name:'Large'},{slug:'display',name:'Display'}]]},components:{PanelBody:({children})=>children,Button:p=>h('button',null,p.children)}};
  let next;const value={fontSize:'body',color:'accent'};
  configureEditor({textSizes:{caption:'Small','':'Default',large:'Large',missing:'Unavailable'}});
  try{
   render(h(TextAppearanceControl,{field:{label:'Text'},value,setValue:v=>next=v,options:{fontSize:true}}));
   const options=fontSizeControls[0].children.map(x=>x.props);
-  assert.deepEqual(options.filter(x=>!x.disabled).map(x=>[x.value,x.label]),[['caption','Small'],['','Default'],['large','Large']]);
-  const legacy=options.find(x=>x.disabled);assert.equal(legacy.label,'Current: Body');assert.equal(fontSizeControls[0].value,'body');
-  fontSizeControls[0].onChange('');assert.deepEqual(next,{fontSize:undefined,color:'accent'});assert.equal(value.fontSize,'body');
+  assert.deepEqual(options.filter(x=>!x.disabled).map(x=>[x['data-text-size'],x.children]),[['caption','Small'],['','Default'],['large','Large']]);
+  const legacy=options.find(x=>x.disabled);assert.equal(legacy.children,'Current: Body');assert.equal(legacy['aria-checked'],true);assert.equal(legacy.tabIndex,-1);
+  options.find(x=>x['data-text-size']==='').onClick();assert.deepEqual(next,{fontSize:undefined,color:'accent'});assert.equal(value.fontSize,'body');
  }finally{configureEditor({textSizes:undefined});globalThis.wp=old;}
 });
 
 
-test('Text delegates its grouped size control to Gutenberg and keeps collapsed color in the same panel',()=>{
- const old=globalThis.wp,panels=[],buttons=[];fontSizeControls=[];let next;
+test('Text keeps size tiles and collapsed color together, with keyboard selection and independent resets',()=>{
+ const old=globalThis.wp,panels=[],buttons=[];fontSizeControls=[];let next,focused,prevented=0;
  const value={color:'accent',decoration:'line'};
- globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[{slug:'small',name:'Small'},{slug:'large',name:'Large'}]]},components:{__experimentalToggleGroupControl:NativeSizeGroup,__experimentalToggleGroupControlOption:()=>null,PanelBody:p=>{panels.push(p);return h('section',null,p.children);},Button:p=>{buttons.push(p);return h('button',{'aria-label':p['aria-label'],'aria-expanded':p['aria-expanded']},p.children);}}};
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[{slug:'small',name:'Small'},{slug:'large',name:'Large'}]]},components:{PanelBody:p=>{panels.push(p);return h('section',null,p.children);},Button:p=>{buttons.push(p);return h('button',{'data-text-size':p['data-text-size'],'aria-label':p['aria-label'],'aria-expanded':p['aria-expanded']},p.children);}}};
  configureEditor({textSizes:{small:'Small','':'Default',large:'Large'}});
  try{
   const html=render(h(TextAppearanceControl,{field:{label:'Text'},value,setValue:v=>next=v,options:{fontSize:true}}));
   assert.equal(panels.length,1);assert.equal(panels[0].title,'Text');
   render(h(TextAppearanceControl,{field:{label:'Quote'},value,setValue:v=>next=v,options:{fontSize:true}}));assert.equal(panels.at(-1).title,'Quote');
   render(h(TextAppearanceControl,{field:{label:'Attribution'},value,setValue:v=>next=v,options:{fontSize:true}}));assert.equal(panels.at(-1).title,'Attribution');
+  fontSizeControls.splice(1);
   assert.ok(html.indexOf('site-text-size-setting')<html.indexOf('site-text-color-setting'));
-  assert.doesNotMatch(html,/site-field-appearance-panel|site-heading-options|site-select|<select|<fieldset class="site-field-color/);
+  assert.doesNotMatch(html,/site-field-appearance-panel|site-select|<select|<fieldset class="site-field-color/);
   assert.equal(buttons.find(x=>x['aria-label']==='Text color settings')['aria-expanded'],false);
-  const group=fontSizeControls[0];assert.equal(group.label,'Text size');assert.equal(group.hideLabelFromVision,true);assert.equal(group.isBlock,true);assert.equal(group.value,'');
-  assert.equal(group.onKeyDown,undefined);assert.equal(group.style,undefined);
-  group.onChange('large');assert.deepEqual(next,{...value,fontSize:'large'});
-  group.onChange('');assert.deepEqual(next,{...value,fontSize:undefined});
+  const group=fontSizeControls[0],options=group.children.map(x=>x.props);assert.deepEqual(options.map(x=>x.tabIndex),[-1,0,-1]);
+  const navigate=(key,current)=>group.onKeyDown({key,target:{closest:()=>({dataset:{textSize:current}})},preventDefault(){prevented++},currentTarget:{querySelectorAll:()=>options.map((_,i)=>({focus(){focused=i}}))}});
+  navigate('ArrowRight','');assert.deepEqual(next,{...value,fontSize:'large'});assert.equal(focused,2);
+  navigate('ArrowRight','large');assert.equal(next.fontSize,'small');assert.equal(focused,0);
+  navigate('End','small');assert.equal(next.fontSize,'large');navigate('Home','large');assert.equal(next.fontSize,'small');
+  assert.equal(prevented,4);navigate('Tab','small');assert.equal(prevented,4);
+  options[1].onClick();assert.deepEqual(next,{...value,fontSize:undefined});
+  const css=fs.readFileSync('admin-ui/editor.css','utf8');assert.match(css,/\.site-text-size-options>\.components-button\{[^}]*text-transform:uppercase/);assert.match(css,/\.site-text-color-setting>span\{[^}]*text-transform:uppercase/);
  }finally{configureEditor({textSizes:undefined});globalThis.wp=old;}
 });
 
-
 test('a fixed global Text scale selects the authored default and resets only an explicit override',()=>{
  const old=globalThis.wp,buttons=[];let next;
- globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[{slug:'small',name:'Small'},{slug:'medium',name:'Medium'},{slug:'large',name:'Large'},{slug:'extra',name:'Extra'},{slug:'display',name:'Display'}]]},components:{__experimentalToggleGroupControl:NativeSizeGroup,__experimentalToggleGroupControlOption:()=>null,PanelBody:p=>p.children,Button:p=>{buttons.push(p);return h('button',null,p.children);}}};
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[{slug:'small',name:'Small'},{slug:'medium',name:'Medium'},{slug:'large',name:'Large'},{slug:'extra',name:'Extra'},{slug:'display',name:'Display'}]]},components:{PanelBody:p=>p.children,Button:p=>{buttons.push(p);return h('button',null,p.children);}}};
  configureEditor({textSizes:{small:'14',medium:'18',large:'22',extra:'24',display:'28'}});
  const inspect=(value,defaultSize)=>{buttons.length=0;fontSizeControls=[];render(h(TextAppearanceControl,{field:{label:'Text'},value,setValue:v=>next=v,options:{fontSize:true,defaults:{fontSize:defaultSize}}}));return fontSizeControls[0].children.map(x=>x.props);};
  try{
   const initial={color:'accent'};let choices=inspect(initial,'medium');
-  assert.deepEqual(choices.map(x=>x.label),['14','18','22','24','28']);assert.equal(fontSizeControls[0].value,'medium');
-  assert.equal(fontSizeControls[0].isBlock,true);
+  assert.deepEqual(choices.map(x=>x.children),['14','18','22','24','28']);assert.deepEqual(choices.map(x=>x['aria-checked']),[false,true,false,false,false]);
+  assert.equal(fontSizeControls[0].style.gridTemplateColumns,'repeat(5, minmax(0, 1fr))');
   assert.equal(buttons.find(x=>x['aria-label']==='Reset text size to section default').disabled,true);
-  fontSizeControls[0].onChange(choices[0].value);assert.deepEqual(next,{...initial,fontSize:'small'});
-  choices=inspect(next,'medium');assert.equal(fontSizeControls[0].value,'small');
+  choices[0].onClick();assert.deepEqual(next,{...initial,fontSize:'small'});
+  choices=inspect(next,'medium');assert.deepEqual(choices.map(x=>x['aria-checked']),[true,false,false,false,false]);
   const reset=buttons.find(x=>x['aria-label']==='Reset text size to section default');assert.equal(reset.disabled,false);reset.onClick();assert.deepEqual(next,{color:'accent',fontSize:undefined});
-  choices=inspect(next,'medium');assert.equal(fontSizeControls[0].value,'medium');
-  choices=inspect({},'small');assert.equal(fontSizeControls[0].value,'small');
+  choices=inspect(next,'medium');assert.deepEqual(choices.map(x=>x['aria-checked']),[false,true,false,false,false]);
+  choices=inspect({},'small');assert.deepEqual(choices.map(x=>x['aria-checked']),[true,false,false,false,false]);
   assert.deepEqual(initial,{color:'accent'});
  }finally{configureEditor({textSizes:undefined});globalThis.wp=old;}
 });

@@ -159,7 +159,10 @@ export function DeliverySettings() {
         {text('recipient', 'To', 'text', 'recipient@example.com')}
         {text('subject', 'Subject', 'text', 'New message: [_form_title]')}
       </div>
-      <PanelBody title="Sender & additional recipients" initialOpen={false}>
+      <details className="fe-settings-advanced">
+        <summary>
+          Sender & additional recipients <span>From, Reply-To, CC, BCC</span>
+        </summary>
         <div className="fe-settings-grid">
           {text('fromEmail', 'From email', 'email', 'wordpress@your-domain.com')}
           {text('fromName', 'From name', 'text', 'Your website')}
@@ -180,7 +183,7 @@ export function DeliverySettings() {
         <p className="fe-help">
           Use an address from your domain as the sender. Visitor email belongs in Reply-To.
         </p>
-      </PanelBody>
+      </details>
       <div className="fe-template-heading">
         <div>
           <h3>Message template</h3>
@@ -191,16 +194,24 @@ export function DeliverySettings() {
         </Button>
       </div>
       <div className="fe-template-layout">
-        <wp.components.TextareaControl ref={bodyRef} className="fe-mail-body" label="Message body" hideLabelFromVision rows={10}
-          value={data?.emailBody??'[_all_fields]'} onChange={(next:string)=>update('emailBody',next)} __nextHasNoMarginBottom />
+        <label className="fe-mail-body">
+          <span className="screen-reader-text">Message body</span>
+          <textarea
+            ref={bodyRef}
+            aria-label="Message body"
+            rows={10}
+            value={data?.emailBody ?? '[_all_fields]'}
+            onChange={(e) => update('emailBody', e.target.value)}
+          />
+        </label>
         <aside className="fe-mail-tags">
           <span className="fe-setting-label">Insert a field</span>
           <p>Click a tag to add its value to the message.</p>
           <div>
             {tags.map((tag: string) => (
-              <Button variant="secondary" size="compact" key={tag} onClick={() => insert(tag)}>
+              <button type="button" key={tag} onClick={() => insert(tag)}>
                 {'[' + tag + ']'}
-              </Button>
+              </button>
             ))}
           </div>
         </aside>

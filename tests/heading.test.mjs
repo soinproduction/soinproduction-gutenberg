@@ -1,4 +1,3 @@
-import {nativeControls} from './native-controls.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildSync} from 'esbuild';
@@ -8,8 +7,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const require=createRequire(import.meta.url),module={exports:{}};
+let groups=[];
+const jsx=require('react/jsx-runtime'),capture=make=>(type,props,key)=>{if(props.role==='radiogroup')groups.push({props});return make(type,props,key);};
 const output=buildSync({stdin:{contents:"export {Heading} from './components/heading/index';export {HeadingSettingsControl} from './components/heading/editor';export {headingTags,headingStyles,resolveHeading,updateHeadingSettings} from './components/heading/model';export {FieldScope} from './core/fields/render';",resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'});
-new Function('module','exports','require',output.outputFiles[0].text)(module,module.exports,require);
+new Function('module','exports','require',output.outputFiles[0].text)(module,module.exports,id=>id==='react/jsx-runtime'?{...jsx,jsx:capture(jsx.jsx),jsxs:capture(jsx.jsxs)}:require(id));
 const {Heading,HeadingSettingsControl,headingTags,headingStyles,resolveHeading,updateHeadingSettings,FieldScope}=module.exports;
 const {createElement:h}=require('react'),{renderToStaticMarkup:render}=require('react-dom/server');
 const view=(props,data,extra={})=>render(h(FieldScope,{schema:[{name:'title',...Heading.field(props)}],value:data,site:{},...extra},h(Heading,{name:'title',...props})));
@@ -70,18 +71,17 @@ test('the portable PHP renderer matches React for tags, classes, saved overrides
 });
 
 
-test('native heading controls keep tag and style independent and reset separately',()=>{
- const original=globalThis.wp,captured=[],selects=[],toggles=[];
- globalThis.wp={blockEditor:{InspectorControls:({children})=>children},components:{...nativeControls,TextControl:()=>null,PanelBody:({children})=>children,
- SelectControl:p=>{selects.push(p);return null;},__experimentalToggleGroupControl:p=>{toggles.push(p);return p.children;},
- Button:props=>{captured.push(props);return null;}}};
+test('heading button groups keep tag and style independent, show the selection and reset separately',()=>{
+ const original=globalThis.wp,captured=[];
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children},components:{TextControl:()=>null,PanelBody:({children})=>children,Button:props=>{captured.push(props);return h('button',{role:props.role,'aria-checked':props['aria-checked'],tabIndex:props.tabIndex,disabled:props.disabled},props.children);}}};
  try{
   let next;
-  render(h(HeadingSettingsControl,{field:{label:'Title'},value:{tag:'h3',textStyle:'h1'},options:{defaults:{tag:'h1',textStyle:'h1'}},setValue:value=>next=value}));
-  assert.equal(selects[0].value,'h3');assert.deepEqual(selects[0].options.map(o=>o.value),headingTags);
-  assert.equal(toggles[0].value,'h1');assert.equal(toggles[0].isBlock,true);
-  selects[0].onChange('h5');assert.deepEqual(next,{tag:'h5',textStyle:'h1'});
-  toggles[0].onChange('h6');assert.deepEqual(next,{tag:'h3',textStyle:'h6'});
+  const html=render(h(HeadingSettingsControl,{field:{label:'Title'},value:{tag:'h3',textStyle:'h1'},options:{defaults:{tag:'h1',textStyle:'h1'}},setValue:value=>next=value}));
+  assert.equal((html.match(/role="radiogroup"/g)||[]).length,2);
+  const radios=captured.filter(button=>button.role==='radio');
+  assert.equal(radios.length,14);assert.equal(radios.filter(button=>button['aria-checked']).length,2);
+  assert.equal(radios[2]['aria-checked'],true);assert.equal(radios[8]['aria-checked'],true);
+  radios[4].onClick();assert.deepEqual(next,{tag:'h5',textStyle:'h1'});
   captured.find(button=>button['aria-label']==='Reset heading style to section default').onClick();assert.deepEqual(next,{tag:'h3',textStyle:undefined});
   captured.find(button=>button['aria-label']==='Reset html tag to section default').onClick();assert.deepEqual(next,{tag:undefined,textStyle:'h1'});
  }finally{globalThis.wp=original;}
@@ -89,7 +89,7 @@ test('native heading controls keep tag and style independent and reset separatel
 
 test('button resets clear persisted overrides through the Heading editor integration',()=>{
  const original=globalThis.wp,captured=[];
- globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[]]},components:{...nativeControls,TextControl:()=>null,ColorPalette:()=>null,PanelBody:({children})=>children,Button:props=>{captured.push(props);return h('button',null,props.children);}}};
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[]]},components:{TextControl:()=>null,ColorPalette:()=>null,PanelBody:({children})=>children,Button:props=>{captured.push(props);return h('button',null,props.children);}}};
  try{
   const data={title:'Keep the text',__headings:{title:{tag:'span',textStyle:'h2'},other:{tag:'h4'}}};
   let next;
@@ -103,6 +103,21 @@ test('button resets clear persisted overrides through the Heading editor integra
  }finally{globalThis.wp=original;}
 });
 
+test('heading groups support arrows and Home/End with roving focus',()=>{
+ const original=globalThis.wp;globalThis.wp={blockEditor:{InspectorControls:()=>null},components:{TextControl:()=>null,PanelBody:()=>null,Button:()=>null}};
+ try{
+  let next,focused,prevented=false;
+  groups=[];
+  globalThis.wp.blockEditor.InspectorControls=({children})=>children;globalThis.wp.components.PanelBody=({children})=>children;
+  render(h(HeadingSettingsControl,{field:{label:'Title'},value:{tag:'h3',textStyle:'h1'},options:{defaults:{tag:'h1',textStyle:'h1'}},setValue:value=>next=value}));
+  const event=key=>({key,target:{closest:()=>({dataset:{headingValue:'h3'}})},preventDefault:()=>prevented=true,currentTarget:{querySelector:selector=>({focus:()=>focused=selector})}});
+  groups[0].props.onKeyDown(event('ArrowRight'));assert.equal(prevented,true);assert.deepEqual(next,{tag:'h4',textStyle:'h1'});assert.match(focused,/h4/);
+  groups[0].props.onKeyDown(event('Home'));assert.deepEqual(next,{tag:'h1',textStyle:'h1'});
+  groups[1].props.onKeyDown(event('End'));assert.deepEqual(next,{tag:'h3',textStyle:'h6'});
+ }finally{globalThis.wp=original;}
+});
+
+
 test('unselected repeater headings do not add duplicate Inspector panels',()=>{
  assert.equal(render(h(HeadingSettingsControl,{field:{label:'Row heading'},options:{itemPanel:true,itemFocusKey:'row-0'},setValue:()=>{}})), '');
 });
@@ -113,7 +128,7 @@ test('standalone Heading keeps its visible color palette with tag/style settings
  const data={title:'Keep <em>this</em>',__headings:{title:{tag:'h3',textStyle:'h1'}},__textStyles:{title:{color:'accent',decoration:'line'},other:{color:'muted'}}};
  view({},data,{onChange:v=>next=v,edit:props=>{if(props.field.type==='custom')controls.push(props);return null;}});
  assert.equal(controls.length,1);assert.equal(controls[0].field.control,'heading-settings');
- globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[{slug:'accent',name:'Accent',color:'#ff6600'}]]},components:{...nativeControls,TextControl:()=>null,PanelBody:p=>{panels.push(p);return p.children;},Button:({children})=>h('button',null,children),ColorPalette:p=>{palettes.push(p);return h('div',null,'Visible palette');}}};
+ globalThis.wp={blockEditor:{InspectorControls:({children})=>children,useSettings:()=>[[{slug:'accent',name:'Accent',color:'#ff6600'}]]},components:{TextControl:()=>null,PanelBody:p=>{panels.push(p);return p.children;},Button:({children})=>h('button',null,children),ColorPalette:p=>{palettes.push(p);return h('div',null,'Visible palette');}}};
  try{
   const html=render(h(HeadingSettingsControl,controls[0]));assert.equal(panels.length,1);assert.equal(panels[0].title,'Heading');assert.match(html,/Visible palette/);assert.doesNotMatch(html,/site-appearance-toggle|site-appearance-disclosure/);
   assert.equal(palettes[0].value,'#ff6600');palettes[0].onChange(undefined);assert.deepEqual(next,{...data,__textStyles:{title:{decoration:'line'},other:{color:'muted'}}});

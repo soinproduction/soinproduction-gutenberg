@@ -186,12 +186,31 @@ export function MediaEditor({
   return (
     <div className="sp-media-control" role="group" aria-label={label}>
       {responsive && (
-        <wp.components.__experimentalToggleGroupControl label="Media breakpoint" isBlock value={device} onChange={setDevice}
-          __next40pxDefaultSize __nextHasNoMarginBottom>
-          {([['desktop',Monitor],['tablet',Tablet],['mobile',Smartphone]] as const).map(([name,Icon])=>
-            <wp.components.__experimentalToggleGroupControlOptionIcon key={name} value={name}
-              label={name[0].toUpperCase()+name.slice(1)} icon={<Icon size={20} aria-hidden="true" />} />)}
-        </wp.components.__experimentalToggleGroupControl>
+        <div
+          className="sp-media-tabs sp-media-device-tabs"
+          role="group"
+          aria-label="Media breakpoint"
+        >
+          {(
+            [
+              ["desktop", Monitor],
+              ["tablet", Tablet],
+              ["mobile", Smartphone],
+            ] as const
+          ).map(([name, Icon]) => (
+            <button
+              type="button"
+              key={name}
+              title={name}
+              aria-label={name}
+              aria-pressed={device === name}
+              onClick={() => setDevice(name)}
+            >
+              <Icon size={16} />
+              <span>{name}</span>
+            </button>
+          ))}
+        </div>
       )}
       {responsive && device !== "desktop" && !base[device]?.url && (
         <p className="sp-media-help">
@@ -306,7 +325,8 @@ export function MediaEditor({
             onChange={update}
             library={currentSource === "library"}
           />
-          <wp.components.PanelBody title="Playback settings" initialOpen={false}>
+          <details className="sp-media-advanced">
+            <summary>Playback settings</summary>
             {([["playsinline", "Play inline on mobile"]] as const).map(
               ([key, label]) => (
                 <ToggleControl
@@ -323,7 +343,7 @@ export function MediaEditor({
             <p className="sp-media-help">
               Browsers usually require muted video for autoplay.
             </p>
-          </wp.components.PanelBody>
+          </details>
         </>
       )}
     </div>

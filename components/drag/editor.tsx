@@ -215,15 +215,11 @@ function ColumnLayout({grid,target,isDefault,placement,inherited,own,placed,colo
     const cellAt=(event:any)=>{const box=event.currentTarget.getBoundingClientRect();return Math.min(grid,Math.max(1,Math.floor((event.clientX-box.left)/box.width*grid)+1));};
     const { __experimentalNumberControl: NumberControl } = wp.components;
     return <div className="site-flow-layout" style={{'--site-flow-color':color} as any}>
-        <wp.components.__experimentalToggleGroupControl label="Breakpoint" hideLabelFromVision isBlock
-          value={isDefault?'default':target??''} onChange={(next:string)=>next==='default'?setDefaultLayout():setViewport(next)}
-          __next40pxDefaultSize __nextHasNoMarginBottom>
-          <wp.components.__experimentalToggleGroupControlOptionIcon value="default" label={`Default · from ${breakpointLabel(COLUMN_BREAKPOINT)} up`}
-            icon={<span className="site-flow-breakpoint-icon has-own"><MonitorSmartphone size={20} strokeWidth={1.5} aria-hidden="true" /></span>} />
-          {editorBreakpoints.map(name=><wp.components.__experimentalToggleGroupControlOptionIcon key={name} value={name}
-            label={`${breakpointLabel(name)} · ${breakpointRange(name)}`}
-            icon={<span className={'site-flow-breakpoint-icon'+(placed.includes(name)?' has-own':'')}><BreakpointIcon value={BREAKPOINTS[name as keyof typeof BREAKPOINTS]} /></span>} />)}
-        </wp.components.__experimentalToggleGroupControl>
+        <div className="site-flow-layout-tabs" role="tablist" aria-label="Breakpoint">
+            <button type="button" role="tab" aria-selected={isDefault} className="has-own" title={`Default · from ${breakpointLabel(COLUMN_BREAKPOINT)} up, wherever a breakpoint has no layout of its own`} onClick={()=>setDefaultLayout()}><MonitorSmartphone size={20} strokeWidth={1.5} aria-hidden="true" /></button>
+            {editorBreakpoints.map(name=>{const width=BREAKPOINTS[name as keyof typeof BREAKPOINTS];return <button key={name} type="button" role="tab" aria-selected={!isDefault&&name===target}
+                className={placed.includes(name)?'has-own':undefined} title={`${breakpointLabel(name)} · ${breakpointRange(name)}`} onClick={()=>setViewport(name)}><BreakpointIcon value={width} /></button>;})}
+        </div>
         {target&&placement?<>
             <div className="site-flow-layout-head">
                 <strong>{isDefault?'Default':breakpointLabel(target)}</strong><span>{isDefault?`${BREAKPOINTS[COLUMN_BREAKPOINT as keyof typeof BREAKPOINTS]}px and up`:breakpointRange(target)}</span>
@@ -247,9 +243,13 @@ function ColumnLayout({grid,target,isDefault,placement,inherited,own,placed,colo
 }
 
 function AlignmentButtons({label,value,options,onChange}:any) {
-    return <wp.components.__experimentalToggleGroupControl label={label} isBlock value={value} onChange={onChange}
-        __next40pxDefaultSize __nextHasNoMarginBottom>
-        {options.map(({value:option,label:optionLabel,Icon}:any)=><wp.components.__experimentalToggleGroupControlOptionIcon
-            key={option} value={option} label={optionLabel} icon={<Icon size={20} strokeWidth={1.75} aria-hidden="true" />} />)}
-    </wp.components.__experimentalToggleGroupControl>;
+    return <fieldset className="site-flow-alignment">
+        <legend>{label}</legend>
+        <div className="site-flow-alignment-options" role="group" aria-label={label}>
+            {options.map(({value:option,label:optionLabel,Icon}:any)=><wp.components.Button
+                key={option} label={optionLabel} aria-label={`${label}: ${optionLabel}`}
+                aria-pressed={value===option} isPressed={value===option}
+                onClick={()=>onChange(option)}><Icon size={20} strokeWidth={1.75} aria-hidden="true" /></wp.components.Button>)}
+        </div>
+    </fieldset>;
 }

@@ -1,11 +1,10 @@
-import {nativeControls} from './native-controls.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildSync} from 'esbuild';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url),module={exports:{}};
 const out=buildSync({stdin:{contents:"export {FieldScope,Relationship,RecordLink,RecordTitle,useRecordLink} from './core/fields/render';export * from './core/fields/record-link';export {SchemaEditor} from './core/fields/editor';export {RecordLinkFormat,registerRecordLinkFormat} from './core/editor/record-link-format';",resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'});
-const originalWp=globalThis.wp;globalThis.wp={components:{...nativeControls,},blockEditor:{}};
+const originalWp=globalThis.wp;globalThis.wp={components:{},blockEditor:{}};
 new Function('module','exports','require',out.outputFiles[0].text)(module,module.exports,require);globalThis.wp=originalWp;
 const {FieldScope,Relationship,RecordLink,RecordTitle,useRecordLink,recordLinkUrl,withoutRecordLinks,SchemaEditor,RecordLinkFormat,registerRecordLinkFormat}=module.exports;
 const {createElement:h}=require('react'),{renderToStaticMarkup}=require('react-dom/server');
@@ -31,7 +30,7 @@ test('whole-link editing changes URL and unwraps legacy title links, preserving 
 test('editor uses the whole-link format on prefix, manual title and suffix without core inline links',()=>{
  const original=globalThis.wp,inputs=[];
  const passthrough=({children})=>children;
- globalThis.wp={blockEditor:{useBlockProps:props=>props,InspectorControls:passthrough,RichText:props=>{inputs.push(props);return h(props.tagName,{dangerouslySetInnerHTML:{__html:props.value??''}});}},components:{...nativeControls,PanelBody:passthrough,Button:props=>h('button',null,props.children),TextControl:()=>null}};
+ globalThis.wp={blockEditor:{useBlockProps:props=>props,InspectorControls:passthrough,RichText:props=>{inputs.push(props);return h(props.tagName,{dangerouslySetInnerHTML:{__html:props.value??''}});}},components:{PanelBody:passthrough,Button:props=>h('button',null,props.children),TextControl:()=>null}};
  const Component=()=>h(Relationship,{name:'cards'},h(RecordLink,null,h(RecordTitle,{as:'span',name:'link',beforeText:'View ',afterText:''})));
  try{
   renderToStaticMarkup(h(SchemaEditor,{schema,Component,data:{cards:[manual]},onChange:()=>{}}));

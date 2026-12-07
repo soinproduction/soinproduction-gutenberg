@@ -4,7 +4,7 @@ import { Icon } from '../icons/icon.js';
 import { Ban, ImagePlus } from 'lucide-react';
 import { useState } from 'react';
 declare const wp: any;
-const { SearchControl } = wp.components;
+const { TextControl } = wp.components;
 export function IconPicker({ value, onChange, allowImage = true, allowNone = true, library }: any) {
   const [search, setSearch] = useState('');
   const [choosing, setChoosing] = useState(false);
@@ -21,14 +21,13 @@ export function IconPicker({ value, onChange, allowImage = true, allowNone = tru
       (!query || option.label.toLowerCase().includes(query) || option.value.includes(query))
   );
   const tile = (option: any) => (
-    <wp.components.Button
+    <button
       key={option.value}
-      variant="tertiary"
-      size="compact"
+      type="button"
       className="site-icon-option"
       aria-label={option.label}
       title={option.label}
-      isPressed={(value?.type ?? 'spark') === option.value}
+      aria-pressed={(value?.type ?? 'spark') === option.value}
       onClick={() => {
         if (option.value === 'none') setChoosing(false);
         onChange(option.value === value?.type ? value : { type: option.value });
@@ -41,7 +40,7 @@ export function IconPicker({ value, onChange, allowImage = true, allowNone = tru
       ) : (
         <Icon icon={{ type: option.value }} library={custom} />
       )}
-    </wp.components.Button>
+    </button>
   );
   if (value?.type === 'none' && !choosing) return (
     <fieldset className="site-icon-picker">
@@ -54,7 +53,7 @@ export function IconPicker({ value, onChange, allowImage = true, allowNone = tru
   return (
     <fieldset className="site-icon-picker">
       <legend>Icon</legend>
-      <SearchControl
+      <TextControl
         label="Search icons"
         hideLabelFromVision
         placeholder="Search icons…"
