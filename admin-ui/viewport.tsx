@@ -220,14 +220,17 @@ function ViewportBar() {
     return () => { resize.disconnect(); unsubscribe(); };
   }, [host]);
   if (!host) return null;
-  const { ToolbarGroup, ToolbarButton } = wp.components;
+  const { DropdownMenu, MenuItemsChoice } = wp.components;
+  const active = current ? `${breakpointLabel(current)} · ${breakpointRange(current)}` : 'Fit window';
   return createPortal(
-    <ToolbarGroup className="site-viewport-bar" aria-label="Site breakpoints">
-      <ToolbarButton icon={<BreakpointIcon value={1360} />} label="Fit window" showTooltip isPressed={!current && !baseLayout} onClick={() => setViewport(null)} />
-      {breakpoints.map(([name, width]) => (
-        <ToolbarButton key={name} icon={<BreakpointIcon value={width} />} label={`${breakpointLabel(name)} · ${breakpointRange(name)}${current === name ? ' · click again to fit the window' : ''}`} showTooltip isPressed={current === name} onClick={() => setViewport(current === name ? null : name)} />
-      ))}
-    </ToolbarGroup>,
+    <DropdownMenu className="site-viewport-bar" label={`Preview width: ${active}`}
+      icon={<BreakpointIcon value={current ? BREAKPOINTS[current as keyof typeof BREAKPOINTS] : 1360} />}
+      toggleProps={{ size: 'compact' }}>
+      {({onClose}: any) => <MenuItemsChoice
+        choices={[{value:'',label:'Fit window'},...breakpoints.map(([name])=>({value:name,label:`${breakpointLabel(name)} · ${breakpointRange(name)}`}))]}
+        value={baseLayout ? 'default' : current ?? ''}
+        onSelect={(name: string) => { setViewport(current === name ? null : name || null); onClose(); }} />}
+    </DropdownMenu>,
     host
   );
 }

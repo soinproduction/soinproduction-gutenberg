@@ -1049,8 +1049,7 @@
 @media(prefers-reduced-motion:reduce){.editor-styles-wrapper :is(.site-flow-column-frame,.site-flow-drag-frame) rect{animation:none!important}}
 
 /* Breakpoint bar in the editor header: every site breakpoint at once, same compact buttons as the header. */
-.site-viewport-host{display:flex;align-items:center}
-.site-viewport-bar{display:flex;align-items:center;gap:2px;padding:0 4px;margin-right:4px;border-right:1px solid #e0e0e0}
+.site-viewport-host{display:flex;align-items:center;flex:0 0 auto}
 /* Outline icons: Gutenberg fills button icons by default. */
 .site-viewport-bar .components-button svg{fill:none}
 @media(max-width:781px){.site-viewport-host{display:none}}
