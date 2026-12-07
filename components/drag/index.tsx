@@ -3,11 +3,11 @@ import {SyncedColumn,SyncArea,SyncColumnOwner} from './sync.js';
 import type { CSSProperties } from 'react';
 import { FlowDragEditor } from './editor.js';
 import { flowColumnLayout } from './layout.js';
-import { flowGap } from './layout.js';
+import { flowGap, flowColumnGapStyle, flowGapKey } from './layout.js';
 import { flowMobileGrid } from './layout.js';
 import { COLUMN_BREAKPOINT } from '../../generated/responsive.js';
 import { LAYOUT_BREAKPOINTS } from '../../generated/responsive.js';
-import { useField } from '../../core/fields/render.js';
+import { useField, useFieldScope } from '../../core/fields/render.js';
 import { FieldScope } from '../../core/fields/render.js';
 import { emptyValues } from '../../core/fields/schema.js';
 import type { FieldDefinition } from '../../core/fields/schema.js';
@@ -98,9 +98,11 @@ export function DragEditor({ elements, allow = [], className, buttonPosition = '
 export function DragView({ name, maxCol: _maxCol, grid: _grid, mobileGrid: _mobileGrid, gap: _gap, sync: _sync, allow, buttonPosition, buttonText, children: _children, ...classes }: Classes & AddButton & { name: string; label?: string; maxCol?: number | string; grid?: number; mobileGrid?: number; gap?: number | string; sync?: boolean|string; toolbarPosition?: AddButton['buttonPosition']; allow?: string[]; children: ReactNode }) {
   const className = useClasses(classes);
   const scope = useField(name);
+  const areaData = useFieldScope().value;
+  const columnGap = flowColumnGapStyle(areaData.__drag?.[flowGapKey(name, scope.field.controlOptions?.sync)]?.columnGap);
   const { innerBlocks = [] } = useContext(ContentContext);
   const elements: any[] = scope.field.elements ?? [];
-  if (scope.edit && scope.field.controlOptions?.flow) return <FlowDragEditor field={scope.field} className={className} />;
+  if (scope.edit && scope.field.controlOptions?.flow) return <FlowDragEditor field={scope.field} className={className} columnGap={columnGap} />;
   if (scope.edit) return <DragEditor elements={elements} allow={allow} className={className} buttonPosition={buttonPosition} buttonText={buttonText} />;
   const renderBlocks = (blocks: typeof innerBlocks): ReactNode => blocks.map((block, index) => {
         if (['core/columns', 'core/column', 'core/group'].includes(block.name)) {
@@ -130,7 +132,7 @@ export function DragView({ name, maxCol: _maxCol, grid: _grid, mobileGrid: _mobi
         <SyncedColumn group={String(options.sync)} column={block.attrs} palette={palette} areas={areas} index={index}>{column}</SyncedColumn>
       </SyncColumnOwner>;
     });
-    const props={className:['site-flow-drag',grid?'has-grid':'',className].filter(Boolean).join(' '),style:{'--site-flow-columns':grid||maxCol,'--site-flow-mobile-columns':grid?options.mobileGrid:undefined,'--site-flow-gap':options.gap} as CSSProperties};
+    const props={className:['site-flow-drag',grid?'has-grid':'',className].filter(Boolean).join(' '),style:{'--site-flow-columns':grid||maxCol,'--site-flow-mobile-columns':grid?options.mobileGrid:undefined,'--site-flow-gap':options.gap,columnGap} as CSSProperties};
     return synchronized?<SyncArea {...props} group={String(options.sync)} name={name}>{content}</SyncArea>:<div {...props}>{content}</div>;
   }
   const content=renderBlocks(innerBlocks);

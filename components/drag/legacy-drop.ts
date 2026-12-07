@@ -1,6 +1,6 @@
-/** Hidden legacy element types are excluded by Gutenberg's inserter-based drop validation.
- * Keep their saved names/data intact, and use native move actions only for those types.
- * Current elements, files, the inserter and unrelated blocks keep Gutenberg's normal path.
+/** Column drops use the current Gutenberg registry and native move actions.
+ * The retained export also accepts hidden stored aliases without exposing them in the inserter.
+ * Only explicitly allowed child types are handled; other drag operations remain native.
  */
 export function legacyColumnDrop(clientId: string, aliases: string[], data: any) {
   const legacy = new Set(aliases);
@@ -35,6 +35,7 @@ export function legacyColumnDrop(clientId: string, aliases: string[], data: any)
       const drop = resolve(event);
       if (!drop) return;
       event.preventDefault();
+      event.stopPropagation();
       event.dataTransfer.dropEffect = 'move';
       data.dispatch('core/block-editor').showInsertionPoint(clientId, drop.index);
     },
@@ -42,6 +43,7 @@ export function legacyColumnDrop(clientId: string, aliases: string[], data: any)
       const drop = resolve(event, true);
       if (!drop) return;
       event.preventDefault();
+      event.stopPropagation();
       const { ids, source, index, order } = drop;
       const destination = source === clientId ? index - order.slice(0, index).filter(id => ids.includes(id)).length : index;
       const actions = data.dispatch('core/block-editor');

@@ -11,13 +11,13 @@ const Button=({children,label,className,onClick,disabled,...props})=>{
  return React.createElement('button',{className:['components-button',className].filter(Boolean).join(' '),'aria-label':name,onClick,disabled},children);
 };
 const oldWp=globalThis.wp;
-globalThis.wp={components:{Button,TextControl:()=>null,PanelBody:({children})=>children,Dropdown:({renderToggle})=>renderToggle({onToggle:()=>opened++,isOpen:false})},
+globalThis.wp={components:{Button,__experimentalUnitControl:()=>null,TextControl:()=>null,PanelBody:({children})=>children,Dropdown:({renderToggle})=>renderToggle({onToggle:()=>opened++,isOpen:false})},
  blockEditor:{RichText:({tagName='span',value,className})=>React.createElement(tagName,{className,dangerouslySetInnerHTML:{__html:value??''}}),InspectorControls:()=>null,
   useBlockProps:props=>props,useBlockEditContext:()=>({name:'site/example',clientId:'column'}),
   useInnerBlocksProps:(props,options)=>{innerOptions.push(options);const {renderAppender}=options;return {...props,children:renderAppender?React.createElement('div',{className:'block-list-appender'},React.createElement(renderAppender)):null};},
   Inserter:({renderToggle})=>renderToggle({onToggle:()=>opened++,disabled:false,isOpen:false}),
   InnerBlocks:{ButtonBlockAppender:()=>React.createElement(Button,{label:'Add native block',onClick:()=>opened++})}},
- data:{useRegistry:()=>globalThis.wp.data,useSelect:fn=>fn(()=>({getBlockRootClientId:()=> 'parent',getBlocks:()=>[{clientId:'column',name:'site/example-column'}],getBlockCount:()=>1})),dispatch:()=>({}),select:()=>({getBlock:()=>({name:'site/example'})})},
+ data:{useRegistry:()=>globalThis.wp.data,useSelect:fn=>fn(()=>({getBlockRootClientId:()=> 'parent',getBlockAttributes:()=>({data:{}}),getBlocks:()=>[{clientId:'column',name:'site/example-column'}],getBlockCount:()=>1})),dispatch:()=>({}),select:()=>({getBlock:()=>({name:'site/example'})})},
  blocks:{registerBlockType:(_name,settings)=>{registered=settings;}}};
 const output=buildSync({stdin:{contents:`export {addClasses,addStyle,addVariables} from './core/editor/add-position';export {SchemaEditor} from './core/fields/editor';export {FieldScope} from './core/fields/render';export {List} from './components/list';export {Buttons} from './components/buttons';export {Paragraphs} from './components/paragraphs';export {Records} from './components/records';export {Categories} from './components/categories';export {Area} from './components/area';export {Text} from './components/text';export {Drag,dragDefinition} from './components/drag';export {Cols} from './components/cols';export {registerFlowColumn} from './components/drag/editor';`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,format:'cjs',platform:'node',packages:'external',jsx:'automatic'});
 const m={exports:{}};const jsxRuntime=require('react/jsx-runtime');

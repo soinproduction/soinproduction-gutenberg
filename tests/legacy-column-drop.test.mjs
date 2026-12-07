@@ -4,12 +4,12 @@ import {buildSync} from 'esbuild';
 const m={exports:{}};
 new Function('module','exports',buildSync({entryPoints:['components/drag/legacy-drop.ts'],bundle:true,write:false,format:'cjs',platform:'node'}).outputFiles[0].text)(m,m.exports);
 const {legacyColumnDrop}=m.exports;
-function fixture({source='left',target='right',ids=['old'],order=['one','two'],names={old:'site/example-old-element'},locked=false,allowed=true}={}){
+function fixture({source='left',target='right',ids=['old'],order=['one','two'],names={old:'site/example-old-element'},locked=false,allowed=true,types=['site/example-old-element']}={}){
  const calls=[];
  const store={getDraggedBlockClientIds:()=>ids,getBlockName:id=>names[id]??'site/example-element',getBlockRootClientId:()=>source,canMoveBlocks:()=>!locked,canInsertBlockType:()=>allowed,getBlockParents:()=>['section'],getBlockOrder:()=>order};
  const actions=Object.fromEntries(['moveBlocksToPosition','showInsertionPoint','hideInsertionPoint','stopDraggingBlocks'].map(name=>[name,(...args)=>calls.push([name,...args])]));
- const event={clientY:25,preventDefault(){this.prevented=true;},dataTransfer:{getData:()=>JSON.stringify({type:'block',srcClientIds:ids})},currentTarget:{ownerDocument:{getElementById:id=>({getBoundingClientRect:()=>({top:order.indexOf(id.slice(6))*100,height:50})})}}};
- return {calls,event,handlers:legacyColumnDrop(target,['site/example-old-element'],{select:()=>store,dispatch:()=>actions})};
+ const event={clientY:25,preventDefault(){this.prevented=true;},stopPropagation(){this.stopped=true;},dataTransfer:{getData:()=>JSON.stringify({type:'block',srcClientIds:ids})},currentTarget:{ownerDocument:{getElementById:id=>({getBoundingClientRect:()=>({top:order.indexOf(id.slice(6))*100,height:50})})}}};
+ return {calls,event,handlers:legacyColumnDrop(target,types,{select:()=>store,dispatch:()=>actions})};
 }
 test('hidden legacy blocks transfer between columns using native actions without replacing their data',()=>{
  const f=fixture();f.handlers.onDragOverCapture(f.event);assert.equal(f.event.dataTransfer.dropEffect,'move');assert.deepEqual(f.calls[0],['showInsertionPoint','right',1]);
@@ -29,4 +29,11 @@ test('locks and insertion constraints reject a legacy drop',()=>{
 test('current blocks, unrelated types, files and malformed transfers retain native drop handling',()=>{
  for(const names of [{old:'site/example-element'},{old:'core/list'},{old:'other/old-element'}]){const f=fixture({names});f.handlers.onDragOverCapture(f.event);f.handlers.onDropCapture(f.event);assert.deepEqual(f.calls,[]);}
  for(const transfer of ['', '{', JSON.stringify({type:'inserter',srcClientIds:['old']}),JSON.stringify({type:'block',srcClientIds:[]})]){const f=fixture();f.event.dataTransfer.getData=()=>transfer;f.handlers.onDropCapture(f.event);assert.deepEqual(f.calls,[]);}
+});
+
+test('explicitly allowed current and native children use exact boundaries without a second bubbling drop',()=>{
+ for(const name of ['site/example-element','core/list','core/separator']){
+  const f=fixture({names:{old:name},types:[name]});f.event.clientY=0;f.handlers.onDropCapture(f.event);
+  assert.deepEqual(f.calls[0],['moveBlocksToPosition',['old'],'left','right',0]);assert.equal(f.event.stopped,true);
+ }
 });

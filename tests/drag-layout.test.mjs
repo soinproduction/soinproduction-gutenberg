@@ -27,3 +27,14 @@ test('published styles include column alignment and full-row narrow fallback for
  assert.match(css,/data-vertical-align="bottom".*justify-content:flex-end/);assert.match(css,/data-horizontal-align="right".*align-items:flex-end/);
  assert.ok(!css.includes('site-flow-resize'));assert.ok(!css.includes('data-drop-side'));
 });
+
+test('column gap metadata accepts safe lengths, preserves other areas and resets to the authored default',()=>{
+ const {flowColumnGap,flowGapKey,updateFlowColumnGap}=m.exports;
+ for(const value of ['0px','24px','1.5rem','.5em','2%'])assert.equal(flowColumnGap(value),value);
+ for(const value of [-1,'-2px','calc(2px)','url(x)','2px;color:red',{},'1.2.3rem'])assert.equal(flowColumnGap(value),undefined);
+ assert.equal(flowColumnGap(0),'0px');assert.equal(flowGapKey('top','shared'),flowGapKey('bottom','shared'));assert.notEqual(flowGapKey('top'),flowGapKey('bottom'));
+ const data={copy:'Keep',ids:[3,1],__drag:{other:{columnGap:'2rem'},body:{keep:true}}};
+ const next=updateFlowColumnGap(data,'body','24px');assert.deepEqual(next,{...data,__drag:{...data.__drag,body:{keep:true,columnGap:'24px'}}});
+ assert.deepEqual(updateFlowColumnGap(next,'body',''),data);assert.equal(updateFlowColumnGap(next,'body','-1px'),next);
+ assert.deepEqual(updateFlowColumnGap(updateFlowColumnGap({copy:'Keep'},'body','0px'),'body',undefined),{copy:'Keep'});
+});

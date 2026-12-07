@@ -8,7 +8,7 @@ import {SyncedColumn,SyncArea} from './sync.js';
 import { legacyColumnDrop } from './legacy-drop.js';
 import { useState, useEffect } from 'react';
 import { EditorAction } from '../../core/ui/editor-action.js';
-import { flowColumnLayout, flowLayers, flowTracks, flowBreakpoint, resolveFlowTemplate, type Placement } from './layout.js';
+import { flowColumnGap, flowGapKey, updateFlowColumnGap, flowColumnLayout, flowLayers, flowTracks, flowBreakpoint, resolveFlowTemplate, type Placement } from './layout.js';
 import { BREAKPOINTS, COLUMN_BREAKPOINT, LAYOUT_BREAKPOINTS } from '../../generated/responsive.js';
 import { BreakpointIcon, breakpointLabel, breakpointRange, editorBreakpoints, setViewport, setDefaultLayout, useDefaultLayout, useCanvasWidth, useViewport } from '../../admin-ui/viewport.js';
 declare const wp: any;
@@ -16,8 +16,8 @@ export function flowPalettes(field: any) {
     const palettes = field.controlOptions.palettes ?? [];
     return palettes.length ? palettes : [{ name: '', label: 'Column', template: field.controlOptions.dragTemplate ?? [], className: '' }];
 }
-export function FlowDragEditor(props: {field:any;className?:string}){return props.field.controlOptions?.sync?<SyncedFlowDragEditor {...props}/>:<PlainFlowDragEditor {...props}/>;}
-function PlainFlowDragEditor({ field, className }: { field: any; className?: string }) {
+export function FlowDragEditor(props: {field:any;className?:string;columnGap?:string}){return props.field.controlOptions?.sync?<SyncedFlowDragEditor {...props}/>:<PlainFlowDragEditor {...props}/>;}
+function PlainFlowDragEditor({ field, className, columnGap }: { field: any; className?: string; columnGap?: string }) {
     const {name,clientId} = wp.blockEditor.useBlockEditContext();
     const palettes = flowPalettes(field);
     const appender = false;
@@ -26,7 +26,7 @@ function PlainFlowDragEditor({ field, className }: { field: any; className?: str
     },resolveFlowTemplate(palette.template ?? [],name)]);
     const grid=Number(field.controlOptions.grid)||0,mobileGrid=Number(field.controlOptions.mobileGrid)||grid;
     const tracks=useCanvasWidth()<BREAKPOINTS[COLUMN_BREAKPOINT as keyof typeof BREAKPOINTS]?mobileGrid:grid;
-    const {children,...props}=wp.blockEditor.useInnerBlocksProps({'data-toolbar-position':field.controlOptions.toolbarPosition ?? 'top right',className:['site-flow-drag',grid?'has-grid':'',className].filter(Boolean).join(' '),style:{'--site-flow-columns':grid||field.controlOptions.maxCol||2,'--site-flow-mobile-columns':grid?mobileGrid:undefined,'--site-flow-gap':field.controlOptions.gap}},{
+    const {children,...props}=wp.blockEditor.useInnerBlocksProps({'data-toolbar-position':field.controlOptions.toolbarPosition ?? 'top right',className:['site-flow-drag',grid?'has-grid':'',className].filter(Boolean).join(' '),style:{'--site-flow-columns':grid||field.controlOptions.maxCol||2,'--site-flow-mobile-columns':grid?mobileGrid:undefined,'--site-flow-gap':field.controlOptions.gap,columnGap}},{
         allowedBlocks:[name+'-column'],template,templateInsertUpdatesSelection:false,templateLock:false,renderAppender:appender,
     });
     return <div {...props}>
@@ -45,12 +45,12 @@ function SyncedDragSource({field}:{field:any}){
     const props=wp.blockEditor.useInnerBlocksProps({className:'site-sync-source',style:{display:'contents'}},{allowedBlocks:[name+'-column'],template,templateInsertUpdatesSelection:false,templateLock:false,renderAppender:false});
     return <div {...props}/>;
 }
-function SyncedFlowDragEditor({field,className}:{field:any;className?:string}){
+function SyncedFlowDragEditor({field,className,columnGap}:{field:any;className?:string;columnGap?:string}){
     const {name,clientId}=wp.blockEditor.useBlockEditContext(),options=field.controlOptions,grid=Number(options.grid)||0,mobileGrid=Number(options.mobileGrid)||grid;
     const tracks=useCanvasWidth()<BREAKPOINTS[COLUMN_BREAKPOINT as keyof typeof BREAKPOINTS]?mobileGrid:grid;
     return <>
       {options.syncPrimary&&<SyncedDragSource field={field}/>}
-      <SyncArea group={String(options.sync)} name={field.name} toolbarPosition={options.toolbarPosition??'top right'} className={['site-flow-drag',grid?'has-grid':'',className].filter(Boolean).join(' ')} style={{'--site-flow-columns':grid||options.maxCol||2,'--site-flow-mobile-columns':grid?mobileGrid:undefined,'--site-flow-gap':options.gap} as any}>
+      <SyncArea group={String(options.sync)} name={field.name} toolbarPosition={options.toolbarPosition??'top right'} className={['site-flow-drag',grid?'has-grid':'',className].filter(Boolean).join(' ')} style={{'--site-flow-columns':grid||options.maxCol||2,'--site-flow-mobile-columns':grid?mobileGrid:undefined,'--site-flow-gap':options.gap,columnGap} as any}>
         <svg className="site-record-add-frame site-flow-drag-frame" aria-hidden="true"><rect rx="2"/></svg>
         <div style={addStyle(options.toolbarPosition)} className="site-flow-drag-tools site-inline-tools" contentEditable={false} onClick={(event:any)=>event.stopPropagation()}>
           <EditorAction action="addColumn" label="Add column" onClick={()=>wp.data.dispatch('core/block-editor').insertBlocks(wp.blocks.createBlock(name+'-column',{palette:'',syncArea:field.name}),undefined,clientId)}/>
@@ -77,7 +77,7 @@ function FlowColumnEditor({section,field,palettes,attributes,setAttributes,clien
     const layout=wp.data.useSelect((select:any)=>{
         const store=select('core/block-editor'),parent=store.getBlockRootClientId(clientId);
         const siblings=store.getBlocks(parent).filter((block:any)=>block.name===section.name+'-column');
-        return {index:siblings.findIndex((block:any)=>block.clientId===clientId),empty:store.getBlockCount(clientId)===0};
+        return {index:siblings.findIndex((block:any)=>block.clientId===clientId),empty:store.getBlockCount(clientId)===0,parent,data:store.getBlockAttributes(parent)?.data??{}};
     },[clientId]);
     const appender = wp.blockEditor.InnerBlocks.ButtonBlockAppender;
     const grid=Number(field.controlOptions.grid)||0,maxCol=Number(field.controlOptions.maxCol)||2,mobileGrid=Number(field.controlOptions.mobileGrid)||grid;
@@ -108,17 +108,25 @@ function FlowColumnEditor({section,field,palettes,attributes,setAttributes,clien
     const reset=()=>{const {[target as string]:_removed,...rest}=responsive;setAttributes({responsive:rest});};
     const registry=wp.data.useRegistry();
     const aliases=(field.controlOptions.palettes??[]).filter((item:any)=>item.name).map((item:any)=>section.name+'-'+item.name+'-element');
-    const blockProps=wp.blockEditor.useBlockProps({...legacyColumnDrop(clientId,aliases,registry),style:{...columnLayout.style,...addVariables(palette.buttonPosition),'--site-flow-color':columnColors[Math.max(0,layout.index)%columnColors.length]},'data-site-add-positioned':Boolean(addStyle(palette.buttonPosition))||undefined,'data-button-position':palette.buttonPosition??'bottom right','data-vertical-align':attributes.verticalAlign??'top','data-horizontal-align':attributes.horizontalAlign??'stretch',className:['site-flow-column',layout.empty?'is-empty':'',attributes.fullRow?'is-full-row':'',...columnLayout.classes,viewClasses(palette, true)].filter(Boolean).join(' ')});
+    const blockProps=wp.blockEditor.useBlockProps({...legacyColumnDrop(clientId,[section.name+'-element',...aliases,...(field.controlOptions.allow??[])],registry),style:{...columnLayout.style,...addVariables(palette.buttonPosition),'--site-flow-color':columnColors[Math.max(0,layout.index)%columnColors.length]},'data-site-add-positioned':Boolean(addStyle(palette.buttonPosition))||undefined,'data-button-position':palette.buttonPosition??'bottom right','data-vertical-align':attributes.verticalAlign??'top','data-horizontal-align':attributes.horizontalAlign??'stretch',className:['site-flow-column',layout.empty?'is-empty':'',attributes.fullRow?'is-full-row':'',...columnLayout.classes,viewClasses(palette, true)].filter(Boolean).join(' ')});
     const innerProps=wp.blockEditor.useInnerBlocksProps(blockProps,{
         allowedBlocks:[section.name+'-element',...aliases,...(field.controlOptions.allow??[])],templateLock:false,renderAppender:appender,templateInsertUpdatesSelection:false,
     });
     const fullRow=Boolean(attributes.fullRow);
     const setFullRow=(value:boolean)=>setAttributes({fullRow:value});
+    const gapKey=flowGapKey(field.name,field.controlOptions.sync);
+    const columnGap=flowColumnGap(layout.data.__drag?.[gapKey]?.columnGap);
+    const setColumnGap=(value:unknown)=>registry.dispatch('core/block-editor').updateBlockAttributes(layout.parent,{data:updateFlowColumnGap(layout.data,gapKey,value)});
     const controls = <>
         {field.controlOptions.sync&&<wp.components.SelectControl label="Area" help="One shared column. Choose its area for this screen range." value={chosen?(attributes.responsive?.[chosen]?.syncArea??''):(attributes.syncArea??palette.syncArea??field.controlOptions.syncAreas[0]?.name)} options={[...(chosen?[{label:'Default area',value:''}]:[]),...field.controlOptions.syncAreas.map((area:any)=>({label:area.label,value:area.name}))]} onChange={(syncArea:string)=>chosen?setAttributes({responsive:{...responsive,[chosen]:{...responsive[chosen],syncArea:syncArea||undefined}}}):setAttributes({syncArea})}/> }
         <wp.components.ToggleControl label="Full row" checked={fullRow} onChange={setFullRow} />
         {grid && !fullRow ? <ColumnLayout grid={tracks} target={target} isDefault={!chosen} placement={placement} inherited={inherited} own={!chosen||Boolean(chosen&&responsive[chosen])}
             placed={adaptive} color={columnColors[Math.max(0,layout.index)%columnColors.length]} onPlace={place} onReset={chosen&&responsive[chosen]?reset:undefined} /> : null}
+        <fieldset className="site-heading-setting">
+            <legend><span>Column gap</span><ResetButton disabled={columnGap===undefined} label="Reset column gap to section default" onClick={()=>setColumnGap(undefined)} /></legend>
+            <wp.components.__experimentalUnitControl label="Column gap" hideLabelFromVision value={columnGap??''} min={0} step="any" units={[{value:'px',label:'px',default:16},{value:'rem',label:'rem',default:1.6},{value:'em',label:'em',default:1},{value:'%',label:'%',default:2}]} onChange={setColumnGap} __next40pxDefaultSize />
+            <p className="components-base-control__help">Applies to all columns in this area and fits the available width.</p>
+        </fieldset>
         <AlignmentButtons label="Vertical alignment" value={alignment.verticalAlign??'top'} options={[
             {value:'top',label:'Top',Icon:AlignVerticalJustifyStart},
             {value:'center',label:'Center',Icon:AlignVerticalJustifyCenter},

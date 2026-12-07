@@ -375,10 +375,11 @@ function node(array $node,array $context): string {
   $elements=drag_elements($children);$blocks=$context['blocks']??[];$palettes=array_values(array_filter($children,fn($c)=>$c['type']==='Cols'));
   if(!$palettes)return $class?tag('div',['class'=>$class],native_blocks($blocks,$context,$elements)):native_blocks($blocks,$context,$elements);
   $grid=min(24,max(0,(int)($p['grid']??0)));$mobile_grid=$grid?min($grid,max(1,(int)($p['mobileGrid']??6)?:6)):0;$gap=$p['gap']??null;$gap=is_int($gap)||is_float($gap)?($gap>=0?$gap.'rem':''):(is_string($gap)&&preg_match('/^[\d.]+(rem|em|%)$/',trim($gap))?trim($gap):'');$max_col=max(1,(int)($p['maxCol']??2));
+  $gap_key=!empty($p['sync'])?'sync:'.($p['sync']===true?'true':(string)$p['sync']):($p['name']??'');$column_gap=$data['__drag'][$gap_key]['columnGap']??null;$column_gap=$column_gap===0||$column_gap==='0'?'0px':(is_string($column_gap)&&preg_match('/^(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|%)$/D',trim($column_gap))?trim($column_gap):null);
   $html='';foreach($blocks as $block){if(!str_ends_with($block['name']??'','-column'))continue;$a=$block['attrs'];$palette=$a['palette']??$palettes[0]['props']['name'];$definition=null;foreach($palettes as $c)if($c['props']['name']===$palette)$definition=$c;
    $layout=flow_column_layout($grid,$a,$definition['props']??[],$max_col,$mobile_grid);
    $html.=tag('div',['class'=>trim('site-flow-column '.(!empty($a['fullRow'])?'is-full-row ':'').$layout['class'].' '.classes($definition['props']??[])),'style'=>$layout['style']?:null,'data-vertical-align'=>$a['verticalAlign']??'top','data-horizontal-align'=>$a['horizontalAlign']??'stretch'],native_blocks($block['innerBlocks']??[],$context,$elements));
-  }return tag('div',['class'=>trim('site-flow-drag '.($grid?'has-grid ':'').$class),'style'=>'--site-flow-columns:'.($grid?:$max_col).($mobile_grid?';--site-flow-mobile-columns:'.$mobile_grid:'').($gap?';--site-flow-gap:'.$gap:'')],$html);
+  }return tag('div',['class'=>trim('site-flow-drag '.($grid?'has-grid ':'').$class),'style'=>'--site-flow-columns:'.($grid?:$max_col).($mobile_grid?';--site-flow-mobile-columns:'.$mobile_grid:'').($gap?';--site-flow-gap:'.$gap:'').($column_gap!==null?';column-gap:min('.$column_gap.', calc(100% / var(--site-flow-columns, 2)))':'')],$html);
  default:throw new \RuntimeException('Unsupported kit node: '.$type);
  }
 }

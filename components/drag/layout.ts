@@ -89,3 +89,30 @@ export function resolveFlowTemplate(template: any[], section: string, palette = 
 export function flowBreakpoint(width: number, breakpoints: Record<string, number>, names: readonly string[]) {
     return [...names].reverse().find(name => width >= breakpoints[name]) ?? names[0];
 }
+
+/** Only non-negative CSS lengths are stored; omitted spacing keeps the authored design. */
+export function flowColumnGap(value: unknown): string | undefined {
+    if (value === 0 || value === '0') return '0px';
+    return typeof value === 'string' && /^(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|%)$/.test(value.trim()) ? value.trim() : undefined;
+}
+/** Gap is shared by an area's columns (or by all areas of a synchronized group). */
+export function flowGapKey(name: string, sync?: unknown) { return sync ? 'sync:' + String(sync) : name; }
+export function updateFlowColumnGap(data: Record<string, any>, key: string, value: unknown) {
+    const gap = flowColumnGap(value);
+    if (value !== undefined && value !== '' && !gap) return data;
+    const areas = { ...data.__drag }, area = { ...areas[key] };
+    if (gap !== undefined) area.columnGap = gap;
+    else delete area.columnGap;
+    if (Object.keys(area).length) areas[key] = area;
+    else delete areas[key];
+    const next = { ...data };
+    if (Object.keys(areas).length) next.__drag = areas;
+    else delete next.__drag;
+    return next;
+}
+
+/** A wide gutter must not make the hidden placement tracks overflow their container. */
+export function flowColumnGapStyle(value: unknown): string | undefined {
+    const gap = flowColumnGap(value);
+    return gap === undefined ? undefined : `min(${gap}, calc(100% / var(--site-flow-columns, 2)))`;
+}
