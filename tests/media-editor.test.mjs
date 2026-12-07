@@ -1,3 +1,4 @@
+import {nativeControls} from './native-controls.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -5,7 +6,7 @@ import {buildSync} from 'esbuild';
 const require=createRequire(import.meta.url),React=require('react'),h=React.createElement,{renderToStaticMarkup:render}=require('react-dom/server');
 const oldWp=globalThis.wp;let uploads=[],changed;
 const files={7:{id:7,source_url:'https://assets.example.test/video.webm',mime_type:'video/webm',site_video_defaults:{controls:true,poster_id:8}},8:{id:8,source_url:'https://assets.example.test/poster.jpg',mime_type:'image/jpeg'},9:{id:9,url:'https://assets.example.test/image.jpg',mime:'image/jpeg'}};
-globalThis.wp={data:{useSelect:fn=>fn(()=>({getMedia:id=>files[id]??null})),dispatch:()=>({invalidateResolution(){}})},components:{Button:({children,label,icon,isDestructive,variant,...p})=>h('button',p,icon,children),TextControl:({label,value})=>h('label',null,label,h('input',{value:value??'',readOnly:true})),ToggleControl:({label,checked})=>h('label',null,h('input',{type:'checkbox',checked,readOnly:true}),label)},blockEditor:{MediaUploadCheck:({children})=>children,MediaUpload:p=>{uploads.push(p);return p.render({open(){}});}}};
+globalThis.wp={data:{useSelect:fn=>fn(()=>({getMedia:id=>files[id]??null})),dispatch:()=>({invalidateResolution(){}})},components:{...nativeControls,Button:({children,label,icon,isDestructive,variant,...p})=>h('button',p,icon,children),TextControl:({label,value})=>h('label',null,label,h('input',{value:value??'',readOnly:true})),ToggleControl:({label,checked})=>h('label',null,h('input',{type:'checkbox',checked,readOnly:true}),label)},blockEditor:{MediaUploadCheck:({children})=>children,MediaUpload:p=>{uploads.push(p);return p.render({open(){}});}}};
 const output=buildSync({stdin:{contents:"export {MediaEditor} from './core/media/universal/editor';export {editorMediaIds,editorMediaValue,editorMediaDefaultPosterIds} from './core/media/universal/editor-value';",resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,format:'cjs',platform:'node',packages:'external',jsx:'automatic'});const m={exports:{}};new Function('module','exports','require',output.outputFiles[0].text)(m,m.exports,require);const{MediaEditor,editorMediaIds,editorMediaValue,editorMediaDefaultPosterIds}=m.exports;
 test.after(()=>globalThis.wp=oldWp);
 test('attachment-only editor values resolve media and inherited posters without mutating stored data',()=>{

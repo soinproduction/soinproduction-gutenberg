@@ -99,12 +99,12 @@ export function RepeatableList({
             key={index}
           >
             <div className="site-menu-card-head">
-              <button
+              <wp.components.Button
                 type="button"
                 className="site-menu-grip"
                 aria-label={`Drag: ${getItemLabel?.(item) || item.label || emptyLabel}`}
                 title="Drag to reorder. The Up and Down keys also work."
-                onPointerDown={(event) => {
+                onPointerDown={(event: any) => {
                   if (event.button !== 0) return;
                   event.preventDefault();
                   event.stopPropagation();
@@ -113,7 +113,7 @@ export function RepeatableList({
                   dropRef.current = index;
                   setActive(index);
                 }}
-                onPointerMove={(event) => {
+                onPointerMove={(event: any) => {
                   if (dragged.current === null) return;
                   event.preventDefault();
                   event.stopPropagation();
@@ -129,7 +129,7 @@ export function RepeatableList({
                   dropRef.current = boundary;
                   setDrop(boundary);
                 }}
-                onPointerUp={(event) => {
+                onPointerUp={(event: any) => {
                   if (dragged.current === null) return;
                   event.preventDefault();
                   event.stopPropagation();
@@ -149,7 +149,7 @@ export function RepeatableList({
                   setActive(null);
                   setDrop(null);
                 }}
-                onKeyDown={(event) => {
+                onKeyDown={(event: any) => {
                   if (event.key === 'ArrowUp' && index > 0) {
                     event.preventDefault();
                     moveTo(index, index - 1);
@@ -161,8 +161,8 @@ export function RepeatableList({
                 }}
               >
                 <GripVertical size={18} />
-              </button>
-              <button
+              </wp.components.Button>
+              <wp.components.Button
                 type="button"
                 className={
                   'site-menu-toggle' +
@@ -189,7 +189,7 @@ export function RepeatableList({
                   </small>
                 </span>
                 <ChevronDown size={16} className={open === index ? 'is-open' : ''} />
-              </button>
+              </wp.components.Button>
             </div>
             {open === index && (
               <div className="site-menu-card-body">

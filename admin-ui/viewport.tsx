@@ -220,14 +220,14 @@ function ViewportBar() {
     return () => { resize.disconnect(); unsubscribe(); };
   }, [host]);
   if (!host) return null;
-  const { Button } = wp.components;
+  const { ToolbarGroup, ToolbarButton } = wp.components;
   return createPortal(
-    <div className="site-viewport-bar" role="group" aria-label="Site breakpoints">
-      <Button size="compact" icon={<BreakpointIcon value={1360} />} label="Fit window" showTooltip isPressed={!current && !baseLayout} onClick={() => setViewport(null)} />
+    <ToolbarGroup className="site-viewport-bar" aria-label="Site breakpoints">
+      <ToolbarButton icon={<BreakpointIcon value={1360} />} label="Fit window" showTooltip isPressed={!current && !baseLayout} onClick={() => setViewport(null)} />
       {breakpoints.map(([name, width]) => (
-        <Button key={name} size="compact" icon={<BreakpointIcon value={width} />} label={`${breakpointLabel(name)} · ${breakpointRange(name)}${current === name ? ' · click again to fit the window' : ''}`} showTooltip isPressed={current === name} onClick={() => setViewport(current === name ? null : name)} />
+        <ToolbarButton key={name} icon={<BreakpointIcon value={width} />} label={`${breakpointLabel(name)} · ${breakpointRange(name)}${current === name ? ' · click again to fit the window' : ''}`} showTooltip isPressed={current === name} onClick={() => setViewport(current === name ? null : name)} />
       ))}
-    </div>,
+    </ToolbarGroup>,
     host
   );
 }

@@ -1,10 +1,11 @@
+import {nativeControls} from './native-controls.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {execFileSync} from 'node:child_process';
 import {buildSync} from 'esbuild';import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url),React=require('react'),{renderToStaticMarkup:render}=require('react-dom/server'),{parseDocument,DomUtils}=require('htmlparser2'),h=React.createElement;
 let rich,keyboard,next,controls=[];const oldWp=globalThis.wp;
-globalThis.wp={components:{Button:({children,label,isDestructive,...p})=>h('button',{'aria-label':label,...p},children),PanelBody:({children})=>children,TextControl:p=>{controls.push(p);return null;},ComboboxControl:()=>null,Dropdown:()=>null},blockEditor:{useBlockProps:p=>p,InspectorControls:({children})=>children,RichText:p=>{rich=p;return h(p.tagName,{'aria-label':p['aria-label'],dangerouslySetInnerHTML:{__html:p.value??''}});}}};
+globalThis.wp={components:{...nativeControls,Button:({children,label,isDestructive,...p})=>h('button',{'aria-label':label,...p},children),PanelBody:({children})=>children,TextControl:p=>{controls.push(p);return null;},ComboboxControl:()=>null,Dropdown:()=>null},blockEditor:{useBlockProps:p=>p,InspectorControls:({children})=>children,RichText:p=>{rich=p;return h(p.tagName,{'aria-label':p['aria-label'],dangerouslySetInnerHTML:{__html:p.value??''}});}}};
 const out=buildSync({stdin:{contents:"export {Link} from './components/link';export {FieldScope} from './core/fields/render';export {ContentProvider} from './core/content/context';export {SchemaEditor} from './core/fields/editor';export * as Blueprint from './adapters/wordpress/blueprint';",resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'});
 const jsx=require('react/jsx-runtime'),capture=make=>(type,p,key)=>{if(typeof type==='string'&&p.className?.includes('site-inline-link'))keyboard=p.onKeyDownCapture;return make(type,p,key);};
 const m={exports:{}};new Function('module','exports','require',out.outputFiles[0].text)(m,m.exports,id=>id==='react/jsx-runtime'?{...jsx,jsx:capture(jsx.jsx),jsxs:capture(jsx.jsxs)}:require(id));

@@ -1,3 +1,4 @@
+declare const wp: any;
 import { moveRelationship,relationshipChoices } from '../relationships/selection.js';
 import { GripVertical,Image as ImageIcon,Plus,X } from 'lucide-react';
 import { EditorAction } from '../ui/editor-action.js';
@@ -56,18 +57,19 @@ export function RelationshipPicker({
         {!manualOnly && (
         <section className="site-relationship-panel">
           <h4>Available</h4>
-          <input
-            type="search"
+          <wp.components.SearchControl
+            label={'Search ' + label}
+            hideLabelFromVision
             aria-label={'Search ' + label}
             placeholder="Search records…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={setSearch}
           />
           <div className="site-relationship-options">
             {available.map((record: RecordOption) => (
-              <button
+              <wp.components.Button
                 key={record.key}
-                type="button"
+                variant="tertiary"
                 className="site-relationship-option"
                 aria-label={'Add ' + record.label}
                 onClick={() => onChange([...unique, record.key])}
@@ -78,7 +80,7 @@ export function RelationshipPicker({
                   {record.description && <small>{record.description}</small>}
                 </span>
                 <Plus size={15} aria-hidden="true" />
-              </button>
+              </wp.components.Button>
             ))}
             {!available.length && (
               <p className="site-relationship-empty">
@@ -109,19 +111,19 @@ export function RelationshipPicker({
                   }
                 >
                   <div className="site-relationship-row-main">
-                    <button
+                    <wp.components.Button
                       type="button"
                       className="site-relationship-grip"
                       aria-label={'Reorder ' + record.label}
                       title="Drag to reorder, or use Up and Down keys"
-                      onPointerDown={(e) => {
+                      onPointerDown={(e: any) => {
                         if (e.button !== 0) return;
                         e.preventDefault();
                         drag.current = { from: index, boundary: index };
                         setActive(index);
                         e.currentTarget.setPointerCapture(e.pointerId);
                       }}
-                      onPointerMove={(e) => {
+                      onPointerMove={(e: any) => {
                         if (!drag.current) return;
                         e.preventDefault();
                         const rows = Array.from(list.current?.children ?? []) as HTMLElement[];
@@ -139,7 +141,7 @@ export function RelationshipPicker({
                         drag.current.boundary = boundary;
                         setDrop(boundary);
                       }}
-                      onPointerUp={(e) => {
+                      onPointerUp={(e: any) => {
                         if (!drag.current) return;
                         e.preventDefault();
                         finish(true);
@@ -148,7 +150,7 @@ export function RelationshipPicker({
                       onLostPointerCapture={() => {
                         if (drag.current) finish(false);
                       }}
-                      onKeyDown={(e) => {
+                      onKeyDown={(e: any) => {
                         if (e.key === 'ArrowUp' && index > 0) {
                           e.preventDefault();
                           onChange(moveRelationship(unique, index, index - 1));
@@ -160,20 +162,20 @@ export function RelationshipPicker({
                       }}
                     >
                       <GripVertical size={17} />
-                    </button>
+                    </wp.components.Button>
                     {thumbnail(record)}
                     <span className="site-relationship-copy">
                       <strong>{record.label}</strong>
                       {record.description && <small>{record.description}</small>}
                     </span>
-                    <button
+                    <wp.components.Button
                       type="button"
                       className="site-relationship-icon"
                       aria-label={'Remove ' + record.label}
                       onClick={() => onChange(unique.filter((id) => id !== key))}
                     >
                       <X size={15} />
-                    </button>
+                    </wp.components.Button>
                   </div>
                 </div>
               );

@@ -137,7 +137,7 @@ Project scaffolding: create/new component writes only src/components/NAME/compon
 ### Heading tag and appearance
 
 `Heading` keeps the HTML tag separate from its visual class. The tag accepts `h1`–`h6`, `p` and
-`span`; the visual class accepts `h1`–`h6`. The editor exposes independent **HTML tag** and **Heading style** button groups.
+`span`; the visual class accepts `h1`–`h6`. The editor exposes an independent native **HTML tag** selector and **Heading style** toggle group.
 Each group supports arrow keys, Home/End and resetting to its section default.
 
 ```tsx
@@ -281,3 +281,13 @@ The editor's **Fit window** mode previews and edits the actual canvas breakpoint
 ### Shared section reveal
 
 `<Section motion>` enables the Kit reveal (32px rise and fade). Mark independent groups with `data-motion`; without markers the section is one reveal target. The editor, reduced-motion preference, missing browser support and initial viewport keep content visible. Added or replaced targets are observed without replaying revealed nodes, including stable portal moves. `data-motion-delay` or `--site-motion-delay` sets an optional delay in milliseconds. Hero entrances and continuous Marquee motion stay project-owned. New section scaffolds include `motion`; omit it or use `motion={false}` to disable. PHP sections and React use the same controller.
+
+### Gutenberg settings controls
+
+Block settings use WordPress controls for selects, numeric fields, ranges, toggle groups,
+search, menus, toolbars and collapsible panels. Keep their stock focus, keyboard and
+visual behavior; editor CSS owns layout and field labels, not duplicate control skins.
+Use the existing `ButtonStylePicker` for both authored buttons and collection buttons.
+Custom grid placement, ordered record selection and icon catalogues keep their domain
+behavior while using native buttons and inputs. Stored settings and frontend styling
+remain independent of these editor controls.

@@ -19,27 +19,9 @@ export function WidthPicker({
   value: number;
   onChange: (value: number) => void;
 }) {
-  return (
-    <div className="fe-picker">
-      <span className="fe-setting-label">Field width</span>
-      <div className="fe-width-options" role="group" aria-label="Field width">
-        {fieldWidths.map((n) => (
-          <button
-            type="button"
-            key={n}
-            aria-label={Math.round(n) + '% width'}
-            title={Math.round(n) + '% width'}
-            aria-pressed={Math.abs(value - n) < 0.01}
-            onClick={() => onChange(n)}
-          >
-            <span className="fe-width-preview" aria-hidden="true">
-              <i style={{ width: n + '%' }} />
-            </span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
+  const selected=fieldWidths.find(width=>Math.abs(value-width)<0.01)??value;
+  return <SelectControl label="Field width" value={String(selected)} options={fieldWidths.map(width=>({value:String(width),label:Math.round(width)+'%'}))}
+    onChange={(next:string)=>onChange(Number(next))} />;
 }
 export function LayoutPicker({
   value,
@@ -48,39 +30,9 @@ export function LayoutPicker({
   value: string;
   onChange: (widths: number[]) => void;
 }) {
-  return (
-    <div className="fe-picker">
-      <span className="fe-setting-label">Layout preset</span>
-      <div className="fe-layout-options" role="group" aria-label="Layout preset">
-        {layouts.map((widths) => {
-          const key = widths.map(Math.round).join(' / ');
-          return (
-            <button
-              type="button"
-              key={key}
-              aria-label={'Layout ' + key}
-              title={key}
-              aria-pressed={value === key}
-              onClick={() => onChange(widths)}
-            >
-              <span
-                aria-hidden="true"
-                className="fe-mini-grid"
-                style={{ gridTemplateColumns: widths.map((n) => n + 'fr').join(' ') }}
-              >
-                {widths.map((_, i) => (
-                  <i className="is-filled" key={i} />
-                ))}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <p className="fe-help">
-        Applies to existing fields in order. Each field can have its own width.
-      </p>
-    </div>
-  );
+  return <SelectControl label="Layout preset" value={value} help="Applies to existing fields in order. Each field can have its own width."
+    options={[{value:'',label:'Custom layout'},...layouts.map(widths=>({value:widths.map(Math.round).join(' / '),label:widths.map(Math.round).join(' / ')}))]}
+    onChange={(next:string)=>{const widths=layouts.find(widths=>widths.map(Math.round).join(' / ')===next);if(widths)onChange(widths);}} />;
 }
 export function FormDesignSettings({
   data,
@@ -166,23 +118,11 @@ export function FormDesignSettings({
         {rich('submitLabel', 'Submit button')}
       </PanelBody>
       <PanelBody title="After submission" initialOpen>
-        <div className="fe-action-options" role="group" aria-label="After submission">
-          {[
-            { value: 'message', label: 'Message', icon: 'admin-comments' },
-            { value: 'redirect', label: 'Redirect', icon: 'external' },
-            { value: 'modal', label: 'Modal', icon: 'welcome-widgets-menus' },
-          ].map((item) => (
-            <button
-              type="button"
-              key={item.value}
-              aria-pressed={action === item.value}
-              onClick={() => set('successAction', item.value)}
-            >
-              <span className={'dashicons dashicons-' + item.icon} />
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <wp.components.__experimentalToggleGroupControl label="After submission" isBlock value={action}
+          onChange={(next:string)=>set('successAction',next)} __next40pxDefaultSize __nextHasNoMarginBottom>
+          {[{value:'message',label:'Message'},{value:'redirect',label:'Redirect'},{value:'modal',label:'Modal'}].map(item=>
+            <wp.components.__experimentalToggleGroupControlOption key={item.value} value={item.value} label={item.label} />)}
+        </wp.components.__experimentalToggleGroupControl>
         {action === 'redirect' ? (
           <>
             <SelectControl

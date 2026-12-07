@@ -18,16 +18,14 @@ export function MediaSelectAction({ selected = false, kind = 'image', label, fra
   return (
     <wp.components.Button
       className={`site-media-select-action ${selected ? 'is-replace' : 'is-empty'}${framed && !selected ? ' is-framed site-record-add' : ''}${compact ? ' is-compact' : ''}`}
+      variant={framed && !selected ? 'tertiary' : 'secondary'}
+      icon={<Icon size={selected || compact ? 16 : 22} strokeWidth={1.65} aria-hidden="true" />}
       onClick={onClick}
       aria-label={title}
       label={selected || compact ? title : undefined}
     >
       {framed && !selected && <svg className="site-record-add-frame" aria-hidden="true"><rect rx="2" /></svg>}
-      <Icon size={selected || compact ? 16 : 22} strokeWidth={1.65} aria-hidden="true" />
-      {!selected && <span className="site-media-select-copy">
-        <span>{title}</span>
-        {!compact && <span className="site-media-select-hint">From Media Library</span>}
-      </span>}
+      {!selected && <span>{title}</span>}
     </wp.components.Button>
   );
 }

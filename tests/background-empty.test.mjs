@@ -1,10 +1,11 @@
+import {nativeControls} from './native-controls.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildSync} from 'esbuild';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url),React=require('react'),{renderToStaticMarkup:render}=require('react-dom/server'),{parseDocument,DomUtils}=require('htmlparser2');
 const oldWp=globalThis.wp;let uploads=[];
-globalThis.wp={components:{Button:({children,label,isDestructive,...p})=>React.createElement('button',p,children)},blockEditor:{MediaUploadCheck:({children})=>children,MediaUpload:p=>{uploads.push(p);return p.render({open(){}});}},data:{useSelect:fn=>fn(()=>({getMedia:()=>null}))}};
+globalThis.wp={components:{...nativeControls,Button:({children,label,isDestructive,...p})=>React.createElement('button',p,children)},blockEditor:{MediaUploadCheck:({children})=>children,MediaUpload:p=>{uploads.push(p);return p.render({open(){}});}},data:{useSelect:fn=>fn(()=>({getMedia:()=>null}))}};
 const m={exports:{}};
 const output=buildSync({stdin:{contents:"export {BackgroundCanvas} from './components/background/editor/canvas';export {MediaSelectAction} from './core/editor/media-select-action';",resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,format:'cjs',platform:'node',packages:'external',jsx:'automatic'});
 new Function('module','exports','require',output.outputFiles[0].text)(m,m.exports,require);
@@ -34,6 +35,6 @@ test('selected files retain preview and compact replace/remove controls',()=>{
 });
 test('sidebar selector and deselected canvas retain their existing behavior',()=>{
  const html=render(h(MediaSelectAction,{kind:'video',onClick(){}}));
- assert.equal(all(html,n=>cls(n,'is-framed')).length,0);assert.match(html,/From Media Library/);
+ assert.equal(all(html,n=>cls(n,'is-framed')).length,0);assert.match(html,/Select video/);assert.doesNotMatch(html,/From Media Library/);
  assert.equal(render(h(BackgroundCanvas,{value:{type:'video'},selected:false,onChange(){}})),'');
 });

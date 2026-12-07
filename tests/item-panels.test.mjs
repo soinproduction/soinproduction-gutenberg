@@ -1,10 +1,11 @@
+import {nativeControls} from './native-controls.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildSync} from 'esbuild';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url),React=require('react'),h=React.createElement,{renderToStaticMarkup:render}=require('react-dom/server');
 const oldWp=globalThis.wp;let inputs=[],panels=[],next;
-globalThis.wp={components:{Button:({children,role,...props})=>h('button',{role,'aria-checked':props['aria-checked']},children),PanelBody:p=>{panels.push(p);return h('section',{'data-panel':p.title},p.children);},TextControl:p=>{inputs.push(p);return h('input',{'aria-label':p.label,value:p.value??'',readOnly:true});},ComboboxControl:()=>null,Dropdown:()=>null},blockEditor:{MediaUpload:()=>null,MediaUploadCheck:()=>null,useBlockProps:p=>p,InspectorControls:({children})=>children,RichText:p=>{inputs.push(p);return h(p.tagName,{'data-placeholder':p.placeholder,dangerouslySetInnerHTML:{__html:p.value??''}});}}};
+globalThis.wp={components:{...nativeControls,Button:({children,role,...props})=>h('button',{role,'aria-checked':props['aria-checked']},children),PanelBody:p=>{panels.push(p);return h(p.title==='Heading settings'?'div':'section',{'data-panel':p.title},p.children);},TextControl:p=>{inputs.push(p);return h('input',{'aria-label':p.label,value:p.value??'',readOnly:true});},ComboboxControl:()=>null,Dropdown:()=>null},blockEditor:{MediaUpload:()=>null,MediaUploadCheck:()=>null,useBlockProps:p=>p,InspectorControls:({children})=>children,RichText:p=>{inputs.push(p);return h(p.tagName,{'data-placeholder':p.placeholder,dangerouslySetInnerHTML:{__html:p.value??''}});}}};
 const output=buildSync({stdin:{contents:"export {List} from './components/list';export {Heading} from './components/heading';export {Text} from './components/text';export {Link} from './components/link';export {collectFields} from './schema';export {SchemaEditor} from './core/fields/editor';export {HeadingSettingsControl} from './components/heading/editor';",resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'});
 const m={exports:{}};new Function('module','exports','require',output.outputFiles[0].text)(m,m.exports,require);
 const {List,Heading,Text,Link,collectFields,SchemaEditor,HeadingSettingsControl}=m.exports;
@@ -18,8 +19,8 @@ test.after(()=>globalThis.wp=oldWp);
 test('grouped List inspector includes picture, heading, description and link in markup order',()=>{
  const html=editor();
  for(const item of ['Item 1','Item 2']){const start=html.indexOf(`data-panel="${item}"`),end=html.indexOf('</section>',start),panel=html.slice(start,end);assert.ok(start>=0);let last=-1;for(const name of ['picture','title','description','action']){const index=panel.indexOf(`data-field-name="${name}"`);assert.ok(index>last,`${item}: ${name}`);last=index;}}
- assert.deepEqual(panels.map(p=>p.title),['Item 1','Item 2']);assert.equal((html.match(/site-item-heading-settings/g)??[]).length,2);
- assert.match(html,/aria-checked="true"[^>]*[^]*?H5/);
+ assert.deepEqual(panels.filter(p=>p.title!=='Heading settings').map(p=>p.title),['Item 1','Item 2']);assert.equal((html.match(/site-item-heading-settings/g)??[]).length,2);
+ assert.match(html,/<option value="h5" selected="">H5/);
 });
 test('sidebar rich text edits update just their row and retain media, link and heading choices',()=>{
  editor();const title=inputs.find(p=>p.tagName==='div'&&p.value==='Second');assert.ok(title);title.onChange('Updated title');assert.deepEqual(next.cards,{cards:[data.cards[0],{...data.cards[1],title:'Updated title'}]}.cards);

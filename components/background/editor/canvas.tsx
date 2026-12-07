@@ -35,20 +35,10 @@ export function BackgroundSettings({ value = {}, onChange }: any) {
   );
   return (
     <div className="site-background-settings">
-      <div className="site-segmented" role="radiogroup" aria-label="Background type">
-        {BACKGROUND_TYPES.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={type === option.value}
-            onClick={() => onChange({ ...value, type: option.value })}
-          >
-            <span className={'dashicons dashicons-' + option.icon} aria-hidden="true" />
-            {option.label}
-          </button>
-        ))}
-      </div>
+      <wp.components.__experimentalToggleGroupControl label="Background type" isBlock value={type}
+        onChange={(type:string)=>onChange({...value,type})} __next40pxDefaultSize __nextHasNoMarginBottom>
+        {BACKGROUND_TYPES.map(option=><wp.components.__experimentalToggleGroupControlOption key={option.value} value={option.value} label={option.label} />)}
+      </wp.components.__experimentalToggleGroupControl>
       {type === 'image' ? (
         <div className="site-media-setting">
           {value.image && <img src={value.image} alt="" />}

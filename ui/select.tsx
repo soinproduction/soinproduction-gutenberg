@@ -1,7 +1,7 @@
 'use client';
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronDown } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { clsx as cn } from 'clsx';
 
@@ -45,12 +45,9 @@ export function Select({options, value, defaultValue = '', onValueChange, placeh
   </SelectPrimitive.Root>;
 }
 
-/** Same field API as WordPress controls, shared by our custom inspector panels. */
-export function SelectControl({label, help, onChange, ...props}: Omit<Props, 'onValueChange'> & {label?: ReactNode; help?: ReactNode; onChange: (value: string) => void}) {
-  const id = useId();
-  return <div className="site-select-control">
-    {label && <label htmlFor={id}>{label}</label>}
-    <Select {...props} id={id} density="admin" onValueChange={onChange} aria-describedby={help ? id + '-help' : undefined} />
-    {help && <p id={id + '-help'}>{help}</p>}
-  </div>;
+/** Preserve the Kit field API while Gutenberg owns the inspector control. */
+declare const wp: any;
+export function SelectControl({label, help, onChange, value, defaultValue, density: _density, ...props}: Omit<Props, 'onValueChange'> & {label?: ReactNode; help?: ReactNode; onChange: (value: string) => void}) {
+  return <wp.components.SelectControl {...props} label={label} help={help} value={value} defaultValue={defaultValue}
+    onChange={onChange} __next40pxDefaultSize __nextHasNoMarginBottom />;
 }

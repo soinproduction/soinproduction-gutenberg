@@ -9,7 +9,7 @@ type ListOptions = { settings?: boolean; compact?: boolean };
 
 function ListSettings({ props, compact }: any) {
   const { InspectorControls, useSettings } = wp.blockEditor;
-  const { PanelBody, BaseControl, Button, ButtonGroup } = wp.components;
+  const { PanelBody } = wp.components;
   const [colors = []] = useSettings('color.palette');
   useEffect(() => {
     if (!compact) return;
@@ -34,13 +34,11 @@ function ListSettings({ props, compact }: any) {
   return <InspectorControls>
     <PanelBody title={props.name === 'core/list' ? 'List' : 'List item'} initialOpen
       className={`site-native-list-settings${compact ? ' is-compact' : ''}`}>
-      {props.name === 'core/list' && <BaseControl label="Columns" id={`${props.clientId}-columns`}>
-        <ButtonGroup className="site-list-column-options" aria-label="Columns">
-          {[1, 2, 3].map(columns => <Button key={columns} isPressed={(meta.siteListColumns ?? 1) === columns}
-            aria-label={`${columns} ${columns === 1 ? 'column' : 'columns'}`}
-            onClick={() => props.setAttributes({ metadata: { ...meta, siteListColumns: columns === 1 ? undefined : columns } })}>{columns}</Button>)}
-        </ButtonGroup>
-      </BaseControl>}
+      {props.name === 'core/list' && <wp.components.__experimentalToggleGroupControl label="Columns" isBlock value={meta.siteListColumns??1}
+        onChange={(columns:number)=>props.setAttributes({metadata:{...meta,siteListColumns:columns===1?undefined:columns}})}
+        __next40pxDefaultSize __nextHasNoMarginBottom>
+        {[1,2,3].map(columns=><wp.components.__experimentalToggleGroupControlOption key={columns} value={columns} label={String(columns)} />)}
+      </wp.components.__experimentalToggleGroupControl>}
       {[[false, 'Text color', textColor], [true, 'Icon color', iconColor]].map(([icon, label, value]) =>
         <Palette key={String(label)} label={label} value={value} onChange={(slug: string) => setColor(colors.find((color: any) => color.slug === slug)?.color, Boolean(icon))} />)}
     </PanelBody>

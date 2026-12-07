@@ -710,17 +710,8 @@ function FieldEditorView(props: Props) {
       />
     );
   if (field.type === 'number')
-    return (
-      <TextControl
-        label={label}
-        type="number"
-        value={value}
-        min={field.min}
-        max={field.max}
-        step={field.step}
-        onChange={(number: string) => setValue(number === '' ? '' : Number(number))}
-      />
-    );
+    return <wp.components.__experimentalNumberControl label={label} value={value} min={field.min} max={field.max} step={field.step}
+      onChange={(number:string)=>setValue(number===''?'':Number(number))} __next40pxDefaultSize />;
   return controls ? (
     labeledControl(<TextControl label={label} hideLabelFromVision={Boolean(labelAction)} value={value} onChange={setValue} />)
   ) : (
