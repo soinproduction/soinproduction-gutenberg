@@ -53,25 +53,12 @@
   width: min(940px, 94vw) !important;
   max-width: 940px !important;
   max-height: 90vh !important;
-  border-radius: 8px;
-  color: #263247;
 }
 .fe-settings-dialog .components-base-control {
   margin-bottom: 18px;
 }
 .fe-settings-dialog .components-base-control:last-child {
   margin-bottom: 0;
-}
-.fe-settings-dialog .components-base-control__label,
-.fe-settings-dialog .components-input-control__label {
-  font-size: 12px;
-  text-transform: none;
-  font-weight: 500;
-  color: #586477;
-  margin-bottom: 8px;
-}
-.fe-settings-dialog input::placeholder {
-  color: #9ba4b1;
 }
 .fe-settings-dialog .components-toggle-control {
   margin: 0;
@@ -206,10 +193,6 @@
   font-size: 11px;
   color: #6c798e;
 }
-.fe-mail-format .components-toggle-control__label {
-  font-size: 12px;
-  color: #647188;
-}
 .fe-secret-field {
   position: relative;
   margin-bottom: 20px;
@@ -231,10 +214,6 @@
 }
 .fe-secret-clear {
   margin-top: 10px;
-}
-.fe-secret-clear .components-toggle-control__label {
-  font-size: 11px;
-  color: #8892a3;
 }
 .fe-secret-clear .components-base-control {
   margin: 0;
