@@ -1050,6 +1050,11 @@
 
 /* Breakpoint bar in the editor header: every site breakpoint at once, same compact buttons as the header. */
 .site-viewport-host{display:flex;align-items:center;flex:0 0 auto}
+/* Reserve the native actions' intrinsic width; the document title takes the remaining space. */
+@media(min-width:782px){
+  .editor-header:has(> .editor-header__settings > .site-viewport-host){grid-template-columns:auto max-content minmax(0,1fr) max-content;column-gap:8px}
+  .editor-header:has(> .editor-header__settings > .site-viewport-host) > .editor-header__settings{gap:4px}
+}
 /* Outline icons: Gutenberg fills button icons by default. */
 .site-viewport-bar .components-button svg{fill:none}
 @media(max-width:781px){.site-viewport-host{display:none}}
