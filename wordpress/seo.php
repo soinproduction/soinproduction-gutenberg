@@ -12,6 +12,15 @@ add_filter('rest_request_after_callbacks', function ($response, $handler, $reque
     if ($request->get_route() === '/rankmath/v1/getHead') $seo_head_url = null;
     return $response;
 }, 10, 3);
+/** Rank Math reuses WP after the REST route matched; an unmatched target must not inherit that rule. */
+add_filter('do_parse_request', function ($parse, $wp) use (&$seo_head_url) {
+    if ($parse && $seo_head_url) {
+        $wp->matched_rule = '';
+        $wp->matched_query = '';
+    }
+    return $parse;
+}, 10, 2);
+
 /** Rank Math removes parse_request callbacks while reconstructing WP_Query. */
 add_filter('request', function ($query) use (&$seo_head_url) {
     if (!$seo_head_url) return $query;
